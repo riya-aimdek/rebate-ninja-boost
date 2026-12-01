@@ -17,7 +17,11 @@ import {
   BellOff,
   BrainCircuit,
   Cable,
+  Calculator,
   Check,
+  ChevronsUpDown,
+  FileBarChart,
+  HandCoins,
   Compass,
   EyeOff,
   FileSpreadsheet,
@@ -92,7 +96,7 @@ export const APP_NAV: NavSection[] = [
     title: "",
     items: [{ icon: LayoutDashboard, label: "Pricing dashboard", to: "/pricing", keywords: "home overview", exclude: PARTNER }],
   },
-  // Rebate modeling (/rebate-modeling) and rebate reports (/reports) are hidden: the pricing BRD/SRS
+  // Rebate modelling and rebate reports live in the Rebate Management app (REBATE_NAV): the pricing BRD/SRS
   // (FR-F-01, SRS 3.2.13) leave rebate management to the existing Rebate Ninja product.
   {
     title: "Master data",
@@ -185,6 +189,25 @@ export const APP_NAV: NavSection[] = [
   },
 ];
 
+/** Rebate Management: the existing Rebate Ninja modules, kept apart from the pricing menu. */
+export const REBATE_NAV: NavSection[] = [
+  {
+    title: "",
+    items: [
+      { icon: Calculator, label: "Rebate modelling", to: "/rebate-modeling", keywords: "rebate program model tiers accrual calculator", exclude: PARTNER },
+      { icon: FileBarChart, label: "Rebate reports", to: "/reports", keywords: "payout accrual settlement eligibility program register", exclude: PARTNER },
+    ],
+  },
+];
+
+export type AppKey = "REBATE" | "PRICING";
+/** The two apps behind the sidebar switcher. Each has its own menu and landing page. */
+export const APPS: Array<{ key: AppKey; label: string; icon: LucideIcon; home: string; nav: NavSection[] }> = [
+  { key: "REBATE", label: "Rebate Management", icon: HandCoins, home: "/rebate-modeling", nav: REBATE_NAV },
+  { key: "PRICING", label: "Pricing Management", icon: Tags, home: "/pricing", nav: APP_NAV },
+];
+const appByKey = (k: AppKey) => APPS.find((a) => a.key === k)!;
+
 /** Whether a nav item is shown to a role. */
 export function navVisible(item: NavLink, role: Role) {
   if (item.exclude?.includes(role)) return false;
@@ -193,10 +216,19 @@ export function navVisible(item: NavLink, role: Role) {
   return true;
 }
 
-/** APP_NAV filtered to what the signed-in role may open; empty sections drop out. */
+const visibleSections = (nav: NavSection[], role: Role) =>
+  nav.map((s) => ({ ...s, items: s.items.filter((i) => navVisible(i, role)) })).filter((s) => s.items.length > 0);
+
+/** The app the current page belongs to: rebate pages by URL, everything else (shared pages too) is pricing. */
+function useCurrentApp(): AppKey {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return REBATE_NAV.some((s) => s.items.some((i) => isActive(pathname, i.to))) ? "REBATE" : "PRICING";
+}
+
+/** The current app's menu, filtered to what the signed-in role may open; empty sections drop out. */
 function useVisibleNav() {
   const { role } = useSession();
-  return APP_NAV.map((s) => ({ ...s, items: s.items.filter((i) => navVisible(i, role)) })).filter((s) => s.items.length > 0);
+  return visibleSections(appByKey(useCurrentApp()).nav, role);
 }
 
 /** Modules on the product roadmap that have no screen yet — shown disabled so nothing is a dead click.
@@ -227,8 +259,10 @@ function isTypingTarget(el: EventTarget | null) {
 /* ------------------------------------------------------------------ */
 
 function Logo({ compact = false }: { compact?: boolean }) {
+  const home = appByKey(useCurrentApp()).home;
   return (
-    <Link to="/pricing" className="flex items-center gap-3 rounded-md" aria-label="Rebate Ninja — go to dashboard">
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    <Link to={home as any} className="flex items-center gap-3 rounded-md" aria-label="Rebate Ninja — go to this app's home page">
       <span className="size-10 rounded-md bg-white grid place-items-center shrink-0" aria-hidden>
         <svg viewBox="0 0 24 24" className="size-7 text-brand" fill="none" stroke="currentColor" strokeWidth={2.4}>
           <path d="M3 17l6-6 4 4 7-8" strokeLinecap="round" strokeLinejoin="round" />
@@ -313,7 +347,7 @@ function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNav
 
   // One row style for top-level entries (section headers and the dashboard link) so they line up.
   const rowCls =
-    "flex items-center gap-3 w-full h-10 px-3 rounded-lg text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+    "flex items-center gap-3 w-full min-h-10 py-2 px-3 rounded-lg text-base text-left leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
   const itemLink = (item: NavLink, nested: boolean) => {
     const active = isActive(pathname, item.to);
@@ -333,7 +367,7 @@ function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNav
               }`
             : nested
               ? // Child page: text only, hung off the section's guide line; the active one marks the line.
-                `relative flex items-center h-9 px-3 rounded-md text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                `relative flex items-center min-h-9 py-1.5 px-3 rounded-md text-base leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                   active
                     ? // a11y-ok: brand on navy + brand/15 tint is 4.9:1
                       "bg-brand/15 text-brand font-semibold before:absolute before:-left-[9px] before:inset-y-1.5 before:w-0.5 before:rounded-full before:bg-brand"
@@ -344,7 +378,8 @@ function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNav
         }
       >
         {(collapsed || !nested) && <Icon className="size-[18px] shrink-0" aria-hidden />}
-        {!collapsed && <span className="truncate">{item.label}</span>}
+        {/* Labels wrap rather than cut off with "…". */}
+        {!collapsed && <span className="min-w-0">{item.label}</span>}
       </Link>
     );
     return (
@@ -402,7 +437,7 @@ function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNav
                 className={`${rowCls} ${holdsActive && !open ? "text-white bg-white/5" : "text-white/85 hover:bg-white/5 hover:text-white"}`}
               >
                 <SectionIcon className="size-[18px] shrink-0" aria-hidden />
-                <span className="truncate font-medium">{section.title}</span>
+                <span className="min-w-0 font-medium">{section.title}</span>
                 {/* A closed section still shows that the current page lives inside it. */}
                 {holdsActive && !open && <span className="size-1.5 rounded-full bg-brand shrink-0" aria-hidden />}
                 <ChevronRight
@@ -449,6 +484,91 @@ function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNav
         )}
       </nav>
     </TooltipProvider>
+  );
+}
+
+/**
+ * Switch between Rebate Management and Pricing Management, pinned to the bottom of the sidebar. Shows the
+ * current app; picking the other one opens its landing page. Hidden when the role can open only one app.
+ */
+function AppSwitcher({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  const { role } = useSession();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const current = appByKey(useCurrentApp());
+  const apps = APPS.filter((a) => visibleSections(a.nav, role).length > 0);
+  if (apps.length < 2) return null;
+  const Icon = current.icon;
+  const pick = (a: (typeof APPS)[number]) => {
+    setOpen(false);
+    onNavigate?.();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (a.key !== current.key) navigate({ to: a.home as any });
+  };
+  const trigger = (
+    <button
+      type="button"
+      aria-label={`Switch app — current: ${current.label}`}
+      aria-expanded={open}
+      className={`flex items-center gap-3 w-full rounded-lg text-white bg-white/5 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+        collapsed ? "justify-center h-10" : "min-h-12 py-2 px-2.5"
+      }`}
+    >
+      <span className="size-7 rounded-md bg-brand-strong text-brand-foreground grid place-items-center shrink-0" aria-hidden>
+        <Icon className="size-4" />
+      </span>
+      {!collapsed && (
+        <>
+          <span className="min-w-0 flex-1 text-left font-semibold leading-tight">{current.label}</span>
+          <ChevronsUpDown className="size-4 shrink-0 text-white/60" aria-hidden />
+        </>
+      )}
+    </button>
+  );
+  return (
+    <div className="shrink-0 border-t border-white/10 p-3">
+      <Popover open={open} onOpenChange={setOpen}>
+        {collapsed ? (
+          <TooltipProvider delayDuration={0}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={8}>
+                {current.label}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        )}
+        <PopoverContent side={collapsed ? "right" : "top"} align="start" sideOffset={8} className="w-60 max-w-[calc(100vw-2rem)] p-0">
+          <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground" id="app-switch-label">
+            Switch app
+          </p>
+          <ul className="pb-2" aria-labelledby="app-switch-label">
+            {apps.map((a) => {
+              const on = a.key === current.key;
+              const AIcon = a.icon;
+              return (
+                <li key={a.key}>
+                  <button
+                    type="button"
+                    aria-current={on ? "true" : undefined}
+                    onClick={() => pick(a)}
+                    className={`w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-muted focus-visible:outline-none focus-visible:bg-muted ${on ? "bg-brand-soft" : ""}`}
+                  >
+                    <AIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 text-sm font-medium">{a.label}</span>
+                    {on && <Check className="size-4 text-brand shrink-0" aria-hidden />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 
@@ -505,7 +625,7 @@ export function Sidebar(_props: { activeLabel?: string } = {}) {
       aria-label="Sidebar"
       className={`h-screen sticky top-0 z-40 shrink-0 bg-navy text-sidebar-foreground hidden lg:flex flex-col ${
         ready ? "motion-safe:transition-[width] motion-safe:duration-200 ease-out" : ""
-      } ${collapsed ? "w-[72px]" : "w-64"}`}
+      } ${collapsed ? "w-[72px]" : "w-72"}`}
     >
       <div className="h-[72px] px-4 flex items-center border-b border-white/10 overflow-hidden">
         <Logo compact={collapsed} />
@@ -531,6 +651,7 @@ export function Sidebar(_props: { activeLabel?: string } = {}) {
         </Tooltip>
       </TooltipProvider>
       <NavList collapsed={collapsed} />
+      <AppSwitcher collapsed={collapsed} />
     </aside>
   );
 }
@@ -541,8 +662,12 @@ export function Sidebar(_props: { activeLabel?: string } = {}) {
 
 function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate();
-  const nav = useVisibleNav();
-  const { can: allowed } = useSession();
+  const { can: allowed, role } = useSession();
+  const currentApp = useCurrentApp();
+  // Jump to reaches every page in both apps; the current app's pages come first.
+  const nav = [...APPS]
+    .sort((a, b) => Number(b.key === currentApp) - Number(a.key === currentApp))
+    .flatMap((a) => visibleSections(a.nav, role).map((s) => ({ ...s, title: s.title || (a.key === "PRICING" ? "Home" : a.label) })));
   const go = (to: string) => {
     onOpenChange(false);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -558,7 +683,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <CommandList className="max-h-[60vh]">
             <CommandEmpty>No pages match. Try another word.</CommandEmpty>
             {nav.map((section, i) => (
-              <CommandGroup key={i} heading={section.title || "Home"}>
+              <CommandGroup key={i} heading={section.title}>
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -744,6 +869,7 @@ export function TopBar({
             <Logo />
           </div>
           <NavList onNavigate={() => setMobileOpen(false)} />
+          <AppSwitcher onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
