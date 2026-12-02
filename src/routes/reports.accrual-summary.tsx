@@ -1,15 +1,43 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Segmented, StatusPill } from "@/components/pricing/kit";
-import { SpecReport, type FilterState, type ReportColumn, type ReportFilter } from "@/components/reports/SpecReport";
-import { CUSTOMERS, PROGRAMS, SUPPLIERS, fmtDateTime, gbp, type ProgramType } from "@/lib/reports/data";
+import {
+  SpecReport,
+  type FilterState,
+  type ReportColumn,
+  type ReportFilter,
+} from "@/components/reports/SpecReport";
+import {
+  CUSTOMERS,
+  PROGRAMS,
+  SUPPLIERS,
+  fmtDateTime,
+  gbp,
+  type ProgramType,
+} from "@/lib/reports/data";
 
 export const Route = createFileRoute("/reports/accrual-summary")({
   head: () => ({
     meta: [
       { title: "Accrual summary by period · Rebate Ninja" },
-      { name: "description", content: "Rebate accrued per financial period: customer liability, supplier receivable, net position and GL posting status." },
+      {
+        name: "description",
+        content:
+          "Rebate accrued per financial period: customer liability, supplier receivable, net position and GL posting status.",
+      },
     ],
+  }),
+  // Saved views open this report with their filters in the URL.
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { periodType?: PeriodType; period?: string; type?: string; counterparty?: string } => ({
+    periodType:
+      s.periodType === "Monthly" || s.periodType === "Quarterly" || s.periodType === "Annual"
+        ? s.periodType
+        : undefined,
+    period: typeof s.period === "string" ? s.period : undefined,
+    type: typeof s.type === "string" ? s.type : undefined,
+    counterparty: typeof s.counterparty === "string" ? s.counterparty : undefined,
   }),
   component: AccrualSummaryPage,
 });
@@ -17,9 +45,30 @@ export const Route = createFileRoute("/reports/accrual-summary")({
 type PeriodType = "Monthly" | "Quarterly" | "Annual";
 
 /** One accrual line: a program's accrual in one month. Period rows are built from these. */
-type Line = { month: number; programId: string; counterparty: string; type: ProgramType; liability: number; receivable: number; exceptions: number };
+type Line = {
+  month: number;
+  programId: string;
+  counterparty: string;
+  type: ProgramType;
+  liability: number;
+  receivable: number;
+  exceptions: number;
+};
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 const YEAR = 2026;
 /** Months of 2026 with accrual runs so far (to October). */
 const MONTHS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -50,9 +99,25 @@ const LINES: Line[] = MONTHS.flatMap((m) => {
 });
 
 /** Accrual runs per month (month-end run plus any re-runs). */
-const RUNS: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 1, 5: 1, 6: 3, 7: 1, 8: 2, 9: 1, 10: 3 };
+const RUNS: Record<number, number> = {
+  1: 1,
+  2: 1,
+  3: 2,
+  4: 1,
+  5: 1,
+  6: 3,
+  7: 1,
+  8: 2,
+  9: 1,
+  10: 3,
+};
 /** Last run timestamp for a month: the 1st of the next month at 02:14, or this month's latest run if not yet closed. */
-const lastRun = (m: number) => (m === 10 ? `${YEAR}-10-26T02:14` : m === 12 ? `${YEAR + 1}-01-01T02:14` : `${YEAR}-${pad(m + 1)}-01T02:14`);
+const lastRun = (m: number) =>
+  m === 10
+    ? `${YEAR}-10-26T02:14`
+    : m === 12
+      ? `${YEAR + 1}-01-01T02:14`
+      : `${YEAR}-${pad(m + 1)}-01T02:14`;
 const runId = (iso: string) => `RUN-${iso.slice(0, 10).replace(/-/g, "")}-001`;
 
 type Row = {
@@ -73,11 +138,15 @@ type Row = {
 };
 
 const PERIODS: Array<{ type: PeriodType; name: string; months: number[] }> = [
-  ...MONTHS.map((m) => ({ type: "Monthly" as const, name: `${MONTH_NAMES[m - 1]} ${YEAR}`, months: [m] })),
-  { type: "Quarterly", name: `Q1 ${YEAR} (Jan–Mar)`, months: [1, 2, 3] },
-  { type: "Quarterly", name: `Q2 ${YEAR} (Apr–Jun)`, months: [4, 5, 6] },
-  { type: "Quarterly", name: `Q3 ${YEAR} (Jul–Sep)`, months: [7, 8, 9] },
-  { type: "Quarterly", name: `Q4 ${YEAR} (Oct–Dec, to date)`, months: [10] },
+  ...MONTHS.map((m) => ({
+    type: "Monthly" as const,
+    name: `${MONTH_NAMES[m - 1]} ${YEAR}`,
+    months: [m],
+  })),
+  { type: "Quarterly", name: `Q1 ${YEAR} (Jan to Mar)`, months: [1, 2, 3] },
+  { type: "Quarterly", name: `Q2 ${YEAR} (Apr to Jun)`, months: [4, 5, 6] },
+  { type: "Quarterly", name: `Q3 ${YEAR} (Jul to Sep)`, months: [7, 8, 9] },
+  { type: "Quarterly", name: `Q4 ${YEAR} (Oct to Dec, to date)`, months: [10] },
   { type: "Annual", name: `FY ${YEAR} (to date)`, months: MONTHS },
 ];
 
@@ -112,14 +181,26 @@ const PROGRAM_TYPES: ProgramType[] = ["Fixed", "Growth", "Tiered", "Targeted", "
 
 function AccrualSummaryPage() {
   // Period type is a required choice outside the filters: mixing months, quarters and the year would double-count totals.
-  const [periodType, setPeriodType] = useState<PeriodType>("Monthly");
-  const [state, setState] = useState<FilterState>({});
+  const search = Route.useSearch();
+  const [periodType, setPeriodType] = useState<PeriodType>(search.periodType ?? "Monthly");
+  const [state, setState] = useState<FilterState>(() => {
+    const s: FilterState = {};
+    if (search.period) s.period = search.period;
+    if (search.type) s.type = search.type;
+    if (search.counterparty) s.counterparty = search.counterparty;
+    return s;
+  });
   const cp = (state.counterparty as string | undefined) ?? "all";
   const type = (state.type as string | undefined) ?? "all";
 
   // Counterparty and program type narrow the accrual lines first; period rows are then re-totalled.
   const rows = useMemo(
-    () => buildRows(LINES.filter((l) => (cp === "all" || l.counterparty === cp) && (type === "all" || l.type === type))).filter((r) => r.periodType === periodType),
+    () =>
+      buildRows(
+        LINES.filter(
+          (l) => (cp === "all" || l.counterparty === cp) && (type === "all" || l.type === type),
+        ),
+      ).filter((r) => r.periodType === periodType),
     [cp, type, periodType],
   );
 
@@ -133,41 +214,142 @@ function AccrualSummaryPage() {
       options: PERIODS.filter((p) => p.type === periodType).map((p) => p.name),
     },
     // Applied to the accrual lines above, so every period row matches.
-    { kind: "select", key: "counterparty", label: "Counterparty", get: () => cp, all: "All counterparties", options: COUNTERPARTIES },
-    { kind: "select", key: "type", label: "Program type", get: () => type, all: "All program types", options: PROGRAM_TYPES },
+    {
+      kind: "select",
+      key: "counterparty",
+      label: "Counterparty",
+      get: () => cp,
+      all: "All counterparties",
+      options: COUNTERPARTIES,
+    },
+    {
+      kind: "select",
+      key: "type",
+      label: "Program type",
+      get: () => type,
+      all: "All program types",
+      options: PROGRAM_TYPES,
+    },
   ];
 
+  /** Related fields share a column so every field fits the card without sideways scrolling. */
+  // Merged in this order (most natural first) only while the table is wider than its card.
+  const STACK: Record<string, string[]> = {
+    lastRun: ["runId"],
+    period: ["runs", "programs"],
+    gl: ["exceptions"],
+  };
+
   const columns: ReportColumn<Row>[] = [
-    { key: "period", header: "Financial period", className: "font-medium whitespace-nowrap", sort: (r) => r.order, csv: (r) => r.name, cell: (r) => r.name },
-    { key: "runs", header: "Accrual runs", align: "right", className: "tabular-nums", sort: (r) => r.runs, csv: (r) => r.runs, cell: (r) => r.runs },
-    { key: "liability", header: "Customer liability accrued", align: "right", className: "tabular-nums", sort: (r) => r.liability, csv: (r) => r.liability, cell: (r) => gbp(r.liability) },
-    { key: "receivable", header: "Supplier receivable accrued", align: "right", className: "tabular-nums", sort: (r) => r.receivable, csv: (r) => r.receivable, cell: (r) => gbp(r.receivable) },
+    {
+      key: "period",
+      header: "Financial period",
+      className: "font-medium whitespace-nowrap",
+      sort: (r) => r.order,
+      csv: (r) => r.name,
+      cell: (r) => r.name,
+    },
+    {
+      key: "runs",
+      header: "Accrual runs",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.runs,
+      csv: (r) => r.runs,
+      stackLabel: "Accrual runs:",
+      cell: (r) => r.runs,
+    },
+    {
+      key: "liability",
+      header: "Customer liability accrued",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.liability,
+      csv: (r) => r.liability,
+      cell: (r) => gbp(r.liability),
+    },
+    {
+      key: "receivable",
+      header: "Supplier receivable accrued",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.receivable,
+      csv: (r) => r.receivable,
+      cell: (r) => gbp(r.receivable),
+    },
     {
       key: "net",
       header: "Net position",
       align: "right",
       sort: (r) => r.net,
       csv: (r) => r.net,
-      cell: (r) => <span className={`tabular-nums font-semibold ${r.net < 0 ? "text-destructive" : "text-success"}`}>{gbp(r.net)}</span>,
+      cell: (r) => (
+        <span
+          className={`tabular-nums font-semibold ${r.net < 0 ? "text-destructive" : "text-success"}`}
+        >
+          {gbp(r.net)}
+        </span>
+      ),
     },
-    { key: "total", label: "Total accrual", header: "Total accrual", align: "right", className: "tabular-nums font-semibold", sort: (r) => r.liability + r.receivable, csv: (r) => r.liability + r.receivable, cell: (r) => gbp(r.liability + r.receivable) },
-    { key: "programs", header: "Programs processed", align: "right", className: "tabular-nums", sort: (r) => r.programs, csv: (r) => r.programs, cell: (r) => r.programs },
-    { key: "lastRun", header: "Last accrual run", className: "whitespace-nowrap text-muted-foreground", sort: (r) => r.lastRun, csv: (r) => r.lastRun, cell: (r) => fmtDateTime(r.lastRun) },
-    { key: "runId", header: "Run ID", className: "font-mono whitespace-nowrap", sort: (r) => r.runId, csv: (r) => r.runId, cell: (r) => r.runId },
+    {
+      key: "total",
+      label: "Total accrual",
+      header: "Total accrual",
+      align: "right",
+      className: "tabular-nums font-semibold",
+      sort: (r) => r.liability + r.receivable,
+      csv: (r) => r.liability + r.receivable,
+      cell: (r) => gbp(r.liability + r.receivable),
+    },
+    {
+      key: "programs",
+      header: "Programs processed",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.programs,
+      csv: (r) => r.programs,
+      stackLabel: "Programs:",
+      cell: (r) => r.programs,
+    },
+    {
+      key: "lastRun",
+      header: "Last accrual run",
+      className: "whitespace-nowrap text-muted-foreground",
+      sort: (r) => r.lastRun,
+      csv: (r) => r.lastRun,
+      cell: (r) => fmtDateTime(r.lastRun),
+    },
+    {
+      key: "runId",
+      header: "Run ID",
+      className: "font-mono whitespace-nowrap",
+      sort: (r) => r.runId,
+      csv: (r) => r.runId,
+      cell: (r) => r.runId,
+    },
     {
       key: "exceptions",
       header: "Unresolved exceptions",
       align: "right",
       sort: (r) => r.exceptions,
       csv: (r) => r.exceptions,
-      cell: (r) => <span className={`tabular-nums ${r.exceptions > 0 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{r.exceptions}</span>,
+      cell: (r) => (
+        <span
+          className={`tabular-nums ${r.exceptions > 0 ? "font-semibold text-destructive" : "text-muted-foreground"}`}
+        >
+          {r.exceptions}
+        </span>
+      ),
+      stackLabel: "Unresolved exceptions:",
     },
     {
       key: "gl",
       header: "GL posted",
       sort: (r) => (r.glPosted ? 1 : 0),
       csv: (r) => (r.glPosted ? "Yes" : "No"),
-      cell: (r) => <StatusPill status={r.glPosted ? "Yes" : "No"} tone={r.glPosted ? "success" : "warning"} />,
+      cell: (r) => (
+        <StatusPill status={r.glPosted ? "Yes" : "No"} tone={r.glPosted ? "success" : "warning"} />
+      ),
     },
   ];
 
@@ -179,23 +361,33 @@ function AccrualSummaryPage() {
       rowKey={(r) => r.key}
       noun="periods"
       columns={columns}
+      stack={STACK}
       filters={filters}
       filterState={state}
       onFilterState={setState}
-      actions={
-        <Segmented<PeriodType>
-          value={periodType}
-          onChange={(k) => {
-            setPeriodType(k);
-            // The selected period belongs to the old period type.
-            setState({ ...state, period: "all" });
-          }}
-          options={[
-            { key: "Monthly", label: "Monthly" },
-            { key: "Quarterly", label: "Quarterly" },
-            { key: "Annual", label: "Annual" },
-          ]}
-        />
+      criteria={
+        <div
+          className="flex flex-wrap items-center gap-3 mb-4"
+          role="group"
+          aria-labelledby="as-period-type"
+        >
+          <span id="as-period-type" className="text-sm font-medium text-foreground">
+            Period type
+          </span>
+          <Segmented<PeriodType>
+            value={periodType}
+            onChange={(k) => {
+              setPeriodType(k);
+              // The selected period belongs to the old period type.
+              setState({ ...state, period: "all" });
+            }}
+            options={[
+              { key: "Monthly", label: "Monthly" },
+              { key: "Quarterly", label: "Quarterly" },
+              { key: "Annual", label: "Annual" },
+            ]}
+          />
+        </div>
       }
       defaultSort={{ key: "period", dir: "asc" }}
       csvName="accrual-summary"
@@ -211,7 +403,8 @@ function AccrualSummaryPage() {
             label: "Unresolved exceptions",
             value: `${exceptions}`,
             tone: exceptions > 0 ? "danger" : "success",
-            hint: exceptions > 0 ? "Journals wait until these are resolved" : "All journals can post",
+            hint:
+              exceptions > 0 ? "Journals wait until these are resolved" : "All journals can post",
             to: "/reports/accrual-exceptions",
             linkLabel: "View exceptions",
           },

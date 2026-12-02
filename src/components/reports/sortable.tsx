@@ -41,11 +41,18 @@ export function sortableHeaders<T>(
         <button
           type="button"
           onClick={() => setSort({ key: c.key, dir: on === "asc" ? "desc" : "asc" })}
-          className={`inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "flex-row-reverse" : ""}`}
+          className={`font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "text-right" : "text-left"}`}
           title={`Sort by ${c.label}`}
         >
-          {c.label}
-          <Icon className={`size-3.5 shrink-0 ${on ? "" : "opacity-60"}`} aria-hidden />
+          {/* Long headers wrap between words; the icon stays glued to the last word. */}
+          {c.label.slice(0, c.label.lastIndexOf(" ") + 1)}
+          <span className="whitespace-nowrap">
+            {c.label.slice(c.label.lastIndexOf(" ") + 1)}
+            <Icon
+              className={`inline-block size-3.5 ml-1 -mt-0.5 align-middle ${on ? "" : "opacity-60"}`}
+              aria-hidden
+            />
+          </span>
         </button>
       ),
     };

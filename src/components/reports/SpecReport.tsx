@@ -7,7 +7,16 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { toast } from "sonner";
 import {
   FilterBar,
@@ -33,6 +42,11 @@ export type ReportColumn<T> = Column<T> & {
   sort?: (r: T) => string | number | null;
   /** Value written to CSV; omit to leave the column out of the export (e.g. action buttons). */
   csv?: (r: T) => string | number | null;
+  /**
+   * Word(s) shown before the value only when this column is stacked under another one, so the
+   * sub-line still says what it is ("Submitted 12 Oct 2026") while its own column stays plain.
+   */
+  stackLabel?: string;
 };
 
 export type ReportFilter<T> =
@@ -128,6 +142,8 @@ export function SpecReport<T>({
   rowKey,
   noun,
   columns,
+  csvColumns,
+  stack,
   filters = [],
   initialFilters,
   defaultSort,
@@ -155,6 +171,14 @@ export function SpecReport<T>({
   /** Plural noun for counts, e.g. "programs". */
   noun: string;
   columns: ReportColumn<T>[];
+  /**
+   * Show related columns as extra lines inside a parent column so wide reports fit the card
+   * without sideways scrolling, e.g. { name: ["id"] } puts the ID under the name.
+   * Each stacked field keeps its own sort control in the header; CSV still exports every column.
+   */
+  stack?: Record<string, string[]>;
+  /** CSV export columns when the screen stacks several fields in one column. */
+  csvColumns?: { label: string; value: (r: T) => string | number | null }[];
   filters?: ReportFilter<T>[];
   initialFilters?: FilterState;
   defaultSort?: { key: string; dir: SortDir };
@@ -169,7 +193,8 @@ export function SpecReport<T>({
   above?: (shown: T[]) => ReactNode;
   /** Content after the table (e.g. drawers, dialogs). */
   below?: ReactNode;
-  footer?: (shown: T[]) => ReactNode;
+  /** Totals row; `span(key)` is the number of visible columns before that column. */
+  footer?: (shown: T[], span: (key: string) => number) => ReactNode;
   onRowClick?: (r: T) => void;
   selectedKey?: string | null;
   /** Controlled filters, so cells can filter the report (e.g. click a counterparty). */
@@ -186,6 +211,13 @@ export function SpecReport<T>({
   resultsRef?: Ref<HTMLDivElement>;
 }) {
   const [innerState, setInnerState] = useState<FilterState>(initialFilters ?? {});
+  // A new link to the same report (e.g. another saved view) brings new starting filters: apply them.
+  const initialKey = JSON.stringify(initialFilters ?? {});
+  const [appliedKey, setAppliedKey] = useState(initialKey);
+  if (appliedKey !== initialKey) {
+    setAppliedKey(initialKey);
+    setInnerState(initialFilters ?? {});
+  }
   const state = filterState ?? innerState;
   const setState = onFilterState ?? setInnerState;
   const [sort, setSort] = useState<{ key: string; dir: SortDir } | null>(defaultSort ?? null);
@@ -232,31 +264,137 @@ export function SpecReport<T>({
       });
       return;
     }
-    const cols = columns.filter((c) => c.csv);
+    const cols =
+      csvColumns ?? columns.filter((c) => c.csv).map((c) => ({ label: labelOf(c), value: c.csv! }));
     downloadCsv(
       `${csvName}-${TODAY}.csv`,
-      sorted.map((r) => Object.fromEntries(cols.map((c) => [labelOf(c), c.csv!(r)]))),
+      sorted.map((r) => Object.fromEntries(cols.map((c) => [c.label, c.value(r)]))),
     );
     notifySuccess("CSV exported", `${sorted.length} ${noun} downloaded`);
   };
 
-  const tableColumns: Column<T>[] = columns.map((c) => {
-    if (!c.sort) return c;
+  const sortButton = (c: ReportColumn<T>, sub = false, align = c.align) => {
     const on = sort?.key === c.key ? sort.dir : null;
     const Icon = on === "asc" ? ArrowUp : on === "desc" ? ArrowDown : ArrowUpDown;
+    if (!c.sort) return c.header;
+    const text = typeof c.header === "string" ? c.header : null;
+    const cut = text ? text.lastIndexOf(" ") + 1 : 0;
+    const head = text ? text.slice(0, cut) : c.header;
+    const last = text ? text.slice(cut) : null;
+    return (
+      <button
+        type="button"
+        onClick={() => setSort({ key: c.key, dir: on === "asc" ? "desc" : "asc" })}
+        className={`${sub ? "font-normal text-sm" : "font-semibold"} hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${align === "right" ? "text-right" : "text-left"}`}
+        title={`Sort by ${labelOf(c)}`}
+      >
+        {/* Long headers wrap between words; the icon stays glued to the last word. */}
+        {head}
+        <span className="whitespace-nowrap">
+          {last}
+          <Icon
+            className={`inline-block ${sub ? "size-3" : "size-3.5"} ml-1 -mt-0.5 align-middle ${on ? "" : "opacity-60"}`}
+            aria-hidden
+          />
+        </span>
+      </button>
+    );
+  };
+  const ariaSortOf = (keys: string[]) => {
+    const on = sort && keys.includes(sort.key) ? sort.dir : null;
+    return on === "asc" ? "ascending" : on === "desc" ? "descending" : "none";
+  };
+
+  // Stack only as much as the card needs: start with every column separate, then merge the
+  // groups one at a time (in the order given) while the table is wider than its card.
+  const groups = Object.entries(stack ?? {});
+  const [level, setLevel] = useState(0);
+  const tableWrapRef = useRef<HTMLDivElement>(null);
+  const neededAt = useRef(new Map<number, number>());
+  // Levels 0..n merge that many stack groups with headers on one line; the last level lets
+  // headers wrap too (only when merging everything still doesn't fit).
+  const activeStack = Object.fromEntries(groups.slice(0, Math.min(level, groups.length)));
+  const nowrapHeads = level <= groups.length;
+  const fit = () => {
+    const box = tableWrapRef.current?.querySelector<HTMLElement>(".overflow-x-auto");
+    if (!box) return;
+    neededAt.current.set(level, box.scrollWidth);
+    if (box.scrollWidth > box.clientWidth + 1) {
+      if (level < groups.length + 1) setLevel(level + 1);
+    } else if (level > 0) {
+      const wider = neededAt.current.get(level - 1);
+      if (wider === undefined || wider <= box.clientWidth) setLevel(level - 1);
+    }
+  };
+  const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+  useIsoLayoutEffect(fit);
+  // Widths depend on the rows shown; forget them when the row count changes (filters).
+  useEffect(() => {
+    neededAt.current.clear();
+  }, [sorted.length]);
+  useEffect(() => {
+    const box = tableWrapRef.current?.querySelector<HTMLElement>(".overflow-x-auto");
+    if (!box || typeof ResizeObserver === "undefined") return;
+    // Watch the table too: late styles or fonts widen it without resizing the scroll box.
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(box);
+    if (box.firstElementChild) ro.observe(box.firstElementChild);
+    let live = true;
+    void document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      ro.disconnect();
+    };
+  });
+
+  const stackedKeys = new Set(Object.values(activeStack).flat());
+  const visibleColumns = columns.filter((c) => !stackedKeys.has(c.key));
+  const span = (key: string) => {
+    const i = visibleColumns.findIndex((c) => c.key === key);
+    return i < 0 ? visibleColumns.length : i;
+  };
+
+  const tableColumns: Column<T>[] = visibleColumns.map((c) => {
+    const kids = (activeStack[c.key] ?? [])
+      .map((k) => columns.find((x) => x.key === k))
+      .filter((x): x is ReportColumn<T> => !!x);
+    const anySort = c.sort || kids.some((k) => k.sort);
+    const ariaSort = anySort ? ariaSortOf([c.key, ...kids.map((k) => k.key)]) : undefined;
+    if (kids.length === 0) return { ...c, ariaSort, header: sortButton(c) };
+    // The parent's classes (font-mono, min width, weight) style its own line only, not the sub-lines.
     return {
       ...c,
-      ariaSort: on === "asc" ? "ascending" : on === "desc" ? "descending" : "none",
+      className: undefined,
+      ariaSort,
       header: (
-        <button
-          type="button"
-          onClick={() => setSort({ key: c.key, dir: on === "asc" ? "desc" : "asc" })}
-          className={`inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "flex-row-reverse" : ""}`}
-          title={`Sort by ${labelOf(c)}`}
+        <span
+          className={`flex flex-col gap-0.5 ${c.align === "right" ? "items-end" : "items-start"}`}
         >
-          {c.header}
-          <Icon className={`size-3.5 shrink-0 ${on ? "" : "opacity-60"}`} aria-hidden />
-        </button>
+          {sortButton(c)}
+          {kids.map((k) => (
+            <span key={k.key} className="font-normal text-white/80">
+              {sortButton(k, true, c.align ?? "left")}
+            </span>
+          ))}
+        </span>
+      ),
+      cell: (r: T, i: number) => (
+        <>
+          <div className={c.className}>{c.cell(r, i)}</div>
+          {kids.map((k) => {
+            const v = k.cell(r, i);
+            if (v === null || v === undefined || v === false || v === "") return null;
+            return (
+              <div
+                key={k.key}
+                className={`text-xs text-muted-foreground mt-1 ${(k.className ?? "").replace(/(^|\s)(min-w|max-w|w|font-(medium|semibold|bold))(-\S+)?(?=\s|$)/g, " ")}`}
+              >
+                {k.stackLabel && <>{k.stackLabel} </>}
+                {v}
+              </div>
+            );
+          })}
+        </>
       ),
     };
   });
@@ -281,104 +419,112 @@ export function SpecReport<T>({
         <div ref={resultsRef} tabIndex={-1} className="focus:outline-none">
           {filters.length > 0 && (
             <FilterBar>
-              {shownFilters.map((f) => (
-                <FilterControl
-                  key={f.key}
-                  filter={f}
-                  rows={rows}
-                  value={state[f.key]}
-                  onChange={(v) => set(f.key, v)}
-                />
-              ))}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-4 border-t border-border">
+              {/* Filters and the "More filters" toggle share one row; the toggle sits after the last field. */}
+              <div className="flex flex-wrap items-end gap-4">
+                <div className="grid flex-1 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
+                  {shownFilters.map((f) => (
+                    <FilterControl
+                      key={f.key}
+                      filter={f}
+                      rows={rows}
+                      value={state[f.key]}
+                      onChange={(v) => set(f.key, v)}
+                    />
+                  ))}
+                </div>
                 {hidden.length > 0 && hiddenActive === 0 && (
                   <Btn
                     variant="ghost"
                     icon={showMore ? ChevronUp : SlidersHorizontal}
                     onClick={() => setShowMore(!showMore)}
                     aria-expanded={showMore}
+                    className="shrink-0"
                   >
                     {showMore ? "Fewer filters" : `More filters (${hidden.length})`}
                   </Btn>
                 )}
-                {activeCount > 0 && (
-                  <ul className="flex flex-wrap items-center gap-2" aria-label="Applied filters">
-                    {filters
-                      .filter((f) => isActive(state[f.key]))
-                      .map((f) => {
-                        const text = `${f.label}: ${describe(f, state[f.key]!)}`;
-                        return (
-                          <li key={f.key}>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                set(
-                                  f.key,
-                                  f.kind === "range" || f.kind === "dateRange"
-                                    ? ["", ""]
-                                    : f.kind === "select"
-                                      ? "all"
-                                      : "",
-                                )
-                              }
-                              aria-label={`Remove filter ${text}`}
-                              className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full border border-brand/30 bg-brand-soft text-sm text-brand-strong hover:bg-brand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                            >
-                              {text}
-                              <X className="size-3.5" aria-hidden />
-                            </button>
-                          </li>
-                        );
-                      })}
-                  </ul>
-                )}
-                <div className="flex items-center gap-3 ml-auto">
-                  <span role="status" className="text-sm text-muted-foreground tabular-nums">
-                    {sorted.length === rows.length
-                      ? `${rows.length.toLocaleString("en-GB")} ${noun}`
-                      : `Showing ${sorted.length.toLocaleString("en-GB")} of ${rows.length.toLocaleString("en-GB")} ${noun}`}
-                  </span>
+              </div>
+              {activeCount > 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-4 border-t border-border">
                   {activeCount > 0 && (
+                    <ul className="flex flex-wrap items-center gap-2" aria-label="Applied filters">
+                      {filters
+                        .filter((f) => isActive(state[f.key]))
+                        .map((f) => {
+                          const text = `${f.label}: ${describe(f, state[f.key]!)}`;
+                          return (
+                            <li key={f.key}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  set(
+                                    f.key,
+                                    f.kind === "range" || f.kind === "dateRange"
+                                      ? ["", ""]
+                                      : f.kind === "select"
+                                        ? "all"
+                                        : "",
+                                  )
+                                }
+                                aria-label={`Remove filter ${text}`}
+                                className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full border border-brand/30 bg-brand-soft text-sm text-brand-strong hover:bg-brand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                              >
+                                {text}
+                                <X className="size-3.5" aria-hidden />
+                              </button>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  )}
+                  <div className="flex items-center gap-3 ml-auto">
+                    <span role="status" className="text-sm text-muted-foreground tabular-nums">
+                      {sorted.length === rows.length
+                        ? `${rows.length.toLocaleString("en-GB")} ${noun}`
+                        : `Showing ${sorted.length.toLocaleString("en-GB")} of ${rows.length.toLocaleString("en-GB")} ${noun}`}
+                    </span>
                     <Btn variant="subtle" icon={X} onClick={clearFilters}>
                       Clear all
                     </Btn>
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
             </FilterBar>
           )}
 
           {above?.(sorted)}
 
-          <DataTable
-            caption={title}
-            columns={tableColumns}
-            rows={sorted}
-            rowKey={rowKey}
-            numbered={false}
-            pageSize={pageSize}
-            rowClassName={rowClassName}
-            onRowClick={onRowClick}
-            selectedKey={selectedKey}
-            empty={
-              <EmptyState
-                icon={SearchX}
-                title={`No ${noun} match these filters`}
-                action={
-                  activeCount > 0 ? (
-                    <Btn variant="subtle" icon={X} onClick={clearFilters}>
-                      Clear filters
-                    </Btn>
-                  ) : undefined
-                }
-              >
-                {activeCount > 0
-                  ? "Try widening or clearing the filters."
-                  : `There are no ${noun} to show yet.`}
-              </EmptyState>
-            }
-            footer={sorted.length > 0 ? footer?.(sorted) : undefined}
-          />
+          <div ref={tableWrapRef} className={nowrapHeads ? "dt-nowrap-head" : undefined}>
+            <DataTable
+              caption={title}
+              columns={tableColumns}
+              rows={sorted}
+              rowKey={rowKey}
+              numbered={false}
+              pageSize={pageSize}
+              rowClassName={rowClassName}
+              onRowClick={onRowClick}
+              selectedKey={selectedKey}
+              empty={
+                <EmptyState
+                  icon={SearchX}
+                  title={`No ${noun} match these filters`}
+                  action={
+                    activeCount > 0 ? (
+                      <Btn variant="subtle" icon={X} onClick={clearFilters}>
+                        Clear filters
+                      </Btn>
+                    ) : undefined
+                  }
+                >
+                  {activeCount > 0
+                    ? "Try widening or clearing the filters."
+                    : `There are no ${noun} to show yet.`}
+                </EmptyState>
+              }
+              footer={sorted.length > 0 ? footer?.(sorted, span) : undefined}
+            />
+          </div>
           {below}
         </div>
       )}
@@ -563,7 +709,7 @@ export function FootLabel({
   children?: ReactNode;
 }) {
   return (
-    <th scope="row" colSpan={colSpan} className="px-2.5 first:pl-4 py-3.5 text-left">
+    <th scope="row" colSpan={colSpan} className="px-2 first:pl-4 py-3.5 text-left">
       {children}
     </th>
   );
@@ -580,7 +726,7 @@ export function FootCell({
   return (
     <td
       colSpan={colSpan}
-      className={`px-2.5 last:pr-4 py-3.5 tabular-nums ${align === "right" ? "text-right" : "text-left"}`}
+      className={`px-2 last:pr-4 py-3.5 tabular-nums ${align === "right" ? "text-right" : "text-left"}`}
     >
       {children}
     </td>

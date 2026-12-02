@@ -199,7 +199,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 /** "2026-07-16" → "16 Jul 2026" (en-GB style guide; string-based so server and client match). */
 export function fmtDate(iso: string | null | undefined) {
-  if (!iso) return "—";
+  if (!iso) return "Not set";
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
   return `${d} ${MONTHS[m - 1]} ${y}`;

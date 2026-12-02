@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileDown, Play, RotateCcw, SearchX, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
-import { ReportShell, FilterBar, Field, fmtDate, inputCls, usd } from "@/components/ReportShell";
+import { ReportShell, FilterBar, Field, fmtDate, inputCls } from "@/components/ReportShell";
+import { gbp } from "@/lib/reports/data";
 import { MultiSelect } from "@/components/reports/MultiSelect";
 import {
   sortRows,
@@ -23,6 +24,9 @@ import {
 import { TODAY, downloadCsv } from "@/lib/pricing/csv";
 import { printReport } from "@/lib/reports/print";
 
+/** Report money: GBP with pence, matching the other rebate reports. */
+const money2 = (n: number) => gbp(n, 2);
+
 export const Route = createFileRoute("/reports/new-product-purchase")({
   head: () => ({
     meta: [
@@ -34,6 +38,12 @@ export const Route = createFileRoute("/reports/new-product-purchase")({
       },
     ],
   }),
+  // Saved views open this report already generated, e.g. ?from=2026-01-01&to=2026-06-30.
+  validateSearch: (s: Record<string, unknown>): { from?: string; to?: string } => {
+    const iso = (v: unknown) =>
+      typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
+    return { from: iso(s.from), to: iso(s.to) };
+  },
   component: NewProductPurchasePage,
 });
 
@@ -376,10 +386,19 @@ const typeLabel = (r: Row) =>
 /* ------------------------------------------------------------------ */
 
 function NewProductPurchasePage() {
-  const [draft, setDraft] = useState<Criteria>(DEFAULT_CRITERIA);
-  const [applied, setApplied] = useState<Criteria | null>(null);
+  const search = Route.useSearch();
+  const fromView = !!(search.from && search.to && search.from <= search.to);
+  const [draft, setDraft] = useState<Criteria>(() =>
+    fromView ? { ...DEFAULT_CRITERIA, from: search.from!, to: search.to! } : DEFAULT_CRITERIA,
+  );
+  // A saved view opens with its results already generated.
+  const [applied, setApplied] = useState<Criteria | null>(() => (fromView ? draft : null));
   const [running, setRunning] = useState(false);
   const [ranAt, setRanAt] = useState<Date | null>(null);
+  useEffect(() => {
+    if (fromView) setRanAt(new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [touched, setTouched] = useState(false);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortSpec | null>({ key: "date", dir: "desc" });
@@ -433,27 +452,21 @@ function NewProductPurchasePage() {
       key: "account",
       label: "Account",
       header: "Account",
-      className: "min-w-56",
+      className: "min-w-28",
       sort: (r) => r.account,
       cell: (r) => (
         <div>
           <div className="font-medium">{r.account}</div>
+          <div className="text-xs text-muted-foreground mt-1">{r.region} region</div>
           {r.parent && <div className="text-xs text-muted-foreground">Child of {r.parent}</div>}
         </div>
       ),
     },
     {
-      key: "region",
-      label: "Region",
-      header: "Region",
-      sort: (r) => r.region,
-      cell: (r) => r.region,
-    },
-    {
       key: "product",
       label: "Product",
       header: "Product",
-      className: "min-w-56",
+      className: "min-w-28",
       sort: (r) => r.product,
       cell: (r) => (
         <div>
@@ -506,7 +519,7 @@ function NewProductPurchasePage() {
       align: "right",
       className: "tabular-nums",
       sort: (r) => r.price,
-      cell: (r) => usd(r.price),
+      cell: (r) => money2(r.price),
     },
     {
       key: "total",
@@ -515,7 +528,7 @@ function NewProductPurchasePage() {
       align: "right",
       className: "tabular-nums font-semibold",
       sort: (r) => r.total,
-      cell: (r) => usd(r.total),
+      cell: (r) => money2(r.total),
     },
   ];
   const sorted = useMemo(() => sortRows(searched, columns, sort), [searched, sort]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -588,10 +601,10 @@ function NewProductPurchasePage() {
         fmtDate(r.date),
         typeLabel(r),
         r.qty.toLocaleString("en-GB"),
-        usd(r.price),
-        usd(r.total),
+        money2(r.price),
+        money2(r.total),
       ]),
-      foot: { label: `Total (${lineWord(sorted.length)})`, span: 8, cells: [usd(total)] },
+      foot: { label: `Total (${lineWord(sorted.length)})`, span: 8, cells: [money2(total)] },
     });
   };
 
@@ -774,7 +787,7 @@ function NewProductPurchasePage() {
               <p role="status" className="text-sm text-muted-foreground mt-1 tabular-nums">
                 {rows.length === 0
                   ? "No new product purchases for these criteria."
-                  : `${ql ? `Showing ${searched.length.toLocaleString("en-GB")} of ${lineWord(rows.length)}` : lineWord(rows.length)} · ${firstCount.toLocaleString("en-GB")} first-time · ${usd(total)}`}
+                  : `${ql ? `Showing ${searched.length.toLocaleString("en-GB")} of ${lineWord(rows.length)}` : lineWord(rows.length)} · ${firstCount.toLocaleString("en-GB")} first-time · ${money2(total)}`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -838,10 +851,10 @@ function NewProductPurchasePage() {
             footer={
               sorted.length > 0 ? (
                 <tr>
-                  <th scope="row" colSpan={8} className="px-4 py-3.5 text-left">
+                  <th scope="row" colSpan={columns.length - 1} className="px-4 py-3.5 text-left">
                     Total ({lineWord(sorted.length)})
                   </th>
-                  <td className="px-4 py-3.5 text-right tabular-nums">{usd(total)}</td>
+                  <td className="px-4 py-3.5 text-right tabular-nums">{money2(total)}</td>
                 </tr>
               ) : undefined
             }
@@ -869,7 +882,7 @@ function BarCard({ title, items }: { title: string; items: [string, number][] })
               <span className="min-w-0 truncate" title={name}>
                 {name}
               </span>
-              <span className="tabular-nums font-semibold whitespace-nowrap">{usd(v)}</span>
+              <span className="tabular-nums font-semibold whitespace-nowrap">{money2(v)}</span>
             </div>
             <div className="h-2 rounded-full bg-muted overflow-hidden" aria-hidden>
               <div

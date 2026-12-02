@@ -44,21 +44,8 @@ const FILTERS: ReportFilter<Program>[] = [
     placeholder: "Name or ID",
   },
   { kind: "select", key: "status", label: "Status", get: (d) => d.status, all: "All statuses" },
-  {
-    kind: "dateRange",
-    key: "period",
-    label: "Program period",
-    get: (d) => d.start,
-    span: (d) => [d.start, d.expiry],
-  },
-  {
-    kind: "select",
-    key: "frequency",
-    label: "Frequency",
-    get: (d) => d.period,
-    all: "All frequencies",
-    options: ["Monthly", "Quarterly", "Annual"],
-  },
+  // Visible by default: the spec's main use is "Active programs expiring this quarter".
+  { kind: "dateRange", key: "expiry", label: "Expiry date", get: (d) => d.expiry },
   {
     kind: "select",
     key: "type",
@@ -66,6 +53,22 @@ const FILTERS: ReportFilter<Program>[] = [
     get: (d) => d.type,
     all: "All types",
     options: ["Fixed", "Growth", "Tiered", "Targeted", "MDF"],
+  },
+  { kind: "dateRange", key: "start", label: "Effective date", get: (d) => d.start },
+  {
+    kind: "dateRange",
+    key: "period",
+    label: "Active during",
+    get: (d) => d.start,
+    span: (d) => [d.start, d.expiry],
+  },
+  {
+    kind: "select",
+    key: "frequency",
+    label: "Measurement period",
+    get: (d) => d.period,
+    all: "All periods",
+    options: ["Monthly", "Quarterly", "Annual"],
   },
   { kind: "select", key: "owner", label: "Program owner", get: (d) => d.owner, all: "All owners" },
   { kind: "select", key: "buyer", label: "Buyer entity", get: (d) => d.buyer, all: "All buyers" },
@@ -84,7 +87,6 @@ const FILTERS: ReportFilter<Program>[] = [
     all: "All",
     options: ["Approved", "Pending", "Rejected"],
   },
-  { kind: "dateRange", key: "expiry", label: "Expiry date", get: (d) => d.expiry },
 ];
 
 const money = (
@@ -104,6 +106,14 @@ const money = (
 
 const COLUMNS: ReportColumn<Program>[] = [
   {
+    key: "name",
+    header: "Program name",
+    className: "min-w-28 font-medium",
+    sort: (d) => d.name,
+    csv: (d) => d.name,
+    cell: (d) => d.name,
+  },
+  {
     key: "id",
     header: "Program ID",
     sort: (d) => d.id,
@@ -111,12 +121,13 @@ const COLUMNS: ReportColumn<Program>[] = [
     cell: (d) => <ProgramLink id={d.id} />,
   },
   {
-    key: "name",
-    header: "Program name",
-    className: "min-w-56 font-medium",
-    sort: (d) => d.name,
-    csv: (d) => d.name,
-    cell: (d) => d.name,
+    key: "created",
+    header: "Created",
+    label: "Created",
+    sort: (d) => d.created,
+    csv: (d) => d.created,
+    stackLabel: "Created",
+    cell: (d) => <span title={fmtDateTime(d.created)}>{fmtDate(d.created.slice(0, 10))}</span>,
   },
   {
     key: "type",
@@ -127,15 +138,21 @@ const COLUMNS: ReportColumn<Program>[] = [
   },
   {
     key: "frequency",
-    header: "Frequency",
+    header: "Measurement period",
     sort: (d) => d.period,
     csv: (d) => d.period,
     cell: (d) => d.period,
   },
   {
+    key: "currency",
+    header: "Currency",
+    sort: (d) => d.currency,
+    csv: (d) => d.currency,
+    cell: (d) => d.currency,
+  },
+  {
     key: "buyer",
     header: "Buyer entity",
-    className: "whitespace-nowrap",
     sort: (d) => d.buyer,
     csv: (d) => d.buyer,
     cell: (d) => d.buyer,
@@ -143,7 +160,6 @@ const COLUMNS: ReportColumn<Program>[] = [
   {
     key: "seller",
     header: "Seller entity",
-    className: "whitespace-nowrap",
     sort: (d) => d.seller,
     csv: (d) => d.seller,
     cell: (d) => d.seller,
@@ -151,9 +167,9 @@ const COLUMNS: ReportColumn<Program>[] = [
   {
     key: "owner",
     header: "Program owner",
-    className: "whitespace-nowrap",
     sort: (d) => d.owner,
     csv: (d) => d.owner,
+    stackLabel: "Owner:",
     cell: (d) => d.owner,
   },
   {
@@ -168,7 +184,16 @@ const COLUMNS: ReportColumn<Program>[] = [
     header: "Approval status",
     sort: (d) => d.approval,
     csv: (d) => d.approval,
-    cell: (d) => <StatusPill status={d.approval} />,
+    stackLabel: "Approval:",
+    cell: (d) => d.approval,
+  },
+  {
+    key: "autoRenew",
+    header: "Auto-renewal",
+    sort: (d) => (d.autoRenew ? 1 : 0),
+    csv: (d) => (d.autoRenew ? "Yes" : "No"),
+    stackLabel: "Auto-renewal:",
+    cell: (d) => (d.autoRenew ? "Yes" : "No"),
   },
   {
     key: "start",
@@ -184,53 +209,41 @@ const COLUMNS: ReportColumn<Program>[] = [
     className: "whitespace-nowrap",
     sort: (d) => d.expiry,
     csv: (d) => d.expiry,
+    stackLabel: "Expires",
     cell: (d) => fmtDate(d.expiry),
-  },
-  {
-    key: "autoRenew",
-    header: "Auto-renewal",
-    sort: (d) => (d.autoRenew ? 1 : 0),
-    csv: (d) => (d.autoRenew ? "Yes" : "No"),
-    cell: (d) => (d.autoRenew ? "Yes" : "No"),
-  },
-  {
-    key: "currency",
-    header: "Currency",
-    sort: (d) => d.currency,
-    csv: (d) => d.currency,
-    cell: (d) => d.currency,
-  },
-  {
-    key: "created",
-    header: "Created",
-    className: "whitespace-nowrap text-muted-foreground",
-    sort: (d) => d.created,
-    csv: (d) => d.created,
-    cell: (d) => fmtDateTime(d.created),
   },
   {
     key: "modified",
     header: "Last modified",
-    className: "whitespace-nowrap text-muted-foreground",
+    className: "whitespace-nowrap",
     sort: (d) => d.modified,
     csv: (d) => d.modified,
-    cell: (d) => fmtDateTime(d.modified),
+    stackLabel: "Modified",
+    cell: (d) => <span title={fmtDateTime(d.modified)}>{fmtDate(d.modified.slice(0, 10))}</span>,
   },
+  money("revenue", "Total revenue", (d) => d.revenue),
   {
     key: "members",
     header: "Members",
     align: "right",
-    className: "tabular-nums",
+    className: "tabular-nums whitespace-nowrap",
     sort: (d) => d.members,
     csv: (d) => d.members,
+    stackLabel: "Members:",
     cell: (d) => d.members.toLocaleString("en-GB"),
   },
-  money("revenue", "Total revenue", (d) => d.revenue),
   money("accrued", "Accrued rebate", (d) => d.accrued, true),
-  money("claimed", "Claimed rebate", (d) => d.claimed),
-  money("paid", "Paid rebate", (d) => d.paid),
+  {
+    ...money("claimed", "Claimed rebate", (d) => d.claimed),
+    stackLabel: "Claimed",
+  },
+  {
+    ...money("paid", "Paid rebate", (d) => d.paid),
+    stackLabel: "Paid",
+  },
   {
     ...money("outstanding", "Outstanding", outstanding),
+    stackLabel: "Outstanding",
     cell: (d) =>
       outstanding(d) > 0 ? (
         <span className="font-semibold text-warning-foreground">{gbp(outstanding(d), 2)}</span>
@@ -239,8 +252,18 @@ const COLUMNS: ReportColumn<Program>[] = [
       ),
   },
 ];
-/** Columns before Members, spanned by the Totals label. */
-const LABEL_SPAN = COLUMNS.findIndex((c) => c.key === "members");
+
+/** Related fields share a column so the whole register fits the card without sideways scrolling. */
+// Merged in this order only while the table is wider than its card (most natural first).
+const STACK: Record<string, string[]> = {
+  name: ["id", "created"],
+  start: ["expiry", "modified"],
+  buyer: ["seller", "owner"],
+  status: ["approval", "autoRenew"],
+  type: ["frequency", "currency"],
+  revenue: ["members"],
+  accrued: ["claimed", "paid", "outstanding"],
+};
 
 function exportPdf(rows: Program[]) {
   if (rows.length === 0) {
@@ -257,7 +280,7 @@ function exportPdf(rows: Program[]) {
       { label: "Program ID" },
       { label: "Program name" },
       { label: "Type" },
-      { label: "Frequency" },
+      { label: "Measurement period" },
       { label: "Period" },
       { label: "Status" },
       { label: "Members", right: true },
@@ -319,6 +342,7 @@ function ProgramRegisterPage() {
       rowKey={(d) => d.id}
       noun="programs"
       columns={COLUMNS}
+      stack={STACK}
       filters={FILTERS}
       filterState={filters}
       onFilterState={setFilters}
@@ -349,37 +373,54 @@ function ProgramRegisterPage() {
           hint: "Claimed but not yet paid",
         },
       ]}
-      footer={(rows) => (
-        <tr>
-          <FootLabel colSpan={LABEL_SPAN}>Totals ({plural(rows.length)})</FootLabel>
-          <FootCell>{sum(rows, (d) => d.members).toLocaleString("en-GB")}</FootCell>
-          <FootCell>
-            {gbp(
-              sum(rows, (d) => d.revenue),
-              2,
+      footer={(rows, span) => {
+        // A column is on screen by itself unless the card is narrow enough to stack it.
+        const own = (key: string) => span(key) !== span("");
+        const members = sum(rows, (d) => d.members).toLocaleString("en-GB");
+        const claimed = gbp(
+          sum(rows, (d) => d.claimed),
+          2,
+        );
+        const paid = gbp(
+          sum(rows, (d) => d.paid),
+          2,
+        );
+        const owed = gbp(sum(rows, outstanding), 2);
+        const sub = "text-xs font-normal mt-1 whitespace-nowrap";
+        return (
+          <tr>
+            <FootLabel colSpan={span("revenue")}>Totals ({plural(rows.length)})</FootLabel>
+            <FootCell>
+              {gbp(
+                sum(rows, (d) => d.revenue),
+                2,
+              )}
+              {!own("members") && <div className={sub}>Members: {members}</div>}
+            </FootCell>
+            {own("members") && <FootCell>{members}</FootCell>}
+            <FootCell>
+              {gbp(
+                sum(rows, (d) => d.accrued),
+                2,
+              )}
+              {!own("claimed") && (
+                <>
+                  <div className={sub}>Claimed {claimed}</div>
+                  <div className={sub}>Paid {paid}</div>
+                  <div className={sub}>Outstanding {owed}</div>
+                </>
+              )}
+            </FootCell>
+            {own("claimed") && (
+              <>
+                <FootCell>{claimed}</FootCell>
+                <FootCell>{paid}</FootCell>
+                <FootCell>{owed}</FootCell>
+              </>
             )}
-          </FootCell>
-          <FootCell>
-            {gbp(
-              sum(rows, (d) => d.accrued),
-              2,
-            )}
-          </FootCell>
-          <FootCell>
-            {gbp(
-              sum(rows, (d) => d.claimed),
-              2,
-            )}
-          </FootCell>
-          <FootCell>
-            {gbp(
-              sum(rows, (d) => d.paid),
-              2,
-            )}
-          </FootCell>
-          <FootCell>{gbp(sum(rows, outstanding), 2)}</FootCell>
-        </tr>
-      )}
+          </tr>
+        );
+      }}
     />
   );
 }

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { DetailGrid, Drawer, StatusPill } from "@/components/pricing/kit";
 import { fmtDate } from "@/components/ReportShell";
 import { programById, fmtDateTime, gbp } from "@/lib/reports/data";
+import { useRenewalDrafts } from "@/lib/reports/session";
 
 /** Program ID / name link used in every report: opens the program's quick view in a drawer. */
 export function ProgramLink({
@@ -14,7 +15,9 @@ export function ProgramLink({
   footer?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const d = programById(id);
+  // Renewal drafts created in this session are not in the seed data; look them up too.
+  const drafts = useRenewalDrafts();
+  const d = programById(id) ?? drafts.find((p) => p.id === id);
   if (!d) return <span className="font-mono text-sm">{children ?? id}</span>;
   return (
     <>

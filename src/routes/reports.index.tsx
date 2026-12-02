@@ -247,7 +247,7 @@ const CATEGORIES: Category[] = [
   {
     key: "performance",
     title: "Performance and forecasting",
-    description: "See which accounts, products and programmes drive rebate value.",
+    description: "See which accounts, products and programs drive rebate value.",
     icon: TrendingUp,
     accent: "bg-violet-soft text-violet",
     reports: [
@@ -294,7 +294,7 @@ const CATEGORIES: Category[] = [
       {
         key: "account-activity",
         title: "Account activity",
-        desc: "Rebate earnings, claims and programme participation summarised per customer account.",
+        desc: "Rebate earnings, claims and program participation summarised per customer account.",
         icon: Users,
         to: "/reports/account-activity",
         for: ["Rebate manager"],
@@ -302,7 +302,7 @@ const CATEGORIES: Category[] = [
       {
         key: "new-product-purchase",
         title: "New product purchases",
-        desc: "Products purchased for the first time in a period, for new-product incentive tracking.",
+        desc: "Products an account bought in a period that it had not bought in the lookback window before it.",
         icon: TagIcon,
         to: "/reports/new-product-purchase",
         for: ["Commercial"],
@@ -319,7 +319,7 @@ const CATEGORIES: Category[] = [
       {
         key: "custom",
         title: "Custom report",
-        desc: "Build your own report with flexible date ranges, account filters, and rebate program criteria.",
+        desc: "Group revenue and earnings by account or program, by period, for any date range.",
         icon: SlidersHorizontal,
         to: "/reports/custom",
         for: [],
@@ -327,7 +327,7 @@ const CATEGORIES: Category[] = [
       {
         key: "saved-views",
         title: "Saved views",
-        desc: "Re-open custom reports you or your team have previously configured and saved.",
+        desc: "Re-open reports that you or your team saved with their filters.",
         icon: TableIcon,
         to: "/reports/saved-views",
         for: [],

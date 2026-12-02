@@ -1,8 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Circle, CircleDashed, Lock, LockOpen } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  CircleDashed,
+  ListFilter,
+  Lock,
+  LockOpen,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Btn, Card, ConfirmDialog, DataTable, FilterPills, StatusPill, TableSection, inputCls, notifySuccess, notifyUndo, type Column, type Tone } from "@/components/pricing/kit";
+import {
+  Btn,
+  Card,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  FilterPills,
+  LinkBtn,
+  StatusPill,
+  TableSection,
+  inputCls,
+  notifySuccess,
+  notifyUndo,
+  type Tone,
+} from "@/components/pricing/kit";
+import {
+  sortRows,
+  sortableHeaders,
+  type SortSpec,
+  type SortableColumn,
+} from "@/components/reports/sortable";
 import { ReportShell } from "@/components/ReportShell";
 import { TODAY, downloadCsv } from "@/lib/pricing/csv";
 import { ME, fmtDateTime } from "@/lib/reports/data";
@@ -11,23 +40,67 @@ export const Route = createFileRoute("/reports/period-close-checklist")({
   head: () => ({
     meta: [
       { title: "Period-end close checklist · Rebate Ninja" },
-      { name: "description", content: "Tasks Finance must complete before a financial period can be locked." },
+      {
+        name: "description",
+        content: "Tasks Finance must complete before a financial period can be locked.",
+      },
     ],
   }),
   component: PeriodCloseChecklistPage,
 });
 
 type ItemStatus = "Complete" | "In progress" | "Not started";
-const ITEM_TONE: Record<ItemStatus, Tone> = { Complete: "success", "In progress": "warning", "Not started": "neutral" };
+const ITEM_TONE: Record<ItemStatus, Tone> = {
+  Complete: "success",
+  "In progress": "warning",
+  "Not started": "neutral",
+};
 
-type Task = { key: string; name: string; rule: string; manual: boolean; status: ItemStatus; by: string | null; at: string | null };
-type Period = { key: string; label: string; tasks: Task[]; lockedBy: string | null; lockedAt: string | null };
+type Task = {
+  key: string;
+  name: string;
+  rule: string;
+  manual: boolean;
+  status: ItemStatus;
+  by: string | null;
+  at: string | null;
+  link?: { to: string; label: string };
+};
+type Period = {
+  key: string;
+  label: string;
+  tasks: Task[];
+  lockedBy: string | null;
+  lockedAt: string | null;
+};
 
-const RULES: Array<Pick<Task, "key" | "name" | "rule" | "manual">> = [
-  { key: "accrual", name: "Accrual run complete", rule: "Ticked by the system when the period's accrual run finishes", manual: false },
-  { key: "exceptions", name: "Exceptions resolved", rule: "Ticked when open accrual exceptions reach 0", manual: false },
-  { key: "journals", name: "Journal entries posted to GL", rule: "Ticked when pending journals reach 0", manual: false },
-  { key: "variance", name: "Variance review sign-off", rule: "Ticked by the Finance Manager after reviewing variances", manual: true },
+const RULES: Array<Pick<Task, "key" | "name" | "rule" | "manual" | "link">> = [
+  {
+    key: "accrual",
+    name: "Accrual run complete",
+    rule: "Ticked by the system when the period's accrual run finishes",
+    manual: false,
+  },
+  {
+    key: "exceptions",
+    name: "Exceptions resolved",
+    rule: "Ticked when open accrual exceptions reach 0",
+    manual: false,
+    link: { to: "/reports/accrual-exceptions", label: "Review exceptions" },
+  },
+  {
+    key: "journals",
+    name: "Journal entries posted to GL",
+    rule: "Ticked when pending journals reach 0",
+    manual: false,
+    link: { to: "/reports/gl-journal-posting", label: "Review journals" },
+  },
+  {
+    key: "variance",
+    name: "Variance review sign-off",
+    rule: "Ticked by the Finance Manager after reviewing variances",
+    manual: true,
+  },
 ];
 
 const done = (by: string, at: string) => ({ status: "Complete" as const, by, at });
@@ -96,6 +169,8 @@ function PeriodCloseChecklistPage() {
   const [selected, setSelected] = useState(() => [...SEED].reverse().find((p) => !p.lockedAt)!.key);
   const [confirmLock, setConfirmLock] = useState(false);
   const [statusF, setStatusF] = useState<ItemStatus[]>([]);
+  const [periodF, setPeriodF] = useState("all");
+  const [sort, setSort] = useState<SortSpec | null>({ key: "period", dir: "desc" });
 
   const period = periods.find((p) => p.key === selected)!;
   const n = completeCount(period);
@@ -104,11 +179,19 @@ function PeriodCloseChecklistPage() {
   // A period can only close once every earlier period is locked.
   const earlierOpen = periods.some((p) => p.key < period.key && !p.lockedAt);
 
-  const update = (key: string, fn: (p: Period) => Period) => setPeriods((cur) => cur.map((p) => (p.key === key ? fn(p) : p)));
+  const update = (key: string, fn: (p: Period) => Period) =>
+    setPeriods((cur) => cur.map((p) => (p.key === key ? fn(p) : p)));
   const setSignOff = (on: boolean) =>
     update(period.key, (p) => ({
       ...p,
-      tasks: p.tasks.map((t) => (t.manual ? { ...t, ...(on ? done(ME, now()) : { status: "Not started" as const, by: null, at: null }) } : t)),
+      tasks: p.tasks.map((t) =>
+        t.manual
+          ? {
+              ...t,
+              ...(on ? done(ME, now()) : { status: "Not started" as const, by: null, at: null }),
+            }
+          : t,
+      ),
     }));
 
   const signOffBlocked = period.tasks.some((t) => !t.manual && t.status !== "Complete");
@@ -136,13 +219,25 @@ function PeriodCloseChecklistPage() {
         ? `Complete all ${RULES.length} tasks to lock (${RULES.length - n} remaining)`
         : null;
 
-  const history: HistoryRow[] = periods
-    .flatMap((p) => p.tasks.map((task) => ({ period: p, task })))
-    .filter((r) => statusF.length === 0 || statusF.includes(r.task.status));
+  const allHistory: HistoryRow[] = periods.flatMap((p) =>
+    p.tasks.map((task) => ({ period: p, task })),
+  );
+  const filteredHistory = allHistory.filter(
+    (r) =>
+      (statusF.length === 0 || statusF.includes(r.task.status)) &&
+      (periodF === "all" || r.period.key === periodF),
+  );
+  const filtering = statusF.length > 0 || periodF !== "all";
+  const clearHistoryFilters = () => {
+    setStatusF([]);
+    setPeriodF("all");
+  };
 
   const exportCsv = () => {
     if (history.length === 0) {
-      toast.error("Nothing to export", { description: "No checklist items match the current filter." });
+      toast.error("Nothing to export", {
+        description: "No checklist items match the current filter.",
+      });
       return;
     }
     downloadCsv(
@@ -161,19 +256,81 @@ function PeriodCloseChecklistPage() {
     notifySuccess("CSV exported", `${history.length} checklist items downloaded`);
   };
 
-  const columns: Column<HistoryRow>[] = [
-    { key: "period", header: "Financial period", className: "font-medium whitespace-nowrap", cell: (r) => r.period.label },
-    { key: "item", header: "Checklist item", cell: (r) => r.task.name },
-    { key: "status", header: "Item status", cell: (r) => <StatusPill status={r.task.status} label={r.task.status} tone={ITEM_TONE[r.task.status]} /> },
-    { key: "by", header: "Completed by", cell: (r) => r.task.by ?? <span className="text-muted-foreground">—</span> },
-    { key: "at", header: "Completed at", className: "whitespace-nowrap text-muted-foreground", cell: (r) => fmtDateTime(r.task.at) },
-    { key: "overall", header: "Overall status", className: "whitespace-nowrap", cell: (r) => overall(r.period) },
-    { key: "lockedBy", header: "Period locked by", cell: (r) => r.period.lockedBy ?? <span className="text-muted-foreground">—</span> },
-    { key: "lockedAt", header: "Period locked at", className: "whitespace-nowrap text-muted-foreground", cell: (r) => fmtDateTime(r.period.lockedAt) },
+  const columns: SortableColumn<HistoryRow>[] = [
+    // Chronological, then task order within the period.
+    {
+      key: "period",
+      label: "Financial period",
+      header: "Financial period",
+      className: "font-medium whitespace-nowrap",
+      sort: (r) => `${r.period.key}-${RULES.findIndex((x) => x.key === r.task.key)}`,
+      cell: (r) => r.period.label,
+    },
+    {
+      key: "item",
+      label: "Checklist item",
+      header: "Checklist item",
+      sort: (r) => RULES.findIndex((x) => x.key === r.task.key),
+      cell: (r) => r.task.name,
+    },
+    {
+      key: "status",
+      label: "Item status",
+      header: "Item status",
+      sort: (r) => r.task.status,
+      cell: (r) => (
+        <StatusPill status={r.task.status} label={r.task.status} tone={ITEM_TONE[r.task.status]} />
+      ),
+    },
+    {
+      key: "by",
+      label: "Completed",
+      header: "Completed",
+      sort: (r) => r.task.at ?? "",
+      cell: (r) =>
+        r.task.by ? (
+          <>
+            <div>{r.task.by}</div>
+            <div className="text-xs text-muted-foreground mt-1 whitespace-nowrap">
+              {fmtDateTime(r.task.at)}
+            </div>
+          </>
+        ) : (
+          <span className="text-muted-foreground">Not done</span>
+        ),
+    },
+    {
+      key: "overall",
+      label: "Overall status",
+      header: "Overall status",
+      className: "whitespace-nowrap",
+      sort: (r) => String(overall(r.period)),
+      cell: (r) => overall(r.period),
+    },
+    {
+      key: "lockedBy",
+      label: "Period locked",
+      header: "Period locked",
+      sort: (r) => r.period.lockedAt ?? "",
+      cell: (r) =>
+        r.period.lockedBy ? (
+          <>
+            <div>{r.period.lockedBy}</div>
+            <div className="text-xs text-muted-foreground mt-1 whitespace-nowrap">
+              {fmtDateTime(r.period.lockedAt)}
+            </div>
+          </>
+        ) : (
+          <span className="text-muted-foreground">Not locked</span>
+        ),
+    },
   ];
+  const history = sortRows(filteredHistory, columns, sort);
 
   const openPeriods = periods.filter((p) => !p.lockedAt);
-  const lastLocked = periods.filter((p) => p.lockedAt).sort((a, b) => b.key.localeCompare(a.key))[0];
+  const lastLocked = periods
+    .filter((p) => p.lockedAt)
+    .sort((a, b) => b.key.localeCompare(a.key))[0];
 
   return (
     <ReportShell
@@ -182,22 +339,45 @@ function PeriodCloseChecklistPage() {
       onExport={exportCsv}
       exportCount={history.length}
       kpis={[
-        { label: "Selected period", value: period.label, hint: overall(period), tone: period.lockedAt ? "success" : "navy" },
-        { label: "Tasks complete", value: `${n} of ${RULES.length}`, tone: n === RULES.length ? "success" : "warning" },
+        {
+          label: "Selected period",
+          value: period.label,
+          hint: overall(period),
+          tone: period.lockedAt ? "success" : "navy",
+        },
+        {
+          label: "Tasks complete",
+          value: `${n} of ${RULES.length}`,
+          tone: n === RULES.length ? "success" : "warning",
+        },
         { label: "Open periods", value: `${openPeriods.length}`, tone: "warning" },
-        { label: "Last locked", value: lastLocked?.label ?? "—", hint: lastLocked ? `by ${lastLocked.lockedBy}` : undefined, tone: "success" },
+        {
+          label: "Last locked",
+          value: lastLocked?.label ?? "None",
+          hint: lastLocked ? `by ${lastLocked.lockedBy}` : undefined,
+          tone: "success",
+        },
       ]}
     >
       <Card
         className="mb-6"
         title={`${period.label} checklist`}
-        subtitle={period.lockedAt ? `Locked by ${period.lockedBy}, ${fmtDateTime(period.lockedAt)}` : overall(period)}
+        subtitle={
+          period.lockedAt
+            ? `Locked by ${period.lockedBy}, ${fmtDateTime(period.lockedAt)}`
+            : overall(period)
+        }
         actions={
           <>
             <label htmlFor="close-period" className="sr-only">
               Financial period
             </label>
-            <select id="close-period" value={selected} onChange={(e) => setSelected(e.target.value)} className={`${inputCls} w-40`}>
+            <select
+              id="close-period"
+              value={selected}
+              onChange={(e) => setSelected(e.target.value)}
+              className={`${inputCls} w-40`}
+            >
               {periods.map((p) => (
                 <option key={p.key} value={p.key}>
                   {p.label}
@@ -209,18 +389,36 @@ function PeriodCloseChecklistPage() {
       >
         <ol className="divide-y divide-border" aria-label={`${period.label} close tasks`}>
           {period.tasks.map((t, i) => {
-            const Icon = t.status === "Complete" ? CheckCircle2 : t.status === "In progress" ? CircleDashed : Circle;
+            const Icon =
+              t.status === "Complete"
+                ? CheckCircle2
+                : t.status === "In progress"
+                  ? CircleDashed
+                  : Circle;
             return (
-              <li key={t.key} className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0">
-                <Icon className={`size-6 shrink-0 mt-0.5 ${t.status === "Complete" ? "text-success" : t.status === "In progress" ? "text-warning-foreground" : "text-muted-foreground"}`} aria-hidden />
+              <li
+                key={t.key}
+                className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0"
+              >
+                <Icon
+                  className={`size-6 shrink-0 mt-0.5 ${t.status === "Complete" ? "text-success" : t.status === "In progress" ? "text-warning-foreground" : "text-muted-foreground"}`}
+                  aria-hidden
+                />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     {i + 1}. {t.name}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {t.status === "Complete" ? `Completed by ${t.by}, ${fmtDateTime(t.at)}` : t.rule}
+                    {t.status === "Complete"
+                      ? `Completed by ${t.by}, ${fmtDateTime(t.at)}`
+                      : t.rule}
                   </p>
                 </div>
+                {t.link && t.status !== "Complete" && !period.lockedAt && (
+                  <LinkBtn to={t.link.to} variant="ghost" size="sm" icon={ArrowRight}>
+                    {t.link.label}
+                  </LinkBtn>
+                )}
                 <StatusPill status={t.status} label={t.status} tone={ITEM_TONE[t.status]} />
                 {t.manual && !period.lockedAt && (
                   <Btn
@@ -229,7 +427,11 @@ function PeriodCloseChecklistPage() {
                     icon={t.status === "Complete" ? undefined : CheckCircle2}
                     onClick={toggleSignOff}
                     disabled={t.status !== "Complete" && signOffBlocked}
-                    title={t.status !== "Complete" && signOffBlocked ? "Tasks 1–3 must be complete before sign-off" : undefined}
+                    title={
+                      t.status !== "Complete" && signOffBlocked
+                        ? "Tasks 1 to 3 must be complete before sign-off"
+                        : undefined
+                    }
                   >
                     {t.status === "Complete" ? "Remove sign-off" : "Sign off"}
                   </Btn>
@@ -251,7 +453,12 @@ function PeriodCloseChecklistPage() {
                   {lockReason}
                 </span>
               )}
-              <Btn icon={LockOpen} onClick={() => setConfirmLock(true)} disabled={!ready || earlierOpen} aria-describedby={lockReason ? "lock-reason" : undefined}>
+              <Btn
+                icon={LockOpen}
+                onClick={() => setConfirmLock(true)}
+                disabled={!ready || earlierOpen}
+                aria-describedby={lockReason ? "lock-reason" : undefined}
+              >
                 Lock period
               </Btn>
             </>
@@ -262,27 +469,60 @@ function PeriodCloseChecklistPage() {
       <TableSection
         title="Checklist history"
         actions={
-          <FilterPills<ItemStatus>
-            label="Item status"
-            className=""
-            selected={statusF}
-            onChange={setStatusF}
-            options={(["Complete", "In progress", "Not started"] as ItemStatus[]).map((s) => ({
-              key: s,
-              label: s,
-              count: periods.flatMap((p) => p.tasks).filter((t) => t.status === s).length,
-            }))}
-          />
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
+              Financial period
+              <select
+                value={periodF}
+                onChange={(e) => setPeriodF(e.target.value)}
+                className={`${inputCls} w-44`}
+              >
+                <option value="all">All periods</option>
+                {periods.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <FilterPills<ItemStatus>
+              label="Item status"
+              className=""
+              selected={statusF}
+              onChange={setStatusF}
+              options={(["Complete", "In progress", "Not started"] as ItemStatus[]).map((s) => ({
+                key: s,
+                label: s,
+                count: allHistory.filter(
+                  (r) => r.task.status === s && (periodF === "all" || r.period.key === periodF),
+                ).length,
+              }))}
+            />
+          </div>
         }
       >
         <DataTable
           caption="Checklist history by period"
-          columns={columns}
+          columns={sortableHeaders(columns, sort, setSort)}
           rows={history}
           rowKey={(r) => `${r.period.key}-${r.task.key}`}
           numbered={false}
           pageSize={16}
-          empty="No checklist items match this filter."
+          empty={
+            <EmptyState
+              icon={ListFilter}
+              title="No checklist items match these filters"
+              action={
+                filtering ? (
+                  <Btn variant="subtle" icon={X} onClick={clearHistoryFilters}>
+                    Clear filters
+                  </Btn>
+                ) : undefined
+              }
+            >
+              Try another period or item status.
+            </EmptyState>
+          }
         />
       </TableSection>
 

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileBarChart, FileDown, Play, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { MultiSelect } from "@/components/reports/MultiSelect";
@@ -28,8 +28,16 @@ export const Route = createFileRoute("/reports/product-performance")({
       },
     ],
   }),
+  // Saved views open this report already generated, e.g. ?category=Electronics&gmMax=15.
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    category: typeof s.category === "string" ? s.category : undefined,
+    gmMin: typeof s.gmMin === "string" || typeof s.gmMin === "number" ? String(s.gmMin) : undefined,
+    gmMax: typeof s.gmMax === "string" || typeof s.gmMax === "number" ? String(s.gmMax) : undefined,
+  }),
   component: ProductPerformancePage,
 });
+
+type Search = { category?: string; gmMin?: string; gmMax?: string };
 
 /** Year-to-date 2026 figures per SKU, with the programs the rebate is paid through. */
 type Sku = {
@@ -227,7 +235,7 @@ function derive(s: Sku, share: number): Row {
     grossMargin: revenue ? ((revenue - cogs) / revenue) * 100 : 0,
     netMargin: revenue ? ((revenue - cogs - rebate) / revenue) * 100 : 0,
     byProgram,
-    topCustomer: programById(byProgram[0].programId)?.counterparty ?? "—",
+    topCustomer: programById(byProgram[0].programId)?.counterparty ?? "Unknown customer",
     yoy: s.yoy,
   };
 }
@@ -246,10 +254,20 @@ const RESULT_FILTERS: ReportFilter<Row>[] = [
 ];
 
 function ProductPerformancePage() {
-  const [draft, setDraft] = useState<Criteria>(DEFAULT_CRITERIA);
-  const [criteria, setCriteria] = useState<Criteria | null>(null);
+  const search = Route.useSearch();
+  const fromView = !!(search.category || search.gmMin || search.gmMax);
+  const [draft, setDraft] = useState<Criteria>(() => ({
+    ...DEFAULT_CRITERIA,
+    category: search.category && CATEGORIES.includes(search.category) ? search.category : "all",
+  }));
+  // A saved view opens with its results already generated.
+  const [criteria, setCriteria] = useState<Criteria | null>(() => (fromView ? draft : null));
   const [running, setRunning] = useState(false);
   const [ranAt, setRanAt] = useState<Date | null>(null);
+  useEffect(() => {
+    if (fromView) setRanAt(new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [tried, setTried] = useState(false);
   const [open, setOpen] = useState<Row | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -299,75 +317,94 @@ function ProductPerformancePage() {
   // YoY compares the same dates one year earlier.
   const lastYear = (iso: string) => `${Number(iso.slice(0, 4)) - 1}${iso.slice(4)}`;
 
+  // Spec (report 17): SKU, category and dates are set before generating; revenue, gross margin and
+  // rebate rate ranges refine the generated report.
   const criteriaForm = (
-    <FilterBar onSubmit={generate}>
-      <Field label="From" required error={tried ? fromError : undefined}>
-        <input
-          type="date"
-          value={draft.from}
-          min={YEAR_START}
-          max={draft.to || TODAY}
-          onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-          className={inputCls}
-        />
-      </Field>
-      <Field label="To" required error={tried ? toError : undefined}>
-        <input
-          type="date"
-          value={draft.to}
-          min={draft.from || YEAR_START}
-          max={TODAY}
-          onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-          className={inputCls}
-        />
-      </Field>
-      <Field label="Product category">
-        <select
-          value={draft.category}
-          onChange={(e) => setDraft({ ...draft, category: e.target.value, products: [] })}
-          className={inputCls}
-        >
-          <option value="all">All categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Products">
-        <MultiSelect
-          noun="products"
-          selected={draft.products}
-          onChange={(products) => setDraft({ ...draft, products })}
-          options={SKUS.filter(
-            (s) => draft.category === "all" || s.category === draft.category,
-          ).map((s) => ({ value: s.sku, label: s.description, meta: s.sku }))}
-        />
-      </Field>
-      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
-        <p
-          role="status"
-          className={`text-sm ${dirty && !running ? "text-warning-foreground" : "text-muted-foreground"}`}
-        >
-          {dirty && !running
-            ? "Criteria changed. Generate again to update the results."
-            : valid
-              ? `YoY compares with ${fmtDate(lastYear(draft.from))} to ${fmtDate(lastYear(draft.to))}.`
-              : null}
-        </p>
-        <div className="flex items-center gap-3 ml-auto">
-          {!isDefault && (
-            <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
-              Reset
-            </Btn>
-          )}
-          <Btn type="submit" icon={Play} loading={running}>
-            {running ? "Generating…" : "Generate report"}
-          </Btn>
+    <>
+      <FilterBar onSubmit={generate}>
+        <div>
+          <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold">Report criteria</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Choose the period and products, then generate the report.
+          </p>
         </div>
-      </div>
-    </FilterBar>
+        <Field label="From" required error={tried ? fromError : undefined}>
+          <input
+            type="date"
+            value={draft.from}
+            min={YEAR_START}
+            max={draft.to || TODAY}
+            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="To" required error={tried ? toError : undefined}>
+          <input
+            type="date"
+            value={draft.to}
+            min={draft.from || YEAR_START}
+            max={TODAY}
+            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Product category">
+          <select
+            value={draft.category}
+            onChange={(e) => setDraft({ ...draft, category: e.target.value, products: [] })}
+            className={inputCls}
+          >
+            <option value="all">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Product SKU">
+          <MultiSelect
+            noun="products"
+            selected={draft.products}
+            onChange={(products) => setDraft({ ...draft, products })}
+            options={SKUS.filter(
+              (s) => draft.category === "all" || s.category === draft.category,
+            ).map((s) => ({ value: s.sku, label: s.description, meta: s.sku }))}
+          />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
+          <p
+            role="status"
+            className={`text-sm ${dirty && !running ? "text-warning-foreground" : "text-muted-foreground"}`}
+          >
+            {dirty && !running
+              ? "Criteria changed. Generate again to update the results."
+              : valid
+                ? `YoY compares with ${fmtDate(lastYear(draft.from))} to ${fmtDate(lastYear(draft.to))}.`
+                : null}
+          </p>
+          <div className="flex items-center gap-3 ml-auto">
+            {!isDefault && (
+              <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
+                Reset
+              </Btn>
+            )}
+            <Btn type="submit" icon={Play} loading={running}>
+              {running ? "Generating…" : "Generate report"}
+            </Btn>
+          </div>
+        </div>
+      </FilterBar>
+      {criteria && !running && (
+        <div className="mb-4">
+          <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold">Refine results</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Narrow the generated report by revenue, gross margin and rebate rate. These filters
+            apply instantly.
+          </p>
+        </div>
+      )}
+    </>
   );
 
   const idle = running ? (
@@ -406,6 +443,14 @@ function ProductPerformancePage() {
   };
   const plural = (n: number) => `${n} ${n === 1 ? "product" : "products"}`;
 
+  // Merged first when space runs out: most natural pairs first.
+  const STACK: Record<string, string[]> = {
+    description: ["sku", "category"],
+    rebate: ["rebatePct"],
+    revenue: ["cogs", "gm"],
+    programs: ["top"],
+  };
+
   const columns: ReportColumn<Row>[] = [
     {
       key: "sku",
@@ -426,7 +471,7 @@ function ProductPerformancePage() {
     {
       key: "description",
       header: "Product",
-      className: "min-w-48",
+      className: "min-w-28 font-medium",
       sort: (r) => r.description,
       csv: (r) => r.description,
       cell: (r) => r.description,
@@ -455,6 +500,7 @@ function ProductPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.cogs,
       csv: (r) => r.cogs,
+      stackLabel: "COGS",
       cell: (r) => gbp(r.cogs),
     },
     {
@@ -464,6 +510,7 @@ function ProductPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.grossMargin,
       csv: (r) => Number(r.grossMargin.toFixed(2)),
+      stackLabel: "Gross margin",
       cell: (r) => pc(r.grossMargin),
     },
     {
@@ -482,6 +529,7 @@ function ProductPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.rebatePct,
       csv: (r) => Number(r.rebatePct.toFixed(2)),
+      stackLabel: "Rebate rate",
       cell: (r) => pc(r.rebatePct),
     },
     {
@@ -491,13 +539,13 @@ function ProductPerformancePage() {
       sort: (r) => r.netMargin,
       csv: (r) => Number(r.netMargin.toFixed(2)),
       cell: (r) => (
-        <span className="inline-flex items-center gap-2 whitespace-nowrap">
-          {r.netMargin < LOW_MARGIN && <Tag tone="warning">Low margin</Tag>}
+        <span className="inline-flex flex-col items-end gap-1 whitespace-nowrap">
           <span
             className={`tabular-nums ${r.netMargin < LOW_MARGIN ? "font-semibold text-warning-foreground" : ""}`}
           >
             {pc(r.netMargin)}
           </span>
+          {r.netMargin < LOW_MARGIN && <Tag tone="warning">Low margin</Tag>}
         </span>
       ),
     },
@@ -513,9 +561,9 @@ function ProductPerformancePage() {
     {
       key: "top",
       header: "Top customer by rebate",
-      className: "whitespace-nowrap",
       sort: (r) => r.topCustomer,
       csv: (r) => r.topCustomer,
+      stackLabel: "Top:",
       cell: (r) => r.topCustomer,
     },
     {
@@ -583,7 +631,11 @@ function ProductPerformancePage() {
       rowKey={(r) => r.sku}
       noun="products"
       columns={columns}
+      stack={STACK}
       filters={RESULT_FILTERS}
+      initialFilters={
+        search.gmMin || search.gmMax ? { gm: [search.gmMin ?? "", search.gmMax ?? ""] } : undefined
+      }
       defaultSort={{ key: "rebate", dir: "desc" }}
       csvName="product-performance"
       selectedKey={open?.sku ?? null}
@@ -619,18 +671,39 @@ function ProductPerformancePage() {
           },
         ];
       }}
-      footer={(shown) => {
+      footer={(shown, span) => {
         const t = totals(shown);
+        const values: Record<string, string> = {
+          revenue: gbp(t.revenue),
+          cogs: gbp(t.cogs),
+          gm: pc(t.gm),
+          rebate: gbp(t.rebate),
+          rebatePct: pc(t.rate),
+          nm: pc(t.nm),
+        };
+        // Follows the table's current stacking: a merged field's total sits under its parent's.
+        const all = span("");
+        const visible = columns
+          .map((c) => c.key)
+          .filter((k) => span(k) < all)
+          .sort((a, b) => span(a) - span(b));
+        const first = span("revenue");
+        const stackLabelOf = (k: string) => columns.find((c) => c.key === k)?.stackLabel ?? "";
         return (
           <tr>
-            <FootLabel colSpan={3}>Totals ({plural(shown.length)})</FootLabel>
-            <FootCell>{gbp(t.revenue)}</FootCell>
-            <FootCell>{gbp(t.cogs)}</FootCell>
-            <FootCell>{pc(t.gm)}</FootCell>
-            <FootCell>{gbp(t.rebate)}</FootCell>
-            <FootCell>{pc(t.rate)}</FootCell>
-            <FootCell>{pc(t.nm)}</FootCell>
-            <FootCell colSpan={3} />
+            <FootLabel colSpan={first}>Totals ({plural(shown.length)})</FootLabel>
+            {visible.slice(first).map((k) => (
+              <FootCell key={k}>
+                {values[k]}
+                {(STACK[k] ?? [])
+                  .filter((c) => span(c) === all && values[c])
+                  .map((c) => (
+                    <div key={c} className="text-xs font-normal mt-1 whitespace-nowrap">
+                      {stackLabelOf(c)} {values[c]}
+                    </div>
+                  ))}
+              </FootCell>
+            ))}
           </tr>
         );
       }}
@@ -660,7 +733,7 @@ function ProductPerformancePage() {
                 {
                   key: "cp",
                   header: "Counterparty",
-                  cell: (d) => programById(d.programId)?.counterparty ?? "—",
+                  cell: (d) => programById(d.programId)?.counterparty ?? "Unknown customer",
                 },
                 {
                   key: "rebate",
@@ -674,7 +747,7 @@ function ProductPerformancePage() {
                   header: "Share",
                   align: "right",
                   className: "tabular-nums",
-                  cell: (d) => (open.rebate ? pc((d.rebate / open.rebate) * 100, 0) : "—"),
+                  cell: (d) => (open.rebate ? pc((d.rebate / open.rebate) * 100, 0) : "N/A"),
                 },
               ]}
             />

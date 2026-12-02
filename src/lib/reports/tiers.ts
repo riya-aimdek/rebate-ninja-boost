@@ -18,17 +18,81 @@ export type TierProgram = {
 };
 
 export const TIER_PROGRAMS: TierProgram[] = [
-  { programId: "PRG-2026-00418", tiers: [{ from: 0, rate: 1 }, { from: 50000, rate: 3 }, { from: 100000, rate: 4.5 }, { from: 200000, rate: 6 }], spend: 93000, target: 200000 },
-  { programId: "PRG-2026-00611", tiers: [{ from: 0, rate: 1.5 }, { from: 75000, rate: 2.5 }, { from: 150000, rate: 3.5 }], spend: 118400, target: 150000 },
-  { programId: "PRG-2026-00215", tiers: [{ from: 0, rate: 2 }, { from: 250000, rate: 3 }, { from: 500000, rate: 4 }], spend: 402000, target: 500000 },
-  { programId: "PRG-2026-00244", tiers: [{ from: 0, rate: 1 }, { from: 200000, rate: 2 }, { from: 400000, rate: 3 }], spend: 371500, target: 400000 },
-  { programId: "PRG-2026-00265", tiers: [{ from: 0, rate: 1 }, { from: 100000, rate: 2 }], spend: 91200, target: 100000 },
-  { programId: "PRG-2026-00278", tiers: [{ from: 0, rate: 0 }, { from: 600000, rate: 1 }, { from: 750000, rate: 1.5 }], spend: 512000, target: 600000 },
-  { programId: "PRG-2026-00799", tiers: [{ from: 0, rate: 2 }, { from: 40000, rate: 3 }, { from: 60000, rate: 4 }], spend: 12600, target: 60000 },
+  {
+    programId: "PRG-2026-00418",
+    tiers: [
+      { from: 0, rate: 1 },
+      { from: 50000, rate: 3 },
+      { from: 100000, rate: 4.5 },
+      { from: 200000, rate: 6 },
+    ],
+    spend: 93000,
+    target: 200000,
+  },
+  {
+    programId: "PRG-2026-00611",
+    tiers: [
+      { from: 0, rate: 1.5 },
+      { from: 75000, rate: 2.5 },
+      { from: 150000, rate: 3.5 },
+    ],
+    spend: 118400,
+    target: 150000,
+  },
+  {
+    programId: "PRG-2026-00215",
+    tiers: [
+      { from: 0, rate: 2 },
+      { from: 250000, rate: 3 },
+      { from: 500000, rate: 4 },
+    ],
+    spend: 402000,
+    target: 500000,
+  },
+  {
+    programId: "PRG-2026-00244",
+    tiers: [
+      { from: 0, rate: 1 },
+      { from: 200000, rate: 2 },
+      { from: 400000, rate: 3 },
+    ],
+    spend: 371500,
+    target: 400000,
+  },
+  {
+    programId: "PRG-2026-00265",
+    tiers: [
+      { from: 0, rate: 1 },
+      { from: 100000, rate: 2 },
+    ],
+    spend: 91200,
+    target: 100000,
+  },
+  {
+    programId: "PRG-2026-00278",
+    tiers: [
+      { from: 0, rate: 0 },
+      { from: 600000, rate: 1 },
+      { from: 750000, rate: 1.5 },
+    ],
+    spend: 512000,
+    target: 600000,
+  },
+  {
+    programId: "PRG-2026-00799",
+    tiers: [
+      { from: 0, rate: 2 },
+      { from: 40000, rate: 3 },
+      { from: 60000, rate: 4 },
+    ],
+    spend: 12600,
+    target: 60000,
+  },
 ];
 
 /** Index of the tier a spend falls in. */
-export const tierIndex = (tiers: Tier[], spend: number) => tiers.reduce((i, t, k) => (spend >= t.from ? k : i), 0);
+export const tierIndex = (tiers: Tier[], spend: number) =>
+  tiers.reduce((i, t, k) => (spend >= t.from ? k : i), 0);
 
 export type TierProgress = {
   programId: string;
@@ -83,4 +147,6 @@ export const TIER_PROGRESS = TIER_PROGRAMS.map(progress);
 
 /** "4.50%": rates and percentages with a true minus sign. */
 export const pc = (n: number | null | undefined, digits = 2) =>
-  n === null || n === undefined || Number.isNaN(n) ? "—" : `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(digits)}%`;
+  n === null || n === undefined || Number.isNaN(n)
+    ? "N/A"
+    : `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(digits)}%`;

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -71,7 +72,7 @@ export function BackLink({ to, label }: { to: string; label: string }) {
 type BtnVariant = "primary" | "outline" | "ghost" | "dark" | "danger" | "subtle";
 
 const btnBase =
-  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
 const btnVariants: Record<BtnVariant, string> = {
   primary: "bg-brand-strong text-brand-foreground hover:opacity-90",
   outline: "border border-brand-strong text-brand-strong bg-card hover:bg-brand-soft",
@@ -111,9 +112,9 @@ export function Btn({
       {...props}
     >
       {loading ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
       ) : (
-        Icon && <Icon className="size-4" aria-hidden />
+        Icon && <Icon className="size-4 shrink-0" aria-hidden />
       )}
       {children}
     </button>
@@ -1298,8 +1299,8 @@ export function KpiTile({
   return (
     <div className="bg-card border border-border rounded-xl shadow-sm px-4 py-3 flex flex-col gap-1.5 h-full min-w-0">
       {/* Label and "View list" share one row, so the tile stays short. */}
-      <div className="flex items-center justify-between gap-3 min-w-0">
-        <div className="text-sm font-medium text-muted-foreground truncate">{label}</div>
+      <div className="flex items-start justify-between gap-3 min-w-0">
+        <div className="text-sm font-medium text-muted-foreground min-w-0">{label}</div>
         {to && (
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           <Link
@@ -1317,7 +1318,7 @@ export function KpiTile({
       {/* The navy tone's text colour is for navy fills; on the white tile the value uses navy itself. */}
       <div className={`text-2xl font-bold leading-none tabular-nums truncate ${tone === "navy" ? "text-navy" : toneCls[tone].text}`}>{value}</div>
       {hint && (
-        <div className="text-xs text-muted-foreground truncate" title={typeof hint === "string" ? hint : undefined}>
+        <div className="text-xs text-muted-foreground">
           {hint}
         </div>
       )}
@@ -1531,7 +1532,7 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
   const t = toneCls[tone];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${t.soft} ${t.text} ${t.border}`}
+      className={`inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-medium border ${t.soft} ${t.text} ${t.border}`}
     >
       {children}
     </span>
@@ -1572,7 +1573,11 @@ export type Column<T> = {
   width?: string;
   /** Current sort of a sortable column, announced on its header cell (aria-sort). */
   ariaSort?: "ascending" | "descending" | "none";
+  /** Pin to the right edge while the table scrolls sideways. Row-action columns (key "action"/"actions") pin by default. */
+  sticky?: boolean;
 };
+
+const isSticky = (c: { key: string; sticky?: boolean }) => c.sticky ?? (c.key === "action" || c.key === "actions");
 
 export function DataTable<T>({
   columns,
@@ -1619,6 +1624,35 @@ export function DataTable<T>({
   }, [page, pages]);
   const start = pageSize ? page * pageSize : 0;
   const shown = pageSize ? rows.slice(start, start + pageSize) : rows;
+
+  // Wide tables scroll sideways inside the card. Track which edges hide columns, so the table can
+  // fade out there (instead of showing half-cut text at the border) and say it scrolls.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
+  useEffect(() => {
+    measure();
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [rows.length, columns.length, loading]);
+  const hasSticky = columns.some(isSticky);
+  const overflowing = edges.left || edges.right;
+  // A pinned action column already gives the right edge a clean divider; fade only where columns are cut.
+  const fadeRight = edges.right && !hasSticky;
+  const mask =
+    edges.left || fadeRight
+      ? `linear-gradient(to right, ${edges.left ? "transparent 0, #000 40px" : "#000 0"}, ${fadeRight ? "#000 calc(100% - 56px), transparent 100%" : "#000 100%"})`
+      : undefined;
   // One empty pattern app-wide: no column headers over a blank body, just the EmptyState in the table's frame.
   if (!loading && rows.length === 0)
     return (
@@ -1629,18 +1663,21 @@ export function DataTable<T>({
   return (
     <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
       <div
-        className="relative overflow-x-auto overflow-y-hidden"
+        ref={scrollRef}
+        onScroll={measure}
+        className={`relative overflow-x-auto overflow-y-hidden ${overflowing ? "dt-overflow" : ""}`}
+        style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
         tabIndex={0}
         role="region"
         aria-label={caption ?? "Data table"}
       >
         {/* Min width per column so narrow screens scroll the table instead of crushing cells into tall stacks. */}
-        <table className="w-full text-sm" style={{ minWidth: columns.length * 88 + (numbered ? 48 : 0) }}>
+        <table className="w-full text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>
             <tr className="bg-navy text-navy-foreground">
               {numbered && (
-                <th scope="col" className={`px-2.5 first:pl-4 last:pr-4 ${cellPad} text-left font-semibold w-12`}>
+                <th scope="col" className={`px-2 first:pl-4 last:pr-4 ${cellPad} text-left font-semibold w-12`}>
                   <span aria-hidden>#</span>
                   <span className="sr-only">Row number</span>
                 </th>
@@ -1650,7 +1687,7 @@ export function DataTable<T>({
                   key={c.key}
                   scope="col"
                   aria-sort={c.ariaSort}
-                  className={`px-2.5 first:pl-4 last:pr-4 ${cellPad} font-semibold whitespace-nowrap ${alignCls(c.align)}`}
+                  className={`px-2 first:pl-4 last:pr-4 ${cellPad} font-semibold align-bottom [text-wrap:balance] ${alignCls(c.align)} ${isSticky(c) ? "dt-sticky" : ""}`}
                   style={c.width ? { width: c.width } : undefined}
                 >
                   {c.header}
@@ -1662,7 +1699,7 @@ export function DataTable<T>({
             {loading &&
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`sk${i}`} aria-hidden>
-                  <td colSpan={columns.length + (numbered ? 1 : 0)} className={`px-2.5 first:pl-4 last:pr-4 ${cellPad}`}>
+                  <td colSpan={columns.length + (numbered ? 1 : 0)} className={`px-2 first:pl-4 last:pr-4 ${cellPad}`}>
                     <Skeleton className="h-5 w-full" />
                   </td>
                 </tr>
@@ -1688,17 +1725,17 @@ export function DataTable<T>({
                         : undefined
                     }
                     aria-selected={selectedKey !== undefined ? sel : undefined}
-                    className={`${sel ? "bg-brand-soft" : i % 2 === 1 ? "bg-muted/30" : ""} ${onRowClick ? "cursor-pointer hover:bg-brand-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand" : ""} ${rowClassName?.(r) ?? ""}`}
+                    className={`${sel ? "bg-brand-soft" : i % 2 === 1 ? "bg-muted/30 dt-striped" : ""} ${onRowClick ? "cursor-pointer hover:bg-brand-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand" : ""} ${rowClassName?.(r) ?? ""}`}
                   >
                     {numbered && (
-                      <td className={`px-2.5 first:pl-4 last:pr-4 ${cellPad} text-muted-foreground tabular-nums`}>
+                      <td className={`px-2 first:pl-4 last:pr-4 ${cellPad} text-muted-foreground tabular-nums`}>
                         {start + i + 1}
                       </td>
                     )}
                     {columns.map((c) => (
                       <td
                         key={c.key}
-                        className={`px-2.5 first:pl-4 last:pr-4 ${cellPad} ${alignCls(c.align)} ${c.align === "right" || c.align === "center" ? "whitespace-nowrap" : ""} ${c.className ?? ""}`}
+                        className={`px-2 first:pl-4 last:pr-4 ${cellPad} ${alignCls(c.align)} ${c.align === "right" || c.align === "center" ? "whitespace-nowrap" : ""} ${isSticky(c) ? "dt-sticky" : ""} ${c.className ?? ""}`}
                       >
                         {c.cell(r, start + i)}
                       </td>
@@ -1710,6 +1747,13 @@ export function DataTable<T>({
           {footer && <tfoot className="bg-muted/50 font-semibold">{footer}</tfoot>}
         </table>
       </div>
+      {overflowing && (
+        <p className="flex items-center gap-1.5 px-4 py-2 border-t border-border text-xs text-muted-foreground">
+          <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
+          Scroll sideways to see all {columns.length} columns
+          {edges.right && !edges.left ? " (more on the right)" : edges.left && !edges.right ? " (more on the left)" : ""}.
+        </p>
+      )}
       {pageSize && pages > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border text-sm">
           <span className="text-muted-foreground tabular-nums" role="status">

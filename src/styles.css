@@ -300,3 +300,56 @@ select:not([multiple]):not([size]):disabled {
 [data-sonner-toast] [data-button] {
   font-size: 0.875rem;
 }
+
+/* DataTable: row-action column pinned to the right edge while a wide table scrolls sideways.
+   The cell needs an opaque background, so it repeats the row's stripe / selected / hover tint over the card colour. */
+.dt-sticky {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background-color: var(--card);
+}
+/* Report tables keep headers on one line while the card has room (SpecReport wraps them only when needed). */
+.dt-nowrap-head thead th {
+  white-space: nowrap;
+}
+/* Divider + soft shadow only while columns actually scroll under the pinned edge. */
+.dt-overflow .dt-sticky {
+  box-shadow: inset 1px 0 0 var(--border), -10px 0 12px -8px oklch(0 0 0 / 0.22);
+}
+td.dt-sticky {
+  text-align: right;
+}
+/* Row actions line up on the right edge whatever their labels. */
+td.dt-sticky > .flex {
+  justify-content: flex-end;
+}
+td.dt-sticky > .flex-col {
+  align-items: stretch;
+}
+/* A single action per row fills the column, so every row's button has the same width and both edges line up. */
+td.dt-sticky > button,
+td.dt-sticky > a,
+td.dt-sticky > .flex-col > button,
+td.dt-sticky > .flex-col > a {
+  width: 100%;
+}
+thead .dt-sticky {
+  background-color: var(--navy);
+}
+tr.dt-striped > .dt-sticky {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--muted) 30%, transparent),
+    color-mix(in oklab, var(--muted) 30%, transparent)
+  );
+}
+tr[aria-selected="true"] > .dt-sticky {
+  background-color: var(--brand-soft);
+  background-image: none;
+}
+tr.cursor-pointer:hover > .dt-sticky {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--brand-soft) 60%, transparent),
+    color-mix(in oklab, var(--brand-soft) 60%, transparent)
+  );
+}

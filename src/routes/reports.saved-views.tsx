@@ -1,6 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Table as TableIcon, Star, Clock, Play, Trash2, SearchX, SlidersHorizontal, X } from "lucide-react";
+import {
+  Table as TableIcon,
+  Star,
+  Clock,
+  Play,
+  Trash2,
+  SearchX,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { ReportShell, fmtDate } from "@/components/ReportShell";
 import { Btn, EmptyState, FilterPills, LinkBtn, Tag, notifyUndo } from "@/components/pricing/kit";
 
@@ -8,7 +17,10 @@ export const Route = createFileRoute("/reports/saved-views")({
   head: () => ({
     meta: [
       { title: "Saved views · Rebate Ninja" },
-      { name: "description", content: "Re-open custom reports you or your team have previously configured and saved." },
+      {
+        name: "description",
+        content: "Re-open custom reports you or your team have previously configured and saved.",
+      },
     ],
   }),
   component: SavedViewsPage,
@@ -24,6 +36,8 @@ type View = {
   shared: boolean;
   starred: boolean;
   filters: string[];
+  /** URL search params that re-apply the filters when the view opens. */
+  search?: Record<string, string>;
 };
 
 const VIEWS: View[] = [
@@ -37,6 +51,7 @@ const VIEWS: View[] = [
     shared: true,
     starred: true,
     filters: ["Period type: Quarterly", "Period: Q2 2026", "Program type: Fixed"],
+    search: { periodType: "Quarterly", period: "Q2 2026", type: "Fixed" },
   },
   {
     id: "sv-2",
@@ -47,7 +62,8 @@ const VIEWS: View[] = [
     updated: "2026-07-19",
     shared: false,
     starred: true,
-    filters: ["Category: Electronics", "Gross margin: 0–15%"],
+    filters: ["Category: Electronics", "Gross margin: 0% to 15%"],
+    search: { category: "Electronics", gmMax: "15" },
   },
   {
     id: "sv-3",
@@ -69,7 +85,8 @@ const VIEWS: View[] = [
     updated: "2026-07-15",
     shared: false,
     starred: false,
-    filters: ["Region: West", "Trend: positive"],
+    filters: ["Region: West", "Trend: Growing"],
+    search: { region: "West", trend: "Growing" },
   },
   {
     id: "sv-5",
@@ -80,7 +97,8 @@ const VIEWS: View[] = [
     updated: "2026-07-12",
     shared: true,
     starred: false,
-    filters: ["Gap: 0–10%"],
+    filters: ["Gap to next tier: 0% to 10%"],
+    search: { gapMax: "10" },
   },
   {
     id: "sv-6",
@@ -92,6 +110,7 @@ const VIEWS: View[] = [
     shared: false,
     starred: true,
     filters: ["From: 1 Jan 2026", "To: 30 Jun 2026"],
+    search: { from: "2026-01-01", to: "2026-06-30" },
   },
 ];
 
@@ -105,13 +124,17 @@ function SavedViewsPage() {
   const [tabs, setTabs] = useState<ListTab[]>([]);
 
   const matchesTab = (v: View, t: ViewTab) =>
-    t === "all" || (t === "starred" && v.starred) || (t === "shared" && v.shared) || (t === "mine" && v.owner === ME);
+    t === "all" ||
+    (t === "starred" && v.starred) ||
+    (t === "shared" && v.shared) ||
+    (t === "mine" && v.owner === ME);
 
   const filtered = useMemo(() => {
     const ql = q.trim().toLowerCase();
     return views.filter((v) => {
       if (tabs.length > 0 && !tabs.some((t) => matchesTab(v, t))) return false;
-      if (ql && !v.name.toLowerCase().includes(ql) && !v.base.toLowerCase().includes(ql)) return false;
+      if (ql && !v.name.toLowerCase().includes(ql) && !v.base.toLowerCase().includes(ql))
+        return false;
       return true;
     });
   }, [views, q, tabs]);
@@ -163,7 +186,9 @@ function SavedViewsPage() {
           ]}
         />
         <p role="status" className="text-sm text-muted-foreground">
-          {filtered.length === views.length ? `${views.length} views` : `Showing ${filtered.length} of ${views.length} views`}
+          {filtered.length === views.length
+            ? `${views.length} views`
+            : `Showing ${filtered.length} of ${views.length} views`}
         </p>
       </div>
 
@@ -202,14 +227,19 @@ function SavedViewsPage() {
               <article className="h-full flex flex-col bg-card border border-border rounded-xl p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold truncate" title={v.name}>
-                        {v.name}
-                      </h2>
+                    <h2
+                      className="text-xl lg:text-2xl leading-[1.2] font-semibold line-clamp-2 break-words"
+                      title={v.name}
+                    >
+                      {v.name}
                       {v.starred && (
-                        <Star className="size-4 text-warning-foreground fill-warning shrink-0" aria-label="Starred" role="img" />
+                        <Star
+                          className="inline-block size-4 ml-2 -mt-1 align-middle text-warning-foreground fill-warning"
+                          aria-label="Starred"
+                          role="img"
+                        />
                       )}
-                    </div>
+                    </h2>
                     <p className="text-sm text-muted-foreground mt-1">
                       Based on <span className="font-medium text-foreground">{v.base}</span>
                     </p>
@@ -227,8 +257,14 @@ function SavedViewsPage() {
 
                 <div className="mt-auto flex items-center justify-between gap-2 text-sm text-muted-foreground border-t border-border pt-3">
                   <div className="flex items-center gap-2">
-                    <div className="size-6 rounded-full bg-brand/10 text-brand-strong grid place-items-center text-xs font-bold" aria-hidden>
-                      {v.owner.split(" ").map((w) => w[0]).join("")}
+                    <div
+                      className="size-6 rounded-full bg-brand/10 text-brand-strong grid place-items-center text-xs font-bold"
+                      aria-hidden
+                    >
+                      {v.owner
+                        .split(" ")
+                        .map((w) => w[0])
+                        .join("")}
                     </div>
                     <span>
                       <span className="sr-only">Owner: </span>
@@ -243,15 +279,24 @@ function SavedViewsPage() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-2">
-                  <Btn
-                    variant="subtle"
-                    icon={Trash2}
-                    onClick={() => deleteView(v)}
-                    className="w-10 px-0 shrink-0 text-muted-foreground hover:text-destructive hover:border-destructive/40"
-                    aria-label={`Delete view ${v.name}`}
-                    title="Delete view"
-                  />
-                  <LinkBtn to={v.baseTo} variant="outline" icon={Play} className="flex-1">
+                  {/* Only the owner can delete a view; shared views from colleagues stay read-only. */}
+                  {v.owner === ME && (
+                    <Btn
+                      variant="subtle"
+                      icon={Trash2}
+                      onClick={() => deleteView(v)}
+                      className="w-10 px-0! shrink-0 text-muted-foreground hover:text-destructive hover:border-destructive/40"
+                      aria-label={`Delete view ${v.name}`}
+                      title="Delete view"
+                    />
+                  )}
+                  <LinkBtn
+                    to={v.baseTo}
+                    search={v.search}
+                    variant="outline"
+                    icon={Play}
+                    className="flex-1"
+                  >
                     Open view
                   </LinkBtn>
                 </div>

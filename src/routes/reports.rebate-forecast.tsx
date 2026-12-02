@@ -9,7 +9,11 @@ export const Route = createFileRoute("/reports/rebate-forecast")({
   head: () => ({
     meta: [
       { title: "Rebate forecast by period · Rebate Ninja" },
-      { name: "description", content: "Projects each program's year-end spend, tier and rebate from the current run rate." },
+      {
+        name: "description",
+        content:
+          "Projects each program's year-end spend, tier and rebate from the current run rate.",
+      },
     ],
   }),
   component: RebateForecastPage,
@@ -57,39 +61,150 @@ const ROWS = TIER_PROGRESS.map(forecast);
 const isOpportunity = (r: Row) => r.projectedGapPct !== null && r.projectedGapPct <= 10;
 
 const FILTERS: ReportFilter<Row>[] = [
-  { kind: "select", key: "program", label: "Program name", get: (r) => r.programName, all: "All programs" },
-  { kind: "select", key: "counterparty", label: "Counterparty", get: (r) => r.counterparty, all: "All counterparties" },
-  { kind: "range", key: "days", label: "Days remaining", unit: "days", get: (r) => r.daysRemaining },
+  {
+    kind: "select",
+    key: "program",
+    label: "Program name",
+    get: (r) => r.programName,
+    all: "All programs",
+  },
+  {
+    kind: "select",
+    key: "counterparty",
+    label: "Counterparty",
+    get: (r) => r.counterparty,
+    all: "All counterparties",
+  },
+  {
+    kind: "range",
+    key: "days",
+    label: "Days remaining",
+    unit: "days",
+    get: (r) => r.daysRemaining,
+  },
 ];
 
 const round = (n: number) => Math.round(n);
 
 function RebateForecastPage() {
   const columns: ReportColumn<Row>[] = [
-    { key: "program", header: "Program name", className: "min-w-56", csv: (r) => r.programName, cell: (r) => <ProgramLink id={r.programId}>{r.programName}</ProgramLink> },
-    { key: "counterparty", header: "Counterparty", csv: (r) => r.counterparty, cell: (r) => r.counterparty },
-    { key: "spend", header: "Actual YTD spend", align: "right", className: "tabular-nums", csv: (r) => r.spend, cell: (r) => gbp(r.spend) },
-    { key: "actualRebate", header: "Actual YTD rebate", align: "right", className: "tabular-nums", csv: (r) => round(r.actualRebate), cell: (r) => gbp(r.actualRebate) },
-    { key: "daysRemaining", header: "Days remaining", align: "right", className: "tabular-nums", csv: (r) => r.daysRemaining, cell: (r) => r.daysRemaining },
-    { key: "runRate", header: "Current run rate", align: "right", className: "tabular-nums", csv: (r) => round(r.runRate), cell: (r) => `${gbp(r.runRate)}/day` },
-    { key: "projectedSpend", header: "Projected year-end spend", align: "right", className: "tabular-nums font-semibold", csv: (r) => round(r.projectedSpend), cell: (r) => gbp(r.projectedSpend) },
-    { key: "target", header: "Spend target", align: "right", className: "tabular-nums", csv: (r) => r.target, cell: (r) => gbp(r.target) },
+    {
+      key: "program",
+      header: "Program name",
+      className: "min-w-28",
+      sort: (r) => r.programName,
+      csv: (r) => r.programName,
+      cell: (r) => <ProgramLink id={r.programId}>{r.programName}</ProgramLink>,
+    },
+    {
+      key: "counterparty",
+      header: "Counterparty",
+      sort: (r) => r.counterparty,
+      csv: (r) => r.counterparty,
+      cell: (r) => r.counterparty,
+    },
+    {
+      key: "spend",
+      header: "Actual YTD spend",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.spend,
+      csv: (r) => r.spend,
+      cell: (r) => gbp(r.spend),
+    },
+    {
+      key: "actualRebate",
+      header: "Actual YTD rebate",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => round(r.actualRebate),
+      csv: (r) => round(r.actualRebate),
+      stackLabel: "Rebate",
+      cell: (r) => gbp(r.actualRebate),
+    },
+    {
+      key: "daysRemaining",
+      header: "Days remaining",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.daysRemaining,
+      csv: (r) => r.daysRemaining,
+      cell: (r) => `${r.daysRemaining} ${r.daysRemaining === 1 ? "day" : "days"} left`,
+    },
+    {
+      key: "runRate",
+      header: "Current run rate",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => round(r.runRate),
+      csv: (r) => round(r.runRate),
+      cell: (r) => `${gbp(r.runRate)}/day`,
+    },
+    {
+      key: "projectedSpend",
+      header: "Projected year-end spend",
+      align: "right",
+      className: "tabular-nums font-semibold",
+      sort: (r) => round(r.projectedSpend),
+      csv: (r) => round(r.projectedSpend),
+      cell: (r) => gbp(r.projectedSpend),
+    },
+    {
+      key: "target",
+      header: "Spend target",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.target,
+      csv: (r) => r.target,
+      stackLabel: "Target",
+      cell: (r) => gbp(r.target),
+    },
     {
       key: "attainment",
       header: "Projected attainment",
+      stackLabel: "Attainment",
       align: "right",
+      sort: (r) => r.attainment,
       csv: (r) => Number(r.attainment.toFixed(2)),
-      cell: (r) => <span className={`tabular-nums ${r.attainment >= 100 ? "text-success font-semibold" : ""}`}>{pc(r.attainment)}</span>,
+      cell: (r) => (
+        <span className={`tabular-nums ${r.attainment >= 100 ? "text-success font-semibold" : ""}`}>
+          {pc(r.attainment)}
+        </span>
+      ),
     },
-    { key: "rate", header: "Current tier rate", align: "right", className: "tabular-nums", csv: (r) => r.rate, cell: (r) => pc(r.rate) },
+    {
+      key: "rate",
+      header: "Current tier rate",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.rate,
+      csv: (r) => r.rate,
+      stackLabel: "Now",
+      cell: (r) => pc(r.rate),
+    },
     {
       key: "projectedRate",
       header: "Projected tier rate",
       align: "right",
+      sort: (r) => r.projectedRate,
       csv: (r) => r.projectedRate,
-      cell: (r) => <span className={`tabular-nums ${r.projectedRate > r.rate ? "text-success font-semibold" : ""}`}>{pc(r.projectedRate)}</span>,
+      cell: (r) => (
+        <span
+          className={`tabular-nums ${r.projectedRate > r.rate ? "text-success font-semibold" : ""}`}
+        >
+          {pc(r.projectedRate)}
+        </span>
+      ),
     },
-    { key: "projectedRebate", header: "Projected rebate", align: "right", className: "tabular-nums font-semibold", sort: (r) => r.projectedRebate, csv: (r) => round(r.projectedRebate), cell: (r) => gbp(r.projectedRebate) },
+    {
+      key: "projectedRebate",
+      header: "Projected rebate",
+      align: "right",
+      className: "tabular-nums font-semibold",
+      sort: (r) => r.projectedRebate,
+      csv: (r) => round(r.projectedRebate),
+      cell: (r) => gbp(r.projectedRebate),
+    },
     {
       key: "projectedGap",
       header: "Gap to next tier",
@@ -100,9 +215,11 @@ function RebateForecastPage() {
         r.projectedGap === null ? (
           <span className="text-muted-foreground">Top tier</span>
         ) : (
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-col items-end gap-1">
+            <span className={`tabular-nums ${isOpportunity(r) ? "font-semibold" : ""}`}>
+              {gbp(r.projectedGap)}
+            </span>
             {isOpportunity(r) && <Tag tone="success">Opportunity</Tag>}
-            <span className={`tabular-nums ${isOpportunity(r) ? "font-semibold" : ""}`}>{gbp(r.projectedGap)}</span>
           </span>
         ),
     },
@@ -116,6 +233,13 @@ function RebateForecastPage() {
       rowKey={(r) => r.programId}
       noun="programs"
       columns={columns}
+      stack={{
+        program: ["counterparty"],
+        spend: ["actualRebate"],
+        runRate: ["daysRemaining"],
+        projectedSpend: ["target", "attainment"],
+        projectedRate: ["rate"],
+      }}
       filters={FILTERS}
       defaultSort={{ key: "projectedGap", dir: "asc" }}
       csvName="rebate-forecast"
@@ -126,8 +250,18 @@ function RebateForecastPage() {
         return [
           { label: "Programs forecast", value: `${rows.length}` },
           { label: "Actual rebate YTD", value: gbp(actual) },
-          { label: "Projected rebate", value: gbp(projected), hint: `${gbp(projected - actual)} still to accrue`, tone: "navy" },
-          { label: "Just missing a tier", value: `${opp.length}`, hint: opp.length ? opp.map((r) => r.counterparty).join(", ") : "None within 10%", tone: "success" },
+          {
+            label: "Projected rebate",
+            value: gbp(projected),
+            hint: `${gbp(projected - actual)} still to accrue`,
+            tone: "navy",
+          },
+          {
+            label: "Just missing a tier",
+            value: `${opp.length}`,
+            hint: opp.length ? opp.map((r) => r.counterparty).join(", ") : "None within 10%",
+            tone: "success",
+          },
         ];
       }}
     />

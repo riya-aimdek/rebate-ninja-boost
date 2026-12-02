@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { printReport } from "@/lib/reports/print";
-import { ReportShell, FilterBar, Field, fmtDate, inputCls, usd } from "@/components/ReportShell";
+import { ReportShell, FilterBar, Field, fmtDate, inputCls } from "@/components/ReportShell";
+import { gbp } from "@/lib/reports/data";
 import { MultiSelect } from "@/components/reports/MultiSelect";
 import {
   Btn,
@@ -23,6 +24,9 @@ import {
   type Column,
 } from "@/components/pricing/kit";
 import { TODAY, downloadCsv } from "@/lib/pricing/csv";
+
+/** Report money: GBP with pence, matching the other rebate reports. */
+const money2 = (n: number) => gbp(n, 2);
 
 export const Route = createFileRoute("/reports/custom")({
   head: () => ({
@@ -339,11 +343,11 @@ function CustomReportPage() {
 
   const rows = useMemo(() => (applied ? buildRows(applied) : []), [applied]);
 
-  const run = () => {
-    if (dateError || running) return;
+  const run = (config: Config = draft) => {
+    if ((config === draft && dateError) || running) return;
     setRunning(true);
     window.setTimeout(() => {
-      setApplied(draft);
+      setApplied(config);
       setSort(null);
       setRanAt(new Date());
       setRunning(false);
@@ -446,7 +450,7 @@ function CustomReportPage() {
       className: "tabular-nums",
       sort: (r) => r.revenue,
       csv: (r) => r.revenue.toFixed(2),
-      cell: (r) => usd(r.revenue),
+      cell: (r) => money2(r.revenue),
     },
     ...(showAccrual
       ? [
@@ -458,7 +462,7 @@ function CustomReportPage() {
             className: "tabular-nums font-semibold",
             sort: (r: ResultRow) => r.accrued,
             csv: (r: ResultRow) => r.accrued.toFixed(2),
-            cell: (r: ResultRow) => usd(r.accrued),
+            cell: (r: ResultRow) => money2(r.accrued),
           },
         ]
       : []),
@@ -472,7 +476,7 @@ function CustomReportPage() {
             className: "tabular-nums font-semibold",
             sort: (r: ResultRow) => r.paid,
             csv: (r: ResultRow) => r.paid.toFixed(2),
-            cell: (r: ResultRow) => usd(r.paid),
+            cell: (r: ResultRow) => money2(r.paid),
           },
         ]
       : []),
@@ -530,11 +534,18 @@ function CustomReportPage() {
         <button
           type="button"
           onClick={() => setSort({ key: c.key, dir: on === "asc" ? "desc" : "asc" })}
-          className={`inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "flex-row-reverse" : ""}`}
+          className={`font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "text-right" : "text-left"}`}
           title={`Sort by ${c.label}`}
         >
-          {c.label}
-          <Icon className={`size-3.5 shrink-0 ${on ? "" : "opacity-60"}`} aria-hidden />
+          {/* Long headers wrap between words; the icon stays glued to the last word. */}
+          {c.label.slice(0, c.label.lastIndexOf(" ") + 1)}
+          <span className="whitespace-nowrap">
+            {c.label.slice(c.label.lastIndexOf(" ") + 1)}
+            <Icon
+              className={`inline-block size-3.5 ml-1 -mt-0.5 align-middle ${on ? "" : "opacity-60"}`}
+              aria-hidden
+            />
+          </span>
         </button>
       ),
     };
@@ -574,7 +585,7 @@ function CustomReportPage() {
       const v = c.csv(r);
       if (c.key === "from" || c.key === "to") return fmtDate(String(v));
       if (c.key === "rate") return `${v}%`;
-      if (["revenue", "accrued", "paid"].includes(c.key)) return usd(Number(v));
+      if (["revenue", "accrued", "paid"].includes(c.key)) return money2(Number(v));
       return String(v);
     };
     printReport({
@@ -589,9 +600,9 @@ function CustomReportPage() {
         label: `Total (${rowWord(sorted.length)})`,
         span: summaryCols,
         cells: [
-          usd(totals.revenue),
-          ...(showAccrual ? [usd(totals.accrued)] : []),
-          ...(showPaid ? [usd(totals.paid)] : []),
+          money2(totals.revenue),
+          ...(showAccrual ? [money2(totals.accrued)] : []),
+          ...(showPaid ? [money2(totals.paid)] : []),
           `${totalRate.toFixed(2)}%`,
         ],
       },
@@ -778,9 +789,9 @@ function CustomReportPage() {
                 Results
               </h2>
               <p role="status" className="text-sm text-muted-foreground mt-1 tabular-nums">
-                {rowWord(rows.length)} · {usd(totals.revenue)} revenue
-                {showAccrual && ` · ${usd(totals.accrued)} accrued`}
-                {showPaid && ` · ${usd(totals.paid)} paid`}
+                {rowWord(rows.length)} · {money2(totals.revenue)} revenue
+                {showAccrual && ` · ${money2(totals.accrued)} accrued`}
+                {showPaid && ` · ${money2(totals.paid)} paid`}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -814,8 +825,15 @@ function CustomReportPage() {
                 icon={SearchX}
                 title="No activity for these settings"
                 action={
-                  <Btn variant="subtle" icon={X} onClick={reset}>
-                    Reset settings
+                  <Btn
+                    variant="subtle"
+                    icon={RotateCcw}
+                    onClick={() => {
+                      reset();
+                      run(DEFAULT_CONFIG);
+                    }}
+                  >
+                    Reset and preview again
                   </Btn>
                 }
               >
@@ -828,12 +846,14 @@ function CustomReportPage() {
                   <th scope="row" colSpan={summaryCols} className="px-4 py-3.5 text-left">
                     Total ({rowWord(rows.length)})
                   </th>
-                  <td className="px-4 py-3.5 text-right tabular-nums">{usd(totals.revenue)}</td>
+                  <td className="px-4 py-3.5 text-right tabular-nums">{money2(totals.revenue)}</td>
                   {showAccrual && (
-                    <td className="px-4 py-3.5 text-right tabular-nums">{usd(totals.accrued)}</td>
+                    <td className="px-4 py-3.5 text-right tabular-nums">
+                      {money2(totals.accrued)}
+                    </td>
                   )}
                   {showPaid && (
-                    <td className="px-4 py-3.5 text-right tabular-nums">{usd(totals.paid)}</td>
+                    <td className="px-4 py-3.5 text-right tabular-nums">{money2(totals.paid)}</td>
                   )}
                   <td className="px-4 py-3.5 text-right tabular-nums">{totalRate.toFixed(2)}%</td>
                 </tr>
