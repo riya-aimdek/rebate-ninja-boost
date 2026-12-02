@@ -138,7 +138,7 @@ function Wizard() {
     const rg = ranges.find((x) => x.sku === r.sku);
     return rg && r.netPrice < rg.min;
   });
-  /* Required fields per step — Next / Accept stay disabled until they are filled. */
+  /* Required fields per step. Next / Accept stay disabled until they are filled. */
   const missingContext = missingFields([
     ["CRM account", accountId],
     ["Quote name", name],
@@ -181,7 +181,7 @@ function Wizard() {
         return;
       }
       if (bad.length) {
-        setError({ errorClass: "VALIDATION", code: bad.length === lines.length ? "VALIDATION_REQUIRED" : "PARTIAL_SUCCESS", message: `${bad.length} of ${lines.length} lines can't be priced. Fix or remove them — each error is shown on its line.`, field: "lines" });
+        setError({ errorClass: "VALIDATION", code: bad.length === lines.length ? "VALIDATION_REQUIRED" : "PARTIAL_SUCCESS", message: `${bad.length} of ${lines.length} lines can't be priced. Fix or remove them; each error is shown on its line.`, field: "lines" });
         return;
       }
     }
@@ -218,7 +218,7 @@ function Wizard() {
 
   const save = (mode: "draft" | "submit") => {
     if (mode === "submit" && blocked) {
-      setError({ errorClass: "BUSINESS_RULE", code: "GUARDRAIL_HARD_BLOCK", message: "A line is outside a hard-block guardrail (for example below the price floor). Raise the price on that line — it can't be submitted for approval.", field: "lines" });
+      setError({ errorClass: "BUSINESS_RULE", code: "GUARDRAIL_HARD_BLOCK", message: "A line is outside a hard-block guardrail (for example below the price floor). Raise the price on that line. It can't be submitted for approval as is.", field: "lines" });
       return;
     }
     setSaving(mode);
@@ -253,7 +253,7 @@ function Wizard() {
       />
       {fromCrm && (
         <InfoBanner tone="success" title={`Opened from Salesforce opportunity ${fromCrm.id}`}>
-          Account and opportunity are filled in from the CRM. You're signed in through single sign-on — no second login needed.
+          Account and opportunity are filled in from the CRM. You're signed in through single sign-on, so no second login is needed.
         </InfoBanner>
       )}
       {search.opportunity && !fromCrm && (
@@ -271,7 +271,7 @@ function Wizard() {
               <span className="text-destructive" aria-hidden>*</span> Required
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-              <Field label="CRM opportunity" hint="Optional — picking one fills in the account.">
+              <Field label="CRM opportunity" hint="Optional. Picking one fills in the account.">
                 <select className={inputCls} value={oppId} onChange={(e) => pickOpp(e.target.value)}>
                   <option value="">No opportunity</option>
                   {CRM_OPPORTUNITIES.map((o) => (
@@ -341,7 +341,7 @@ function Wizard() {
                     { label: "Customer", value: `${customer.name} (${customer.id})` },
                     { label: "Segment · tier", value: `${customer.segment} · ${customer.tier}` },
                     { label: "Geography", value: customer.geography },
-                    { label: "Status", value: customer.status === "BLOCKED" ? <Flag tone="danger">Blocked — quoting not allowed</Flag> : <Flag tone="success">Active</Flag> },
+                    { label: "Status", value: customer.status === "BLOCKED" ? <Flag tone="danger">Blocked: quoting not allowed</Flag> : <Flag tone="success">Active</Flag> },
                   ]}
                 />
               </div>
@@ -435,7 +435,7 @@ function Wizard() {
             <div className="flex flex-wrap items-center gap-2">
               {outcome && <MissingHint id={answersHintId} missing={missingAnswers} />}
               <Btn variant="ghost" onClick={() => acceptRecommendation("IGNORED")}>
-                Skip — add lines myself
+                Skip and add lines myself
               </Btn>
               {outcome && (
                 <>
@@ -479,17 +479,17 @@ function Wizard() {
           ) : need.required ? (
             <InfoBanner tone="info" title="This quote needs approval" className="">
               Routed by {need.resolved.matched.map((r) => `${r.id} ${r.name}`).join("; ") || "guardrail"}:{" "}
-              {need.resolved.steps.map((s) => `Level ${s.level} — ${s.approverIds.map((id) => userName(id)).join(s.parallelRule === "ANY" ? " or " : " and ")}`).join(" → ") || "your manager"}.
+              {need.resolved.steps.map((s) => `Level ${s.level}: ${s.approverIds.map((id) => userName(id)).join(s.parallelRule === "ANY" ? " or " : " and ")}`).join(" → ") || "your manager"}.
               {need.priced.reasons.length > 0 && <> Reasons: {need.priced.reasons.map((r) => humanize(r)).join(", ")}.</>}
             </InfoBanner>
           ) : (
             <InfoBanner tone="success" title="Inside policy" className="">
-              No approval is needed — submitting approves the quote straight away.
+              No approval is needed. Submitting approves the quote straight away.
             </InfoBanner>
           )}
           <QuoteLinesTable quote={draft} editable={false} />
           {need.required && !blocked && (
-            <Field label="Note for the approver" hint="Optional — why this price is needed.">
+            <Field label="Note for the approver" hint="Optional. Why this price is needed.">
               <textarea className={`${inputCls} h-24 py-2`} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="e.g. Competitor quoting £26.50 delivered" />
             </Field>
           )}

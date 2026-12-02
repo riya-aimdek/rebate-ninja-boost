@@ -31,9 +31,9 @@ import { TIER_LABEL, TRACE_CUSTOMERS, trace, type Candidate, type Ctx } from "@/
 /** Flag renders an icon with the label, so the outcome never relies on colour alone. */
 const OUTCOME: Record<string, { label: string; tone: Tone }> = {
   WITHIN: { label: "Within limits", tone: "success" },
-  HARD_BLOCK: { label: "Blocked — can't be submitted", tone: "danger" },
+  HARD_BLOCK: { label: "Blocked: can't be submitted", tone: "danger" },
   REQUIRE_APPROVAL: { label: "Routes to approval", tone: "info" },
-  WARN: { label: "Warning — allowed", tone: "warning" },
+  WARN: { label: "Warning: allowed", tone: "warning" },
   NONE: { label: "No guardrail in force", tone: "neutral" },
 };
 
@@ -50,7 +50,7 @@ const MAX_QTY = 1_000_000;
 function Page() {
   const [ctx, setCtx] = useState<Ctx>(PRESETS[0].ctx);
   const [result, setResult] = useState(() => trace(PRESETS[0].ctx));
-  /** Inputs the shown result was calculated from — so the result never silently mismatches edited inputs. */
+  /** Inputs the shown result was calculated from, so the result never silently mismatches edited inputs. */
   const [resultCtx, setResultCtx] = useState<Ctx>(PRESETS[0].ctx);
 
   const qtyError = !Number.isInteger(ctx.qty) || ctx.qty < 1 || ctx.qty > MAX_QTY ? `Enter a whole quantity from 1 to ${MAX_QTY.toLocaleString("en-GB")}, e.g. 100.` : undefined;
@@ -141,7 +141,7 @@ function Page() {
               {blocker}
             </p>
           ) : (
-            stale && <p className="text-base text-warning-foreground">Inputs changed — calculate to update the result.</p>
+            stale && <p className="text-base text-warning-foreground">Inputs changed. Calculate to update the result.</p>
           )}
           <Btn type="submit" icon={stale ? RefreshCw : Calculator} disabled={!!blocker} aria-describedby={blocker ? "trace-blocker" : undefined}>
             {stale ? "Recalculate price" : "Calculate price"}
@@ -217,7 +217,7 @@ function Page() {
             </li>
           </ol>
           {winner.tier === "STANDARD_LIST" && (
-            <InfoBanner tone="neutral" title="Fallback applied">No contract, customer, segment, channel or regional rule applies — the standard list price is used.</InfoBanner>
+            <InfoBanner tone="neutral" title="Fallback applied">No contract, customer, segment, channel or regional rule applies, so the standard list price is used.</InfoBanner>
           )}
         </Card>
 
@@ -319,7 +319,7 @@ function Page() {
                 ) : c.matched ? (
                   <span className="inline-flex items-start gap-1.5 min-w-56 text-muted-foreground">
                     <CheckCircle2 className="size-4 shrink-0 mt-0.5" aria-hidden />
-                    {c.tier === winner.tier ? `Matched — lost tie-breaker (${humanize(result.precedence.tieBreaker).toLowerCase()})` : "Matched — not applied (lower precedence)"}
+                    {c.tier === winner.tier ? `Matched, lost tie-breaker (${humanize(result.precedence.tieBreaker).toLowerCase()})` : "Matched, not applied (lower precedence)"}
                   </span>
                 ) : (
                   <span className="inline-flex items-start gap-1.5 min-w-56 text-muted-foreground">

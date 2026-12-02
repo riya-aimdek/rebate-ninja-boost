@@ -17,7 +17,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Rebate Ninja" },
-      { name: "description", content: "Rebate Ninja — rebate modelling, reporting and pricing management" },
+      { name: "description", content: "Rebate Ninja: rebate modelling, reporting and pricing management" },
       { property: "og:title", content: "Rebate Ninja" },
       { property: "og:description", content: "Rebate modelling, reporting and pricing management" },
       { property: "og:type", content: "website" },
@@ -43,7 +43,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {/* WCAG 2.4.1 — first focusable element skips the navigation */}
+        {/* WCAG 2.4.1: first focusable element skips the navigation */}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-brand-strong focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-foreground"

@@ -34,7 +34,7 @@ export function ErrorPage({
       className="mx-auto w-full max-w-5xl py-12 sm:py-16 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] md:items-center gap-x-16 gap-y-8"
       role={tone === "danger" ? "alert" : undefined}
     >
-      <a href="/pricing" className="order-1 justify-self-start self-end inline-flex items-center gap-3 rounded-md md:col-start-1 md:row-start-1" aria-label="Rebate Ninja — go to dashboard">
+      <a href="/pricing" className="order-1 justify-self-start self-end inline-flex items-center gap-3 rounded-md md:col-start-1 md:row-start-1" aria-label="Rebate Ninja: go to dashboard">
         <span className="size-10 rounded-md bg-navy grid place-items-center shrink-0" aria-hidden>
           <svg viewBox="0 0 24 24" className="size-6 text-brand" fill="none" stroke="currentColor" strokeWidth={2.4}>
             <path d="M3 17l6-6 4 4 7-8" strokeLinecap="round" strokeLinejoin="round" />
@@ -87,7 +87,7 @@ function useDocumentTitle(title: string) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 404 — unknown URL                                                   */
+/* 404: unknown URL                                                    */
 /* ------------------------------------------------------------------ */
 
 /** Pages the signed-in role can open whose path or name shares a word with the URL that failed. */
@@ -165,7 +165,7 @@ export function NotFoundPage() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 403 — signed in, but the role can't open this page                  */
+/* 403: signed in, but the role can't open this page                   */
 /* ------------------------------------------------------------------ */
 
 /** Rendered by `RequireAccess`; covers the page's own layout so only the message shows. */
@@ -186,7 +186,7 @@ export function ForbiddenPage({ children }: { children: ReactNode }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Crash — root error boundary                                         */
+/* Crash: root error boundary                                          */
 /* ------------------------------------------------------------------ */
 
 /** Thrown when a lazily loaded chunk is gone, usually because a new version was deployed. */

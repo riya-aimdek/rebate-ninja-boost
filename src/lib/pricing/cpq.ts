@@ -234,7 +234,7 @@ export function approvalNeed(q: Quote) {
   return { priced, resolved, required: resolved.required || priced.approvalRequired };
 }
 
-/** "Sales VP" etc. for a line that breaches a limit — shown inline (US-DD-02 AC#4). */
+/** "Sales VP" etc. for a line that breaches a limit, shown inline (US-DD-02 AC#4). */
 export function requiredApproverFor(q: Quote, line: PricedLine): string | undefined {
   if (!line.guardrail.approvalRequired && !line.guardrail.blocked) return undefined;
   const ctx = { ...quoteApprovalContext(q), discountPct: line.discountPct, marginPct: line.marginPct, minMarginPct: line.guardrail.minMarginPct, sku: line.sku };
@@ -276,7 +276,7 @@ export function submitQuote(q: Quote, actorId: string, comment?: string): { quot
     id: nextTaskId(),
     requestType: "QUOTE",
     refId: q.id,
-    title: `${q.name} — ${worst.toFixed(1)}% discount`,
+    title: `${q.name} · ${worst.toFixed(1)}% discount`,
     customerId: q.customerId,
     dealValue: totals.net,
     discountPct: Math.round(worst * 10) / 10,
@@ -290,7 +290,7 @@ export function submitQuote(q: Quote, actorId: string, comment?: string): { quot
     highRisk: totals.net > 250_000 || need.priced.reasons.includes("BELOW_MIN_MARGIN"),
     trail: [
       { id: "T1", at: NOW, actorId, action: "SUBMITTED", comment, newValue: `£${totals.net.toLocaleString("en-GB")} · ${worst.toFixed(1)}% max discount` },
-      ...need.resolved.conflicts.map((c, i) => ({ id: `T${i + 2}`, at: NOW, actorId: "System", action: "REASSIGNED" as const, level: c.level, comment: `Segregation of duties: requester can't approve — ${c.action === "ESCALATED_FALLBACK" ? "escalated to the fallback approver" : "reassigned to the next eligible approver"}.` })),
+      ...need.resolved.conflicts.map((c, i) => ({ id: `T${i + 2}`, at: NOW, actorId: "System", action: "REASSIGNED" as const, level: c.level, comment: `Segregation of duties: requester can't approve, so ${c.action === "ESCALATED_FALLBACK" ? "escalated to the fallback approver" : "reassigned to the next eligible approver"}.` })),
     ],
   };
   saveTask(task);
@@ -373,7 +373,7 @@ export function generateDocument(q: Quote, template: { name: string; version: st
 
 export const idempotencyKeyFor = (q: Quote) => `q-${q.id.slice(2)}-r${q.revision}-${shortHash(q.id + q.revision).slice(0, 4)}`;
 
-/** ERP-ready payload (US-CQ-06 description). No cost or margin — the ERP gets prices, not internals. */
+/** ERP-ready payload (US-CQ-06 description). No cost or margin; the ERP gets prices, not internals. */
 export function erpPayload(q: Quote) {
   const p = priceQuote(q);
   return {
@@ -414,7 +414,7 @@ export function syncToErp(q: Quote): { sync: ErpSync; duplicate: boolean } {
 }
 
 /* ================================================================== */
-/* Partner portal — Rebate Ninja read-only summary (US-CQ-05 AC#1)    */
+/* Partner portal: Rebate Ninja read-only summary (US-CQ-05 AC#1)     */
 /* ================================================================== */
 
 export type PartnerRebate = { programId: string; name: string; period: string; target: number; achieved: number; accrued: number; status: "ON_TRACK" | "AT_RISK" | "ACHIEVED"; asOf: string };

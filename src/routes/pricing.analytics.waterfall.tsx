@@ -96,7 +96,7 @@ function buildSteps(def: WaterfallLevel[], wf: ReturnType<typeof waterfallOf>, r
     if (!hasFeed) reason = "No source feed is mapped to this level yet.";
     if (l.key === "rebate" && wf.rebateMissing > 0) {
       available = false;
-      reason = `Rebate data not yet received from Rebate Ninja for ${wf.rebateMissing} of ${rows.length} transaction${rows.length === 1 ? "" : "s"}${wf.rebateMissing === rows.length ? "" : " — shown for the rest"}.`;
+      reason = `Rebate data not yet received from Rebate Ninja for ${wf.rebateMissing} of ${rows.length} transaction${rows.length === 1 ? "" : "s"}${wf.rebateMissing === rows.length ? "" : "; shown for the rest"}.`;
     }
     const v = hasFeed ? raw : 0;
     if (isTotal(l.kind)) {
@@ -120,7 +120,7 @@ function buildSteps(def: WaterfallLevel[], wf: ReturnType<typeof waterfallOf>, r
             dir: gap < 0 ? "down" : "up",
             available: true,
             derived: true,
-            reason: `${l.label} is ${money(Math.abs(gap))} ${gap < 0 ? "lower" : "higher"} than the levels above add up to — some lines were priced outside the recorded discounts.`,
+            reason: `${l.label} is ${money(Math.abs(gap))} ${gap < 0 ? "lower" : "higher"} than the levels above add up to. Some lines were priced outside the recorded discounts.`,
           });
         }
         running = v;
@@ -231,7 +231,7 @@ function Page() {
       {note && <InfoBanner title="Row-level security">{note}</InfoBanner>}
       {quote && (
         <InfoBanner title={`Opened from quote ${quote.id}`} action={<RecordLink to="/pricing/quotes/$id" params={{ id: quote.id }}>Back to quote</RecordLink>}>
-          Showing invoiced history for {customerName(quote.customerId)} — the quote itself has not been invoiced yet.
+          Showing invoiced history for {customerName(quote.customerId)}. The quote itself has not been invoiced yet.
         </InfoBanner>
       )}
 
@@ -367,7 +367,7 @@ function Page() {
 
               {/* A single transaction has nothing to compare against, so the bridge only shows for a group. */}
               {!single && (
-              <Card title="Price bridge" subtitle={single ? undefined : `Each step as % of list price, ${period === "2026-Q3" ? "Q2 vs Q3" : "Q3 vs Q2"} 2026 — not skewed by product mix`}>
+              <Card title="Price bridge" subtitle={single ? undefined : `Each step as % of list price, ${period === "2026-Q3" ? "Q2 vs Q3" : "Q3 vs Q2"} 2026, not skewed by product mix`}>
                 {single || prior.length === 0 ? (
                   <p className="text-base text-muted-foreground">{single ? "Clear the transaction to compare this group with the prior period." : "No transactions in the comparison period."}</p>
                 ) : (

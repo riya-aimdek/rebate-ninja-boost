@@ -18,7 +18,7 @@ export function Secure({ field, children, band }: { field: SecureField; children
     <span className="inline-flex items-center gap-1 text-muted-foreground" title="Restricted field">
       <span aria-hidden>••••</span>
       <Lock className="size-3" aria-hidden />
-      <span className="sr-only">Hidden — restricted field</span>
+      <span className="sr-only">Hidden: restricted field</span>
     </span>
   );
 }
@@ -31,7 +31,7 @@ export const pctBand = (v: number, step = 10) => {
 
 /**
  * Page-level authorization. Navigation already hides what a role can't open; this covers a typed URL
- * or a stale link (the server enforces the same rule — UI hiding is never the only control, FR-K-03).
+ * or a stale link (the server enforces the same rule; UI hiding is never the only control, FR-K-03).
  */
 export function RequireAccess({ module, level = "V", roles, children }: { module?: Module; level?: AccessLevel; /** Explicit allow-list instead of a module check. */ roles?: Role[]; children: ReactNode }) {
   const { role, can, user } = useSession();

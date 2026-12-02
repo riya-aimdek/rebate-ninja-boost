@@ -68,13 +68,13 @@ const EVENT_HINT: Record<NotificationEvent, string> = {
   PUBLICATION_FAILURE: "A price publication failed",
 };
 
-/* Per-user preferences live for the session (prototype — persisted server-side in the product). */
+/* Per-user preferences live for the session (prototype; persisted server-side in the product). */
 type Pref = { channels: Record<NotificationChannel, boolean>; digest: "IMMEDIATE" | "DAILY" };
 const PREFS: Record<string, Record<NotificationEvent, Pref>> = {};
 const defaultPrefs = (): Record<NotificationEvent, Pref> =>
   Object.fromEntries(NOTIFICATION_EVENTS.map((e) => [e, { channels: { EMAIL: true, TEAMS_SLACK: e !== "DECISION_MADE", IN_APP: true }, digest: e === "APPROVAL_REMINDER" ? "DAILY" : "IMMEDIATE" }])) as Record<NotificationEvent, Pref>;
 
-/* Webhook destinations — the URL is a secret and never shown after saving. */
+/* Webhook destinations. The URL is a secret and never shown after saving. */
 const WEBHOOKS = [
   { id: "WH-1", name: "Teams · #deal-desk", channel: "TEAMS_SLACK" as const, last4: "3f9a", rotatedAt: "2026-08-14 10:00", status: "ACTIVE" },
   { id: "WH-2", name: "Teams · #sales-vp-approvals", channel: "TEAMS_SLACK" as const, last4: "c21e", rotatedAt: "2026-05-02 09:30", status: "FAILED" },
@@ -88,7 +88,7 @@ function Page() {
   const { unread, items } = useMyNotifications();
   return (
     <>
-      <ListHeader eyebrow="Administration" title="Notifications" subtitle="Approvals, SLA breaches, expiries and failures — by email, Teams/Slack and in the app." />
+      <ListHeader eyebrow="Administration" title="Notifications" subtitle="Approvals, SLA breaches, expiries and failures by email, Teams/Slack and in the app." />
       <PillTabs<Tab>
         idPrefix="nt"
         active={tab}
@@ -439,7 +439,7 @@ function Templates() {
               </select>
             </Field>
             <div className="mt-3">
-              {preview.canSeeMargin ? <Flag tone="success">Margin included — recipient may see it</Flag> : <Flag tone="neutral">Margin left out — {userName(recipient)} can't see margin</Flag>}
+              {preview.canSeeMargin ? <Flag tone="success">Margin included: recipient may see it</Flag> : <Flag tone="neutral">Margin left out: {userName(recipient)} can't see margin</Flag>}
             </div>
             <div className="mt-3 whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-4 text-base">{preview.text}</div>
             <p className="text-xs text-muted-foreground mt-2">Sample data: APR-3001 · Edmundson Electrical.</p>
@@ -623,7 +623,7 @@ function Settings() {
       <Modal
         open={!!replacing}
         onClose={() => setReplacing(null)}
-        title={`Replace webhook — ${replacing?.name ?? ""}`}
+        title={`Replace webhook: ${replacing?.name ?? ""}`}
         subtitle="The current URL can't be displayed. Paste the new one; it is stored as a secret."
         size="sm"
         footer={

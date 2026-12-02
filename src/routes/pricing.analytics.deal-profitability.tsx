@@ -70,7 +70,7 @@ function Page() {
         recipientId: r.quote.ownerId,
         at: NOW,
         title: `Margin drift on ${r.quote.id} · ${customerName(r.quote.customerId)}`,
-        body: `Expected ${r.expected.toFixed(1)}%, invoiced ${r.actual!.toFixed(1)}% — ${Math.abs(r.variance!).toFixed(1)} points below (threshold ${limit} points).`,
+        body: `Expected ${r.expected.toFixed(1)}%, invoiced ${r.actual!.toFixed(1)}%, ${Math.abs(r.variance!).toFixed(1)} points below (threshold ${limit} points).`,
         link: { to: "/pricing/analytics/deal-profitability" },
         deliveries: [
           { channel: "EMAIL", status: "DELIVERED", attempts: 1 },
@@ -135,7 +135,7 @@ function Page() {
     <PricingLayout crumbs={[{ label: "Pricing", to: "/pricing" }, { label: "Analytics & reporting" }, { label: "Deal profitability" }]}>
       <DetailTitle
         title="Deal profitability"
-        subtitle="Expected margin at approval against what was actually invoiced — spot margin erosion early."
+        subtitle="Expected margin at approval against what was actually invoiced. Spot margin erosion early."
         actions={
           <>
             <Freshness />
@@ -146,7 +146,7 @@ function Page() {
         }
       />
       <InfoBanner title="Expected margin is a snapshot">
-        It is captured when the quote is approved. Later cost changes don't rewrite it — the “Today” column shows what the same quote would earn at current cost. Actual margin comes from ERP billing plus Rebate Ninja accruals.
+        It is captured when the quote is approved. Later cost changes don't rewrite it. The “Today” column shows what the same quote would earn at current cost. Actual margin comes from ERP billing plus Rebate Ninja accruals.
       </InfoBanner>
 
       <section aria-label="Profitability summary" className="grid gap-2 grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,16rem))] mb-6">

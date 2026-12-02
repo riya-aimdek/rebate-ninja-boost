@@ -45,7 +45,7 @@ const TIER_HINT: Record<string, string> = {
   SEGMENT: "Segment price rules and segment price lists",
   CHANNEL: "Channel price rules and channel price lists",
   REGIONAL: "Regional price rules and regional price lists",
-  STANDARD_LIST: "Always last and cannot be moved — guarantees a fallback price",
+  STANDARD_LIST: "Always last and cannot be moved, so there is always a fallback price",
 };
 
 const TODAY = "2026-10-29";
@@ -53,8 +53,8 @@ const NOW = "2026-10-29 14:15";
 const ME = "Riya Shah";
 const MANAGER = "Neel Kamat";
 const ACTORS = [
-  { id: ME, label: `${ME} — Pricing Analyst` },
-  { id: MANAGER, label: `${MANAGER} — Pricing Manager` },
+  { id: ME, label: `${ME} · Pricing Analyst` },
+  { id: MANAGER, label: `${MANAGER} · Pricing Manager` },
 ];
 
 const orderText = (o: string[]) => o.map((t) => TIER_LABEL[t] ?? t).join(" → ");
@@ -136,8 +136,8 @@ function Page() {
 
   const errs: Record<string, string> = {};
   if (!effectiveFrom) errs["prec-from"] = "Choose the date the new order takes effect.";
-  else if (effectiveFrom < TODAY) errs["prec-from"] = "Choose today or a future date — past dates would re-price historic quotes.";
-  if (!reasonCode) errs["prec-reason"] = "Select why the order is changing — it is kept in the audit trail.";
+  else if (effectiveFrom < TODAY) errs["prec-from"] = "Choose today or a future date. Past dates would re-price historic quotes.";
+  if (!reasonCode) errs["prec-reason"] = "Select why the order is changing. It is kept in the audit trail.";
   else if (reasonCode === "OTHER" && !reasonText.trim()) errs["prec-reason-text"] = "Describe the reason for this change.";
   const fe = (k: string) => (submitted ? errs[k] : undefined);
   const precMissing = missingFields([
@@ -219,7 +219,7 @@ function Page() {
   const requestApprove = () => {
     if (!pending) return;
     if (actor === pending.by) {
-      setError({ errorClass: "AUTHORIZATION", code: "SEGREGATION_OF_DUTIES", message: `You submitted v${pending.version}, so you cannot approve it. Approval must be by someone other than the submitter — switch “Acting as” to the approver.` });
+      setError({ errorClass: "AUTHORIZATION", code: "SEGREGATION_OF_DUTIES", message: `You submitted v${pending.version}, so you cannot approve it. Approval must be by someone other than the submitter. Switch “Acting as” to the approver.` });
       return;
     }
     setError(null);
@@ -246,7 +246,7 @@ function Page() {
     }, 400);
   };
 
-  const rejectError = !rejectComment.trim() ? "Enter a comment — the submitter sees why it was rejected." : undefined;
+  const rejectError = !rejectComment.trim() ? "Enter a comment so the submitter sees why it was rejected." : undefined;
   const openReject = () => {
     if (!pending) return;
     if (actor === pending.by) {
@@ -280,7 +280,7 @@ function Page() {
     const before = versions;
     setVersions(versions.map((x) => (x.version === pending.version ? { ...x, status: "WITHDRAWN", decidedBy: actor, decidedAt: NOW } : x)));
     setError(null);
-    notifyUndo(`Precedence v${pending.version} withdrawn — the approval task is cancelled`, () => setVersions(before));
+    notifyUndo(`Precedence v${pending.version} withdrawn and the approval task cancelled`, () => setVersions(before));
   };
 
   const changes = order
@@ -507,7 +507,7 @@ function Page() {
                 </Btn>
               </div>
               {pending ? (
-                <p className="text-xs text-muted-foreground text-right">v{pending.version} is awaiting approval — decide on it before proposing another change.</p>
+                <p className="text-xs text-muted-foreground text-right">v{pending.version} is awaiting approval. Decide on it before proposing another change.</p>
               ) : (
                 !dirty && <p className="text-xs text-muted-foreground text-right">Reorder tiers or change the tie-breaker to save a new version.</p>
               )}

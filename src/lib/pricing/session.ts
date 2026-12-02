@@ -60,7 +60,7 @@ export const ACCESS_LEVELS = ["N", "V", "E", "A", "F"] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 export const ACCESS_LABEL: Record<AccessLevel, string> = { N: "No access", V: "View", E: "Edit", A: "Approve", F: "Full" };
 
-export type Grant = { level: AccessLevel; /** "*" in Appendix C — scoped to the user's own records. */ own?: boolean };
+export type Grant = { level: AccessLevel; /** "*" in Appendix C: scoped to the user's own records. */ own?: boolean };
 export type RoleDef = { key: string; label: string; seeded: boolean; grants: Record<Module, Grant> };
 
 const g = (level: AccessLevel, own = false): Grant => ({ level, own });
@@ -180,7 +180,7 @@ export const USERS: User[] = [
 
 export const userById = (id?: string) => USERS.find((u) => u.id === id);
 export const userName = (id?: string) => userById(id)?.name ?? id ?? "—";
-/** First active user holding a job title — how the approval matrix resolves "Sales VP" etc. */
+/** First active user holding a job title; this is how the approval matrix resolves "Sales VP" etc. */
 export const userByTitle = (title: string) => USERS.find((u) => u.title === title && u.status === "ACTIVE");
 
 /** Partner tiers and their discount limit without approval (US-CQ-05). */

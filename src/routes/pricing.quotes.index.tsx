@@ -151,7 +151,7 @@ function QuoteList() {
       )}
       {ownOnly && (
         <InfoBanner title="Opening a quote from the CRM">
-          From a Salesforce opportunity, use <b>Guided pricing</b> — the account and opportunity are filled in and you stay signed in.{" "}
+          From a Salesforce opportunity, use <b>Guided pricing</b>. The account and opportunity are filled in and you stay signed in.{" "}
           <LinkBtn to="/pricing/quotes/new" search={{ opportunity: "OPP-1" }} variant="ghost" size="sm">
             Try it with OPP-1
           </LinkBtn>

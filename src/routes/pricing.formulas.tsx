@@ -159,10 +159,10 @@ function Page() {
     notifyUndo(`${name} removed`, () => setDraft((d) => ({ ...d, variables: before })));
   };
 
-  /** True when the expression or variables differ from the saved version — the parts a test covers. */
+  /** True when the expression or variables differ from the saved version (the parts a test covers). */
   const logicChanged = !savedVersion || savedVersion.expression !== draft.expression || JSON.stringify(savedVersion.variables) !== JSON.stringify(draft.variables);
 
-  /** Live syntax check — shown inline under the expression with an example of valid syntax. */
+  /** Live syntax check, shown inline under the expression with an example of valid syntax. */
   const syntaxError = useMemo(() => {
     if (!draft.expression.trim()) return null;
     try {
@@ -223,7 +223,7 @@ function Page() {
     }
     const defined = new Set(f.variables.map((v) => v.name));
     const unknown = [...variablesUsed(tree)].filter((n) => !defined.has(n));
-    if (unknown.length) found.push(`Unknown variable — ${unknown.join(", ")} is not defined in the variables table. Add it below or fix the spelling.`);
+    if (unknown.length) found.push(`Unknown variable: ${unknown.join(", ")} is not defined in the variables table. Add it below or fix the spelling.`);
     const all = formulas.some((x) => x.id === f.id) ? formulas.map((x) => (x.id === f.id ? f : x)) : [...formulas, f];
     if (hasCycle(all, f.id)) {
       return {
@@ -232,12 +232,12 @@ function Page() {
       };
     }
     const risks = divideByZeroRisks(tree);
-    if (risks.length) found.push(`Divide-by-zero risk — divisor "${risks[0]}" can be zero. Wrap it as MAX(${risks[0]}, 0.01).`);
+    if (risks.length) found.push(`Divide-by-zero risk: divisor "${risks[0]}" can be zero. Wrap it as MAX(${risks[0]}, 0.01).`);
     const hasFx = f.variables.some((v) => v.sourceType === "FX_RATE");
     const foreign = f.variables.filter((v) => CURRENCY_UNITS.includes(v.unit) && v.unit !== f.currency);
-    if (foreign.length && !hasFx) found.push(`Currency mismatch — ${foreign.map((v) => `${v.name} (${v.unit})`).join(", ")} vs formula currency ${f.currency}. Add an FX rate variable.`);
+    if (foreign.length && !hasFx) found.push(`Currency mismatch: ${foreign.map((v) => `${v.name} (${v.unit})`).join(", ")} vs formula currency ${f.currency}. Add an FX rate variable.`);
     const badUnit = f.variables.filter((v) => !CURRENCY_UNITS.includes(v.unit) && !["rate", "%", "factor"].includes(v.unit));
-    if (badUnit.length) found.push(`Unit mismatch — ${badUnit.map((v) => `${v.name} (${v.unit})`).join(", ")} can't be added to a price. Use a currency, rate, % or factor.`);
+    if (badUnit.length) found.push(`Unit mismatch: ${badUnit.map((v) => `${v.name} (${v.unit})`).join(", ")} can't be added to a price. Use a currency, rate, % or factor.`);
     return { error: null, issues: found };
   };
 
@@ -306,7 +306,7 @@ function Page() {
         }
         setTest({ ok: true, terms, raw, final, capped, floored });
         setDraft((d) => ({ ...d, testsPassed: d.testsPassed + 1 }));
-        toast.success(`Test passed — result ${money(final, draft.currency)}`);
+        toast.success(`Test passed: result ${money(final, draft.currency)}`);
       } catch (e) {
         setTest({ ok: false, terms: [], raw: NaN, final: NaN, capped: false, error: (e as Error).message });
       }
@@ -333,7 +333,7 @@ function Page() {
     }, 400);
   };
 
-  /** MANUAL recalculation trigger (US-ST-04) — recalculates affected lines and logs the run. */
+  /** MANUAL recalculation trigger (US-ST-04): recalculates affected lines and logs the run. */
   const recalculate = () => {
     setRecalculating(true);
     window.setTimeout(() => {
@@ -375,7 +375,7 @@ function Page() {
         title="Formula pricing"
         count={rows.length}
         noun="formula"
-        subtitle="Prices calculated from costs, indices and FX — tested before they go live."
+        subtitle="Prices calculated from costs, indices and FX, tested before they go live."
         search={search}
         onSearch={setSearch}
         actions={
@@ -419,7 +419,7 @@ function Page() {
           <ErrorBanner error={error} onClose={() => setError(null)} />
           {issues.length > 0 && (
             <div role="alert" className="rounded-lg border border-destructive/40 bg-danger-soft px-4 py-3 text-base">
-              <div className="font-semibold text-destructive mb-1">Activation blocked — fix {issues.length} validation {issues.length === 1 ? "issue" : "issues"}</div>
+              <div className="font-semibold text-destructive mb-1">Activation blocked: fix {issues.length} validation {issues.length === 1 ? "issue" : "issues"}</div>
               <ul className="list-disc pl-5 space-y-0.5">
                 {issues.map((i) => (
                   <li key={i}>{i}</li>
@@ -511,13 +511,13 @@ function Page() {
                         type="button"
                         onClick={() => addVar(n)}
                         className="hit inline-flex items-center gap-1 rounded border border-warning/60 bg-warning-soft px-1.5 py-0.5 font-mono text-sm text-warning-foreground hover:border-warning"
-                        title={`${n} is not defined — add it as a variable`}
+                        title={`${n} is not defined. Add it as a variable`}
                       >
                         <Plus className="size-3" aria-hidden /> {n}
                       </button>
                     ),
                   )}
-                  {missing.length > 0 && <span className="text-warning-foreground">{missing.length === 1 ? "is" : "are"} not defined yet — click to add.</span>}
+                  {missing.length > 0 && <span className="text-warning-foreground">{missing.length === 1 ? "is" : "are"} not defined yet. Click to add.</span>}
                 </div>
               )}
               <Field label="Recalculation trigger" required>
@@ -588,7 +588,7 @@ function Page() {
                   {draft.variables.length === 0 && (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-base text-muted-foreground">
-                        No variables yet — add one for each name used in the expression.
+                        No variables yet. Add one for each name used in the expression.
                       </td>
                     </tr>
                   )}
@@ -712,7 +712,7 @@ function Page() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {draft.variables.map((v, i) =>
                     v.sourceType === "CONSTANT" ? (
-                      <Field key={`${v.name}-${i}`} label={`${v.name || `Variable ${i + 1}`} (${v.unit})`} hint="Constant — edit it in Variables">
+                      <Field key={`${v.name}-${i}`} label={`${v.name || `Variable ${i + 1}`} (${v.unit})`} hint="Constant. Edit it in Variables">
                         <input className={`${inputCls} bg-muted tabular-nums`} value={v.source} readOnly />
                       </Field>
                     ) : (
@@ -738,7 +738,7 @@ function Page() {
               </div>
               <div className="rounded-xl border border-border bg-muted/30 p-4" role="status" aria-live="polite">
                 {!test && (
-                  // Same layout as a result, with blanks — shows what the test will produce before it runs.
+                  // Same layout as a result, with blanks, showing what the test will produce before it runs.
                   <div className="space-y-2 text-sm">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Not tested yet</p>
                     {previewTerms.map((t, i) => (

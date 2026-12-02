@@ -94,7 +94,7 @@ function grantAllows(g: Grant, need: AccessLevel) {
 
 const seededRoles = (): RoleRow[] => ROLES.map((r) => ({ key: r, label: ROLE_LABEL[r], seeded: true, grants: { ...RBAC_MATRIX[r] } }));
 
-const VIEW_ONLY = "View only — editing needs System Admin full access.";
+const VIEW_ONLY = "View only: editing needs System Admin full access.";
 
 function Page() {
   const { user: me, can } = useSession();
@@ -120,7 +120,7 @@ function Page() {
   );
 
   const roleOf = (key: string) => roles.find((r) => r.key === key);
-  /** Users holding Full on System / RBAC admin — at least one must always remain (LAST_ADMIN). */
+  /** Users holding Full on System / RBAC admin. At least one must always remain (LAST_ADMIN). */
   const adminHolders = (us: User[], rs: RoleRow[]) => us.filter((u) => u.status === "ACTIVE" && rs.find((r) => r.key === u.role)?.grants.SYSTEM_ADMIN.level === "F");
 
   return (
@@ -409,7 +409,7 @@ function UserDrawer({
               { label: "Region", value: user.region },
               { label: "Manager", value: users.find((u) => u.id === user.managerId)?.name ?? "—" },
               { label: "Approval authority", value: user.approvalAuthorityPct !== undefined ? `Up to ${user.approvalAuthorityPct}% discount` : "—" },
-              { label: "IdP groups", value: user.idpGroups.length ? user.idpGroups.join(", ") : "None — no access", full: true },
+              { label: "IdP groups", value: user.idpGroups.length ? user.idpGroups.join(", ") : "None (no access)", full: true },
               { label: "Last sign-in", value: user.lastLogin },
             ]}
           />
@@ -524,7 +524,7 @@ function UserDrawer({
 
 function LevelCell({ g }: { g: Grant }) {
   return (
-    <span className="inline-flex items-center gap-1" title={`${ACCESS_LABEL[g.level]}${g.own ? " — own records only" : ""}`}>
+    <span className="inline-flex items-center gap-1" title={`${ACCESS_LABEL[g.level]}${g.own ? " (own records only)" : ""}`}>
       <Tag tone={LEVEL_TONE[g.level]}>
         <span className="font-bold">{g.level}</span>
         {g.own && <span aria-hidden>*</span>}
@@ -846,7 +846,7 @@ function PolicyTab({ editable }: { editable: boolean }) {
   const ips = f.ipText.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
   const badIp = ips.find((x) => !isIpOrCidr(x));
   const errs: Record<string, string> = {};
-  if (!(f.idleTimeoutMinutes >= 5 && f.idleTimeoutMinutes <= 30)) errs["pol-idle"] = "Enter 5 to 30 minutes — corporate policy caps idle sessions at 30.";
+  if (!(f.idleTimeoutMinutes >= 5 && f.idleTimeoutMinutes <= 30)) errs["pol-idle"] = "Enter 5 to 30 minutes. Corporate policy caps idle sessions at 30.";
   if (!(f.minLength >= 12 && f.minLength <= 64)) errs["pol-len"] = "Enter a length from 12 to 64 characters.";
   if (!(f.maxAgeDays >= 30 && f.maxAgeDays <= 365)) errs["pol-age"] = "Enter 30 to 365 days.";
   if (!(f.lockoutAttempts >= 3 && f.lockoutAttempts <= 10)) errs["pol-lock"] = "Enter 3 to 10 attempts.";
@@ -889,7 +889,7 @@ function PolicyTab({ editable }: { editable: boolean }) {
     setTestResult(
       ok
         ? { ok, text: `Sign-in from ${testIp} allowed. Session ends after ${saved.idleTimeoutMinutes} minutes idle.` }
-        : { ok, text: `Access denied — ${testIp} is not on the IP allowlist (AUTHORIZATION · IP_NOT_ALLOWED). The attempt is logged.` },
+        : { ok, text: `Access denied: ${testIp} is not on the IP allowlist (AUTHORIZATION · IP_NOT_ALLOWED). The attempt is logged.` },
     );
   };
   const num = (k: keyof SessionPolicy) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value === "" ? NaN : Number(e.target.value) });

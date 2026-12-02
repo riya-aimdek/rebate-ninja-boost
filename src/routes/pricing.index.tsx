@@ -99,7 +99,7 @@ function Page() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Lifecycle pipeline — the portfolio in one row                    */
+/* 1. Lifecycle pipeline: the portfolio in one row                    */
 /* ------------------------------------------------------------------ */
 
 type Stage = { key: string; label: string; value: number; primary?: boolean };
@@ -183,7 +183,7 @@ function StageCard({ stage: s, compact }: { stage: Stage; compact: boolean }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 2. Needs your attention — the work queue                            */
+/* 2. Needs your attention: the work queue                            */
 /* ------------------------------------------------------------------ */
 
 type Task = {
@@ -222,7 +222,7 @@ function AttentionQueue() {
       tone: overdue ? "danger" : "warning",
       count: myApprovals.length,
       title: `${plural(myApprovals.length, "deal")} waiting for your approval`,
-      detail: overdue ? `${overdue} past SLA. ${myApprovals.map((t) => t.refId).join(", ")}` : myApprovals.map((t) => `${t.refId} · ${t.title.split(" — ")[0]}`).join(", "),
+      detail: overdue ? `${overdue} past SLA. ${myApprovals.map((t) => t.refId).join(", ")}` : myApprovals.map((t) => `${t.refId} · ${t.title.split(/: | · /)[0]}`).join(", "),
       action: "Decide",
       to: "/pricing/approvals",
       show: can("DEAL_DESK", "A") || can("DEAL_DESK", "F"),
@@ -349,7 +349,7 @@ function TaskIcon({ icon: Icon, tone }: { icon: LucideIcon; tone: Tone }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3. Price lists by type — ranked bar list (one series, one hue)      */
+/* 3. Price lists by type: ranked bar list (one series, one hue)      */
 /* ------------------------------------------------------------------ */
 
 function TypeBreakdown() {
@@ -421,7 +421,7 @@ function TypeBreakdown() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 4. Expiry timeline — where each list sits on a 90-day scale         */
+/* 4. Expiry timeline: where each list sits on a 90-day scale         */
 /* ------------------------------------------------------------------ */
 
 function ExpiryTimeline({ items }: { items: Array<{ list: (typeof PRICE_LISTS)[number]; days: number }> }) {

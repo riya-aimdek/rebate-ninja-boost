@@ -134,10 +134,10 @@ function Editor({ id }: { id: string }) {
 
   const setConditions = (next: Condition[] | ((cur: Condition[]) => Condition[])) =>
     setRule((r) => ({ ...r, conditions: typeof next === "function" ? next(r.conditions) : next }));
-  /** Field errors keyed by input id — order = visual order, so the first key is focused on submit. */
+  /** Field errors keyed by input id; order = visual order, so the first key is focused on submit. */
   const fieldErrors = (): Record<string, string> => {
     const e: Record<string, string> = {};
-    if (!rule.name.trim()) e["rule-name"] = "Enter a rule name, e.g. Customer A — Widget.";
+    if (!rule.name.trim()) e["rule-name"] = "Enter a rule name, e.g. Customer A · Widget.";
     if (!Number.isInteger(rule.priority) || rule.priority < 1 || rule.priority > 999) e["rule-priority"] = "Enter a whole number between 1 and 999.";
     if (!rule.effectiveFrom) e["rule-from"] = "Choose the date this rule starts.";
     if (rule.effectiveFrom && rule.effectiveTo && rule.effectiveTo < rule.effectiveFrom) e["rule-to"] = "The end date must be on or after the start date.";
@@ -232,14 +232,14 @@ function Editor({ id }: { id: string }) {
       setRule(saved);
       markClean(saved);
       setBusy(null);
-      toast.success(`${saved.name} saved as draft`, { description: "No custom code required — the rule is stored as configuration." });
+      toast.success(`${saved.name} saved as draft`, { description: "No custom code required. The rule is stored as configuration." });
       // After create, land on the created record.
       skipBlock.current = isNew;
       if (isNew) navigate({ to: "/pricing/rules/$id", params: { id: saved.id } });
     }, 400);
   };
 
-  const reasonError = !reasonCode ? "Select why this rule is changing." : reasonCode === "OTHER" && !reasonText.trim() ? "Describe the reason — it is kept in the version history." : undefined;
+  const reasonError = !reasonCode ? "Select why this rule is changing." : reasonCode === "OTHER" && !reasonText.trim() ? "Describe the reason. It is kept in the version history." : undefined;
   const confirmNewVersion = (ev?: FormEvent) => {
     ev?.preventDefault();
     setReasonSubmitted(true);
@@ -298,7 +298,7 @@ function Editor({ id }: { id: string }) {
     persist(r);
     setRule(r);
     markClean(r);
-    notifyUndo(`${rule.name} unscheduled — back to draft`, () => {
+    notifyUndo(`${rule.name} unscheduled and back to draft`, () => {
       persist(before);
       setRule(before);
       markClean(before);
@@ -398,7 +398,7 @@ function Editor({ id }: { id: string }) {
       />
       {scheduled ? (
         <InfoBanner title={`Scheduled to activate on ${rule.effectiveFrom}`}>
-          This version starts pricing on its effective date{supersedes.length ? ` and supersedes ${supersedes.map((s) => `v${s.version}`).join(", ")} then` : ""}. It is read-only while scheduled — unschedule it to make changes.
+          This version starts pricing on its effective date{supersedes.length ? ` and supersedes ${supersedes.map((s) => `v${s.version}`).join(", ")} then` : ""}. It is read-only while scheduled. Unschedule it to make changes.
         </InfoBanner>
       ) : (
         readOnly && <InfoBanner title="Superseded version">This version is read-only. Open the current version above to make changes.</InfoBanner>
@@ -416,7 +416,7 @@ function Editor({ id }: { id: string }) {
           <Card title="Rule details" subtitle={<><span className="text-destructive" aria-hidden>*</span> Required</>}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <Field label="Rule name" required error={fe("rule-name")}>
-                <input id="rule-name" className={inputCls} value={rule.name} onChange={(e) => setRule({ ...rule, name: e.target.value })} disabled={readOnly} placeholder="e.g. Customer A — Widget" />
+                <input id="rule-name" className={inputCls} value={rule.name} onChange={(e) => setRule({ ...rule, name: e.target.value })} disabled={readOnly} placeholder="e.g. Customer A · Widget" />
               </Field>
               <Field label="Rule type" required>
                 <select className={inputCls} value={rule.type} onChange={(e) => setRule({ ...rule, type: e.target.value as PricingRule["type"] })} disabled={readOnly}>

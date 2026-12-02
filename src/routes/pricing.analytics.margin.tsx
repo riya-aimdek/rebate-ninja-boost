@@ -123,7 +123,7 @@ function Page() {
     <PricingLayout crumbs={[{ label: "Pricing", to: "/pricing" }, { label: "Analytics & reporting" }, { label: "Margin dashboard" }]}>
       <DetailTitle
         title="Margin dashboard"
-        subtitle="Margin, realization and discount by customer, product, region and rep — drill down to the transaction."
+        subtitle="Margin, realization and discount by customer, product, region and rep, with drill-down to the transaction."
         actions={
           <>
             <Freshness />
@@ -176,7 +176,7 @@ function Page() {
         <div className="space-y-6">
           <Card
             title={`Revenue by ${DIMENSION_LABEL[groupDim].toLowerCase()}`}
-            subtitle={groups.length > 10 ? "Top 10 shown — full list in the table" : undefined}
+            subtitle={groups.length > 10 ? "Top 10 shown. Full list in the table" : undefined}
             actions={
               level === "GROUP" ? (
                 <label className="flex items-center gap-2 text-sm">

@@ -197,7 +197,7 @@ function CompetitivePage() {
         return (
           <span className={`tabular-nums font-semibold ${g > 0 ? "text-destructive" : "text-success"}`} title={g > 0 ? "We are more expensive" : "We are cheaper"}>
             {pct(g)}
-            <span className="sr-only">{g > 0 ? " — we are more expensive" : " — we are cheaper"}</span>
+            <span className="sr-only">{g > 0 ? " (we are more expensive)" : " (we are cheaper)"}</span>
           </span>
         );
       },
@@ -211,7 +211,7 @@ function CompetitivePage() {
             {o.ageDays === 0 ? "Today" : `${o.ageDays} day${o.ageDays > 1 ? "s" : ""}`}
             <span className="text-xs text-muted-foreground"> · {fmtStamp(o.observedAt)}</span>
           </span>
-          {o.ageDays > STALE_DAYS && <Flag tone="neutral">Stale — excluded from repricing</Flag>}
+          {o.ageDays > STALE_DAYS && <Flag tone="neutral">Stale: excluded from repricing</Flag>}
         </div>
       ),
     },
@@ -378,7 +378,7 @@ function CompetitivePage() {
         >
           <DataAsOf at={syncedAt} />
           <span className="inline-flex items-center gap-1.5 mt-1">
-            <Lock className="size-3.5 shrink-0" aria-hidden /> Internal data — hidden from Sales and Partner roles unless explicitly granted.
+            <Lock className="size-3.5 shrink-0" aria-hidden /> Internal data, hidden from Sales and Partner roles unless explicitly granted.
           </span>
         </InfoBanner>
       )}
@@ -387,7 +387,7 @@ function CompetitivePage() {
         <KpiTile label="Observations" value={obs.length} />
         <KpiTile label="Mapped competitor SKUs" value={maps.length} tone="info" />
         <KpiTile label="Competitor below our price" value={undercut} tone="danger" hint="Fresh observations only" />
-        <KpiTile label="Stale observations" value={stale} tone="neutral" hint={`Older than ${STALE_DAYS} days — excluded from repricing`} />
+        <KpiTile label="Stale observations" value={stale} tone="neutral" hint={`Older than ${STALE_DAYS} days, so excluded from repricing`} />
       </div>
 
       <PillTabs
@@ -525,7 +525,7 @@ function CompetitivePage() {
               items={[
                 { label: "Source", value: "PriceSpider API" },
                 { label: "Schedule", value: "Daily at 06:00" },
-                { label: "Stale after", value: `${STALE_DAYS} days — older prices are flagged and left out of repricing` },
+                { label: "Stale after", value: `${STALE_DAYS} days. Older prices are flagged and left out of repricing` },
                 {
                   label: "Who can see competitor data",
                   value: (
@@ -535,8 +535,8 @@ function CompetitivePage() {
                           {r}
                         </Tag>
                       ))}
-                      <Tag tone="danger">Sales Rep — hidden</Tag>
-                      <Tag tone="danger">Channel Partner — hidden</Tag>
+                      <Tag tone="danger">Sales Rep: hidden</Tag>
+                      <Tag tone="danger">Channel Partner: hidden</Tag>
                     </span>
                   ),
                 },
@@ -650,7 +650,7 @@ function MappingTab({
               <option value="">Select…</option>
               {PRODUCTS.map((p) => (
                 <option key={p.sku} value={p.sku}>
-                  {p.sku} — {p.name}
+                  {p.sku} · {p.name}
                 </option>
               ))}
             </select>

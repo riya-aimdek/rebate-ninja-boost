@@ -15,15 +15,30 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ReportsIndexRouteImport } from './routes/reports.index'
 import { Route as PricingIndexRouteImport } from './routes/pricing.index'
-import { Route as ReportsSettlementStatusRouteImport } from './routes/reports.settlement-status'
+import { Route as ReportsVarianceAnalysisRouteImport } from './routes/reports.variance-analysis'
+import { Route as ReportsTierPerformanceRouteImport } from './routes/reports.tier-performance'
+import { Route as ReportsSupplierPaymentAgeingRouteImport } from './routes/reports.supplier-payment-ageing'
+import { Route as ReportsSupplierEarnedVsReceivedRouteImport } from './routes/reports.supplier-earned-vs-received'
+import { Route as ReportsSettlementHistoryRouteImport } from './routes/reports.settlement-history'
 import { Route as ReportsSavedViewsRouteImport } from './routes/reports.saved-views'
+import { Route as ReportsRenewalPipelineRouteImport } from './routes/reports.renewal-pipeline'
+import { Route as ReportsRebateRoiRouteImport } from './routes/reports.rebate-roi'
+import { Route as ReportsRebateForecastRouteImport } from './routes/reports.rebate-forecast'
+import { Route as ReportsProgramVersionHistoryRouteImport } from './routes/reports.program-version-history'
 import { Route as ReportsProgramRegisterRouteImport } from './routes/reports.program-register'
 import { Route as ReportsProductPerformanceRouteImport } from './routes/reports.product-performance'
-import { Route as ReportsPayoutSummaryRouteImport } from './routes/reports.payout-summary'
+import { Route as ReportsProductCategoryAnalysisRouteImport } from './routes/reports.product-category-analysis'
+import { Route as ReportsPeriodCloseChecklistRouteImport } from './routes/reports.period-close-checklist'
 import { Route as ReportsNewProductPurchaseRouteImport } from './routes/reports.new-product-purchase'
-import { Route as ReportsMemberEligibilityRouteImport } from './routes/reports.member-eligibility'
+import { Route as ReportsMdfUtilizationRouteImport } from './routes/reports.mdf-utilization'
+import { Route as ReportsGlJournalPostingRouteImport } from './routes/reports.gl-journal-posting'
+import { Route as ReportsExpiredProgramsRouteImport } from './routes/reports.expired-programs'
+import { Route as ReportsCustomerLiabilityAgeingRouteImport } from './routes/reports.customer-liability-ageing'
 import { Route as ReportsCustomRouteImport } from './routes/reports.custom'
+import { Route as ReportsClaimStatusRouteImport } from './routes/reports.claim-status'
+import { Route as ReportsApprovalPipelineRouteImport } from './routes/reports.approval-pipeline'
 import { Route as ReportsAccrualSummaryRouteImport } from './routes/reports.accrual-summary'
+import { Route as ReportsAccrualExceptionsRouteImport } from './routes/reports.accrual-exceptions'
 import { Route as ReportsAccountActivityRouteImport } from './routes/reports.account-activity'
 import { Route as PricingSimulatorRouteImport } from './routes/pricing.simulator'
 import { Route as PricingSegmentsRouteImport } from './routes/pricing.segments'
@@ -99,16 +114,60 @@ const PricingIndexRoute = PricingIndexRouteImport.update({
   path: '/pricing/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReportsSettlementStatusRoute = ReportsSettlementStatusRouteImport.update({
-  id: '/settlement-status',
-  path: '/settlement-status',
+const ReportsVarianceAnalysisRoute = ReportsVarianceAnalysisRouteImport.update({
+  id: '/variance-analysis',
+  path: '/variance-analysis',
   getParentRoute: () => ReportsRoute,
 } as any)
+const ReportsTierPerformanceRoute = ReportsTierPerformanceRouteImport.update({
+  id: '/tier-performance',
+  path: '/tier-performance',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsSupplierPaymentAgeingRoute =
+  ReportsSupplierPaymentAgeingRouteImport.update({
+    id: '/supplier-payment-ageing',
+    path: '/supplier-payment-ageing',
+    getParentRoute: () => ReportsRoute,
+  } as any)
+const ReportsSupplierEarnedVsReceivedRoute =
+  ReportsSupplierEarnedVsReceivedRouteImport.update({
+    id: '/supplier-earned-vs-received',
+    path: '/supplier-earned-vs-received',
+    getParentRoute: () => ReportsRoute,
+  } as any)
+const ReportsSettlementHistoryRoute =
+  ReportsSettlementHistoryRouteImport.update({
+    id: '/settlement-history',
+    path: '/settlement-history',
+    getParentRoute: () => ReportsRoute,
+  } as any)
 const ReportsSavedViewsRoute = ReportsSavedViewsRouteImport.update({
   id: '/saved-views',
   path: '/saved-views',
   getParentRoute: () => ReportsRoute,
 } as any)
+const ReportsRenewalPipelineRoute = ReportsRenewalPipelineRouteImport.update({
+  id: '/renewal-pipeline',
+  path: '/renewal-pipeline',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsRebateRoiRoute = ReportsRebateRoiRouteImport.update({
+  id: '/rebate-roi',
+  path: '/rebate-roi',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsRebateForecastRoute = ReportsRebateForecastRouteImport.update({
+  id: '/rebate-forecast',
+  path: '/rebate-forecast',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsProgramVersionHistoryRoute =
+  ReportsProgramVersionHistoryRouteImport.update({
+    id: '/program-version-history',
+    path: '/program-version-history',
+    getParentRoute: () => ReportsRoute,
+  } as any)
 const ReportsProgramRegisterRoute = ReportsProgramRegisterRouteImport.update({
   id: '/program-register',
   path: '/program-register',
@@ -120,21 +179,43 @@ const ReportsProductPerformanceRoute =
     path: '/product-performance',
     getParentRoute: () => ReportsRoute,
   } as any)
-const ReportsPayoutSummaryRoute = ReportsPayoutSummaryRouteImport.update({
-  id: '/payout-summary',
-  path: '/payout-summary',
-  getParentRoute: () => ReportsRoute,
-} as any)
+const ReportsProductCategoryAnalysisRoute =
+  ReportsProductCategoryAnalysisRouteImport.update({
+    id: '/product-category-analysis',
+    path: '/product-category-analysis',
+    getParentRoute: () => ReportsRoute,
+  } as any)
+const ReportsPeriodCloseChecklistRoute =
+  ReportsPeriodCloseChecklistRouteImport.update({
+    id: '/period-close-checklist',
+    path: '/period-close-checklist',
+    getParentRoute: () => ReportsRoute,
+  } as any)
 const ReportsNewProductPurchaseRoute =
   ReportsNewProductPurchaseRouteImport.update({
     id: '/new-product-purchase',
     path: '/new-product-purchase',
     getParentRoute: () => ReportsRoute,
   } as any)
-const ReportsMemberEligibilityRoute =
-  ReportsMemberEligibilityRouteImport.update({
-    id: '/member-eligibility',
-    path: '/member-eligibility',
+const ReportsMdfUtilizationRoute = ReportsMdfUtilizationRouteImport.update({
+  id: '/mdf-utilization',
+  path: '/mdf-utilization',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsGlJournalPostingRoute = ReportsGlJournalPostingRouteImport.update({
+  id: '/gl-journal-posting',
+  path: '/gl-journal-posting',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsExpiredProgramsRoute = ReportsExpiredProgramsRouteImport.update({
+  id: '/expired-programs',
+  path: '/expired-programs',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsCustomerLiabilityAgeingRoute =
+  ReportsCustomerLiabilityAgeingRouteImport.update({
+    id: '/customer-liability-ageing',
+    path: '/customer-liability-ageing',
     getParentRoute: () => ReportsRoute,
   } as any)
 const ReportsCustomRoute = ReportsCustomRouteImport.update({
@@ -142,11 +223,27 @@ const ReportsCustomRoute = ReportsCustomRouteImport.update({
   path: '/custom',
   getParentRoute: () => ReportsRoute,
 } as any)
+const ReportsClaimStatusRoute = ReportsClaimStatusRouteImport.update({
+  id: '/claim-status',
+  path: '/claim-status',
+  getParentRoute: () => ReportsRoute,
+} as any)
+const ReportsApprovalPipelineRoute = ReportsApprovalPipelineRouteImport.update({
+  id: '/approval-pipeline',
+  path: '/approval-pipeline',
+  getParentRoute: () => ReportsRoute,
+} as any)
 const ReportsAccrualSummaryRoute = ReportsAccrualSummaryRouteImport.update({
   id: '/accrual-summary',
   path: '/accrual-summary',
   getParentRoute: () => ReportsRoute,
 } as any)
+const ReportsAccrualExceptionsRoute =
+  ReportsAccrualExceptionsRouteImport.update({
+    id: '/accrual-exceptions',
+    path: '/accrual-exceptions',
+    getParentRoute: () => ReportsRoute,
+  } as any)
 const ReportsAccountActivityRoute = ReportsAccountActivityRouteImport.update({
   id: '/account-activity',
   path: '/account-activity',
@@ -402,15 +499,30 @@ export interface FileRoutesByFullPath {
   '/pricing/segments': typeof PricingSegmentsRoute
   '/pricing/simulator': typeof PricingSimulatorRoute
   '/reports/account-activity': typeof ReportsAccountActivityRoute
+  '/reports/accrual-exceptions': typeof ReportsAccrualExceptionsRoute
   '/reports/accrual-summary': typeof ReportsAccrualSummaryRoute
+  '/reports/approval-pipeline': typeof ReportsApprovalPipelineRoute
+  '/reports/claim-status': typeof ReportsClaimStatusRoute
   '/reports/custom': typeof ReportsCustomRoute
-  '/reports/member-eligibility': typeof ReportsMemberEligibilityRoute
+  '/reports/customer-liability-ageing': typeof ReportsCustomerLiabilityAgeingRoute
+  '/reports/expired-programs': typeof ReportsExpiredProgramsRoute
+  '/reports/gl-journal-posting': typeof ReportsGlJournalPostingRoute
+  '/reports/mdf-utilization': typeof ReportsMdfUtilizationRoute
   '/reports/new-product-purchase': typeof ReportsNewProductPurchaseRoute
-  '/reports/payout-summary': typeof ReportsPayoutSummaryRoute
+  '/reports/period-close-checklist': typeof ReportsPeriodCloseChecklistRoute
+  '/reports/product-category-analysis': typeof ReportsProductCategoryAnalysisRoute
   '/reports/product-performance': typeof ReportsProductPerformanceRoute
   '/reports/program-register': typeof ReportsProgramRegisterRoute
+  '/reports/program-version-history': typeof ReportsProgramVersionHistoryRoute
+  '/reports/rebate-forecast': typeof ReportsRebateForecastRoute
+  '/reports/rebate-roi': typeof ReportsRebateRoiRoute
+  '/reports/renewal-pipeline': typeof ReportsRenewalPipelineRoute
   '/reports/saved-views': typeof ReportsSavedViewsRoute
-  '/reports/settlement-status': typeof ReportsSettlementStatusRoute
+  '/reports/settlement-history': typeof ReportsSettlementHistoryRoute
+  '/reports/supplier-earned-vs-received': typeof ReportsSupplierEarnedVsReceivedRoute
+  '/reports/supplier-payment-ageing': typeof ReportsSupplierPaymentAgeingRoute
+  '/reports/tier-performance': typeof ReportsTierPerformanceRoute
+  '/reports/variance-analysis': typeof ReportsVarianceAnalysisRoute
   '/pricing/': typeof PricingIndexRoute
   '/reports/': typeof ReportsIndexRoute
   '/pricing/admin/field-security': typeof PricingAdminFieldSecurityRoute
@@ -462,15 +574,30 @@ export interface FileRoutesByTo {
   '/pricing/segments': typeof PricingSegmentsRoute
   '/pricing/simulator': typeof PricingSimulatorRoute
   '/reports/account-activity': typeof ReportsAccountActivityRoute
+  '/reports/accrual-exceptions': typeof ReportsAccrualExceptionsRoute
   '/reports/accrual-summary': typeof ReportsAccrualSummaryRoute
+  '/reports/approval-pipeline': typeof ReportsApprovalPipelineRoute
+  '/reports/claim-status': typeof ReportsClaimStatusRoute
   '/reports/custom': typeof ReportsCustomRoute
-  '/reports/member-eligibility': typeof ReportsMemberEligibilityRoute
+  '/reports/customer-liability-ageing': typeof ReportsCustomerLiabilityAgeingRoute
+  '/reports/expired-programs': typeof ReportsExpiredProgramsRoute
+  '/reports/gl-journal-posting': typeof ReportsGlJournalPostingRoute
+  '/reports/mdf-utilization': typeof ReportsMdfUtilizationRoute
   '/reports/new-product-purchase': typeof ReportsNewProductPurchaseRoute
-  '/reports/payout-summary': typeof ReportsPayoutSummaryRoute
+  '/reports/period-close-checklist': typeof ReportsPeriodCloseChecklistRoute
+  '/reports/product-category-analysis': typeof ReportsProductCategoryAnalysisRoute
   '/reports/product-performance': typeof ReportsProductPerformanceRoute
   '/reports/program-register': typeof ReportsProgramRegisterRoute
+  '/reports/program-version-history': typeof ReportsProgramVersionHistoryRoute
+  '/reports/rebate-forecast': typeof ReportsRebateForecastRoute
+  '/reports/rebate-roi': typeof ReportsRebateRoiRoute
+  '/reports/renewal-pipeline': typeof ReportsRenewalPipelineRoute
   '/reports/saved-views': typeof ReportsSavedViewsRoute
-  '/reports/settlement-status': typeof ReportsSettlementStatusRoute
+  '/reports/settlement-history': typeof ReportsSettlementHistoryRoute
+  '/reports/supplier-earned-vs-received': typeof ReportsSupplierEarnedVsReceivedRoute
+  '/reports/supplier-payment-ageing': typeof ReportsSupplierPaymentAgeingRoute
+  '/reports/tier-performance': typeof ReportsTierPerformanceRoute
+  '/reports/variance-analysis': typeof ReportsVarianceAnalysisRoute
   '/pricing': typeof PricingIndexRoute
   '/reports': typeof ReportsIndexRoute
   '/pricing/admin/field-security': typeof PricingAdminFieldSecurityRoute
@@ -524,15 +651,30 @@ export interface FileRoutesById {
   '/pricing/segments': typeof PricingSegmentsRoute
   '/pricing/simulator': typeof PricingSimulatorRoute
   '/reports/account-activity': typeof ReportsAccountActivityRoute
+  '/reports/accrual-exceptions': typeof ReportsAccrualExceptionsRoute
   '/reports/accrual-summary': typeof ReportsAccrualSummaryRoute
+  '/reports/approval-pipeline': typeof ReportsApprovalPipelineRoute
+  '/reports/claim-status': typeof ReportsClaimStatusRoute
   '/reports/custom': typeof ReportsCustomRoute
-  '/reports/member-eligibility': typeof ReportsMemberEligibilityRoute
+  '/reports/customer-liability-ageing': typeof ReportsCustomerLiabilityAgeingRoute
+  '/reports/expired-programs': typeof ReportsExpiredProgramsRoute
+  '/reports/gl-journal-posting': typeof ReportsGlJournalPostingRoute
+  '/reports/mdf-utilization': typeof ReportsMdfUtilizationRoute
   '/reports/new-product-purchase': typeof ReportsNewProductPurchaseRoute
-  '/reports/payout-summary': typeof ReportsPayoutSummaryRoute
+  '/reports/period-close-checklist': typeof ReportsPeriodCloseChecklistRoute
+  '/reports/product-category-analysis': typeof ReportsProductCategoryAnalysisRoute
   '/reports/product-performance': typeof ReportsProductPerformanceRoute
   '/reports/program-register': typeof ReportsProgramRegisterRoute
+  '/reports/program-version-history': typeof ReportsProgramVersionHistoryRoute
+  '/reports/rebate-forecast': typeof ReportsRebateForecastRoute
+  '/reports/rebate-roi': typeof ReportsRebateRoiRoute
+  '/reports/renewal-pipeline': typeof ReportsRenewalPipelineRoute
   '/reports/saved-views': typeof ReportsSavedViewsRoute
-  '/reports/settlement-status': typeof ReportsSettlementStatusRoute
+  '/reports/settlement-history': typeof ReportsSettlementHistoryRoute
+  '/reports/supplier-earned-vs-received': typeof ReportsSupplierEarnedVsReceivedRoute
+  '/reports/supplier-payment-ageing': typeof ReportsSupplierPaymentAgeingRoute
+  '/reports/tier-performance': typeof ReportsTierPerformanceRoute
+  '/reports/variance-analysis': typeof ReportsVarianceAnalysisRoute
   '/pricing/': typeof PricingIndexRoute
   '/reports/': typeof ReportsIndexRoute
   '/pricing/admin/field-security': typeof PricingAdminFieldSecurityRoute
@@ -587,15 +729,30 @@ export interface FileRouteTypes {
     | '/pricing/segments'
     | '/pricing/simulator'
     | '/reports/account-activity'
+    | '/reports/accrual-exceptions'
     | '/reports/accrual-summary'
+    | '/reports/approval-pipeline'
+    | '/reports/claim-status'
     | '/reports/custom'
-    | '/reports/member-eligibility'
+    | '/reports/customer-liability-ageing'
+    | '/reports/expired-programs'
+    | '/reports/gl-journal-posting'
+    | '/reports/mdf-utilization'
     | '/reports/new-product-purchase'
-    | '/reports/payout-summary'
+    | '/reports/period-close-checklist'
+    | '/reports/product-category-analysis'
     | '/reports/product-performance'
     | '/reports/program-register'
+    | '/reports/program-version-history'
+    | '/reports/rebate-forecast'
+    | '/reports/rebate-roi'
+    | '/reports/renewal-pipeline'
     | '/reports/saved-views'
-    | '/reports/settlement-status'
+    | '/reports/settlement-history'
+    | '/reports/supplier-earned-vs-received'
+    | '/reports/supplier-payment-ageing'
+    | '/reports/tier-performance'
+    | '/reports/variance-analysis'
     | '/pricing/'
     | '/reports/'
     | '/pricing/admin/field-security'
@@ -647,15 +804,30 @@ export interface FileRouteTypes {
     | '/pricing/segments'
     | '/pricing/simulator'
     | '/reports/account-activity'
+    | '/reports/accrual-exceptions'
     | '/reports/accrual-summary'
+    | '/reports/approval-pipeline'
+    | '/reports/claim-status'
     | '/reports/custom'
-    | '/reports/member-eligibility'
+    | '/reports/customer-liability-ageing'
+    | '/reports/expired-programs'
+    | '/reports/gl-journal-posting'
+    | '/reports/mdf-utilization'
     | '/reports/new-product-purchase'
-    | '/reports/payout-summary'
+    | '/reports/period-close-checklist'
+    | '/reports/product-category-analysis'
     | '/reports/product-performance'
     | '/reports/program-register'
+    | '/reports/program-version-history'
+    | '/reports/rebate-forecast'
+    | '/reports/rebate-roi'
+    | '/reports/renewal-pipeline'
     | '/reports/saved-views'
-    | '/reports/settlement-status'
+    | '/reports/settlement-history'
+    | '/reports/supplier-earned-vs-received'
+    | '/reports/supplier-payment-ageing'
+    | '/reports/tier-performance'
+    | '/reports/variance-analysis'
     | '/pricing'
     | '/reports'
     | '/pricing/admin/field-security'
@@ -708,15 +880,30 @@ export interface FileRouteTypes {
     | '/pricing/segments'
     | '/pricing/simulator'
     | '/reports/account-activity'
+    | '/reports/accrual-exceptions'
     | '/reports/accrual-summary'
+    | '/reports/approval-pipeline'
+    | '/reports/claim-status'
     | '/reports/custom'
-    | '/reports/member-eligibility'
+    | '/reports/customer-liability-ageing'
+    | '/reports/expired-programs'
+    | '/reports/gl-journal-posting'
+    | '/reports/mdf-utilization'
     | '/reports/new-product-purchase'
-    | '/reports/payout-summary'
+    | '/reports/period-close-checklist'
+    | '/reports/product-category-analysis'
     | '/reports/product-performance'
     | '/reports/program-register'
+    | '/reports/program-version-history'
+    | '/reports/rebate-forecast'
+    | '/reports/rebate-roi'
+    | '/reports/renewal-pipeline'
     | '/reports/saved-views'
-    | '/reports/settlement-status'
+    | '/reports/settlement-history'
+    | '/reports/supplier-earned-vs-received'
+    | '/reports/supplier-payment-ageing'
+    | '/reports/tier-performance'
+    | '/reports/variance-analysis'
     | '/pricing/'
     | '/reports/'
     | '/pricing/admin/field-security'
@@ -838,11 +1025,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/reports/settlement-status': {
-      id: '/reports/settlement-status'
-      path: '/settlement-status'
-      fullPath: '/reports/settlement-status'
-      preLoaderRoute: typeof ReportsSettlementStatusRouteImport
+    '/reports/variance-analysis': {
+      id: '/reports/variance-analysis'
+      path: '/variance-analysis'
+      fullPath: '/reports/variance-analysis'
+      preLoaderRoute: typeof ReportsVarianceAnalysisRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/tier-performance': {
+      id: '/reports/tier-performance'
+      path: '/tier-performance'
+      fullPath: '/reports/tier-performance'
+      preLoaderRoute: typeof ReportsTierPerformanceRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/supplier-payment-ageing': {
+      id: '/reports/supplier-payment-ageing'
+      path: '/supplier-payment-ageing'
+      fullPath: '/reports/supplier-payment-ageing'
+      preLoaderRoute: typeof ReportsSupplierPaymentAgeingRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/supplier-earned-vs-received': {
+      id: '/reports/supplier-earned-vs-received'
+      path: '/supplier-earned-vs-received'
+      fullPath: '/reports/supplier-earned-vs-received'
+      preLoaderRoute: typeof ReportsSupplierEarnedVsReceivedRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/settlement-history': {
+      id: '/reports/settlement-history'
+      path: '/settlement-history'
+      fullPath: '/reports/settlement-history'
+      preLoaderRoute: typeof ReportsSettlementHistoryRouteImport
       parentRoute: typeof ReportsRoute
     }
     '/reports/saved-views': {
@@ -850,6 +1065,34 @@ declare module '@tanstack/react-router' {
       path: '/saved-views'
       fullPath: '/reports/saved-views'
       preLoaderRoute: typeof ReportsSavedViewsRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/renewal-pipeline': {
+      id: '/reports/renewal-pipeline'
+      path: '/renewal-pipeline'
+      fullPath: '/reports/renewal-pipeline'
+      preLoaderRoute: typeof ReportsRenewalPipelineRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/rebate-roi': {
+      id: '/reports/rebate-roi'
+      path: '/rebate-roi'
+      fullPath: '/reports/rebate-roi'
+      preLoaderRoute: typeof ReportsRebateRoiRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/rebate-forecast': {
+      id: '/reports/rebate-forecast'
+      path: '/rebate-forecast'
+      fullPath: '/reports/rebate-forecast'
+      preLoaderRoute: typeof ReportsRebateForecastRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/program-version-history': {
+      id: '/reports/program-version-history'
+      path: '/program-version-history'
+      fullPath: '/reports/program-version-history'
+      preLoaderRoute: typeof ReportsProgramVersionHistoryRouteImport
       parentRoute: typeof ReportsRoute
     }
     '/reports/program-register': {
@@ -866,11 +1109,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsProductPerformanceRouteImport
       parentRoute: typeof ReportsRoute
     }
-    '/reports/payout-summary': {
-      id: '/reports/payout-summary'
-      path: '/payout-summary'
-      fullPath: '/reports/payout-summary'
-      preLoaderRoute: typeof ReportsPayoutSummaryRouteImport
+    '/reports/product-category-analysis': {
+      id: '/reports/product-category-analysis'
+      path: '/product-category-analysis'
+      fullPath: '/reports/product-category-analysis'
+      preLoaderRoute: typeof ReportsProductCategoryAnalysisRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/period-close-checklist': {
+      id: '/reports/period-close-checklist'
+      path: '/period-close-checklist'
+      fullPath: '/reports/period-close-checklist'
+      preLoaderRoute: typeof ReportsPeriodCloseChecklistRouteImport
       parentRoute: typeof ReportsRoute
     }
     '/reports/new-product-purchase': {
@@ -880,11 +1130,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsNewProductPurchaseRouteImport
       parentRoute: typeof ReportsRoute
     }
-    '/reports/member-eligibility': {
-      id: '/reports/member-eligibility'
-      path: '/member-eligibility'
-      fullPath: '/reports/member-eligibility'
-      preLoaderRoute: typeof ReportsMemberEligibilityRouteImport
+    '/reports/mdf-utilization': {
+      id: '/reports/mdf-utilization'
+      path: '/mdf-utilization'
+      fullPath: '/reports/mdf-utilization'
+      preLoaderRoute: typeof ReportsMdfUtilizationRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/gl-journal-posting': {
+      id: '/reports/gl-journal-posting'
+      path: '/gl-journal-posting'
+      fullPath: '/reports/gl-journal-posting'
+      preLoaderRoute: typeof ReportsGlJournalPostingRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/expired-programs': {
+      id: '/reports/expired-programs'
+      path: '/expired-programs'
+      fullPath: '/reports/expired-programs'
+      preLoaderRoute: typeof ReportsExpiredProgramsRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/customer-liability-ageing': {
+      id: '/reports/customer-liability-ageing'
+      path: '/customer-liability-ageing'
+      fullPath: '/reports/customer-liability-ageing'
+      preLoaderRoute: typeof ReportsCustomerLiabilityAgeingRouteImport
       parentRoute: typeof ReportsRoute
     }
     '/reports/custom': {
@@ -894,11 +1165,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsCustomRouteImport
       parentRoute: typeof ReportsRoute
     }
+    '/reports/claim-status': {
+      id: '/reports/claim-status'
+      path: '/claim-status'
+      fullPath: '/reports/claim-status'
+      preLoaderRoute: typeof ReportsClaimStatusRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/approval-pipeline': {
+      id: '/reports/approval-pipeline'
+      path: '/approval-pipeline'
+      fullPath: '/reports/approval-pipeline'
+      preLoaderRoute: typeof ReportsApprovalPipelineRouteImport
+      parentRoute: typeof ReportsRoute
+    }
     '/reports/accrual-summary': {
       id: '/reports/accrual-summary'
       path: '/accrual-summary'
       fullPath: '/reports/accrual-summary'
       preLoaderRoute: typeof ReportsAccrualSummaryRouteImport
+      parentRoute: typeof ReportsRoute
+    }
+    '/reports/accrual-exceptions': {
+      id: '/reports/accrual-exceptions'
+      path: '/accrual-exceptions'
+      fullPath: '/reports/accrual-exceptions'
+      preLoaderRoute: typeof ReportsAccrualExceptionsRouteImport
       parentRoute: typeof ReportsRoute
     }
     '/reports/account-activity': {
@@ -1214,29 +1506,59 @@ declare module '@tanstack/react-router' {
 
 interface ReportsRouteChildren {
   ReportsAccountActivityRoute: typeof ReportsAccountActivityRoute
+  ReportsAccrualExceptionsRoute: typeof ReportsAccrualExceptionsRoute
   ReportsAccrualSummaryRoute: typeof ReportsAccrualSummaryRoute
+  ReportsApprovalPipelineRoute: typeof ReportsApprovalPipelineRoute
+  ReportsClaimStatusRoute: typeof ReportsClaimStatusRoute
   ReportsCustomRoute: typeof ReportsCustomRoute
-  ReportsMemberEligibilityRoute: typeof ReportsMemberEligibilityRoute
+  ReportsCustomerLiabilityAgeingRoute: typeof ReportsCustomerLiabilityAgeingRoute
+  ReportsExpiredProgramsRoute: typeof ReportsExpiredProgramsRoute
+  ReportsGlJournalPostingRoute: typeof ReportsGlJournalPostingRoute
+  ReportsMdfUtilizationRoute: typeof ReportsMdfUtilizationRoute
   ReportsNewProductPurchaseRoute: typeof ReportsNewProductPurchaseRoute
-  ReportsPayoutSummaryRoute: typeof ReportsPayoutSummaryRoute
+  ReportsPeriodCloseChecklistRoute: typeof ReportsPeriodCloseChecklistRoute
+  ReportsProductCategoryAnalysisRoute: typeof ReportsProductCategoryAnalysisRoute
   ReportsProductPerformanceRoute: typeof ReportsProductPerformanceRoute
   ReportsProgramRegisterRoute: typeof ReportsProgramRegisterRoute
+  ReportsProgramVersionHistoryRoute: typeof ReportsProgramVersionHistoryRoute
+  ReportsRebateForecastRoute: typeof ReportsRebateForecastRoute
+  ReportsRebateRoiRoute: typeof ReportsRebateRoiRoute
+  ReportsRenewalPipelineRoute: typeof ReportsRenewalPipelineRoute
   ReportsSavedViewsRoute: typeof ReportsSavedViewsRoute
-  ReportsSettlementStatusRoute: typeof ReportsSettlementStatusRoute
+  ReportsSettlementHistoryRoute: typeof ReportsSettlementHistoryRoute
+  ReportsSupplierEarnedVsReceivedRoute: typeof ReportsSupplierEarnedVsReceivedRoute
+  ReportsSupplierPaymentAgeingRoute: typeof ReportsSupplierPaymentAgeingRoute
+  ReportsTierPerformanceRoute: typeof ReportsTierPerformanceRoute
+  ReportsVarianceAnalysisRoute: typeof ReportsVarianceAnalysisRoute
   ReportsIndexRoute: typeof ReportsIndexRoute
 }
 
 const ReportsRouteChildren: ReportsRouteChildren = {
   ReportsAccountActivityRoute: ReportsAccountActivityRoute,
+  ReportsAccrualExceptionsRoute: ReportsAccrualExceptionsRoute,
   ReportsAccrualSummaryRoute: ReportsAccrualSummaryRoute,
+  ReportsApprovalPipelineRoute: ReportsApprovalPipelineRoute,
+  ReportsClaimStatusRoute: ReportsClaimStatusRoute,
   ReportsCustomRoute: ReportsCustomRoute,
-  ReportsMemberEligibilityRoute: ReportsMemberEligibilityRoute,
+  ReportsCustomerLiabilityAgeingRoute: ReportsCustomerLiabilityAgeingRoute,
+  ReportsExpiredProgramsRoute: ReportsExpiredProgramsRoute,
+  ReportsGlJournalPostingRoute: ReportsGlJournalPostingRoute,
+  ReportsMdfUtilizationRoute: ReportsMdfUtilizationRoute,
   ReportsNewProductPurchaseRoute: ReportsNewProductPurchaseRoute,
-  ReportsPayoutSummaryRoute: ReportsPayoutSummaryRoute,
+  ReportsPeriodCloseChecklistRoute: ReportsPeriodCloseChecklistRoute,
+  ReportsProductCategoryAnalysisRoute: ReportsProductCategoryAnalysisRoute,
   ReportsProductPerformanceRoute: ReportsProductPerformanceRoute,
   ReportsProgramRegisterRoute: ReportsProgramRegisterRoute,
+  ReportsProgramVersionHistoryRoute: ReportsProgramVersionHistoryRoute,
+  ReportsRebateForecastRoute: ReportsRebateForecastRoute,
+  ReportsRebateRoiRoute: ReportsRebateRoiRoute,
+  ReportsRenewalPipelineRoute: ReportsRenewalPipelineRoute,
   ReportsSavedViewsRoute: ReportsSavedViewsRoute,
-  ReportsSettlementStatusRoute: ReportsSettlementStatusRoute,
+  ReportsSettlementHistoryRoute: ReportsSettlementHistoryRoute,
+  ReportsSupplierEarnedVsReceivedRoute: ReportsSupplierEarnedVsReceivedRoute,
+  ReportsSupplierPaymentAgeingRoute: ReportsSupplierPaymentAgeingRoute,
+  ReportsTierPerformanceRoute: ReportsTierPerformanceRoute,
+  ReportsVarianceAnalysisRoute: ReportsVarianceAnalysisRoute,
   ReportsIndexRoute: ReportsIndexRoute,
 }
 

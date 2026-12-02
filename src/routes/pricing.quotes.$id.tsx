@@ -117,13 +117,13 @@ function Detail({ id }: { id: string }) {
   const notApproved = (action: string): ApiError => ({
     errorClass: "BUSINESS_RULE",
     code: "QUOTE_NOT_APPROVED",
-    message: `This quote is ${humanize(status).toLowerCase()}, so you can't ${action}. ${status === "DRAFT" ? "Submit it first" : status === "PENDING_APPROVAL" ? "Wait for the approval decision" : "Revise it to start again"} — documents and sending need an approved quote.`,
+    message: `This quote is ${humanize(status).toLowerCase()}, so you can't ${action}. ${status === "DRAFT" ? "Submit it first" : status === "PENDING_APPROVAL" ? "Wait for the approval decision" : "Revise it to start again"}. Documents and sending need an approved quote.`,
   });
 
   /* ---------- lifecycle (US-CQ-04) ---------- */
   const submit = () => {
     if (priced.blocked) {
-      setError({ errorClass: "BUSINESS_RULE", code: "GUARDRAIL_HARD_BLOCK", message: "A line is outside a hard-block guardrail. Edit the line price — it can't be submitted." });
+      setError({ errorClass: "BUSINESS_RULE", code: "GUARDRAIL_HARD_BLOCK", message: "A line is outside a hard-block guardrail. Edit the line price; it can't be submitted as is." });
       return;
     }
     if (priced.failed) {
@@ -133,7 +133,7 @@ function Detail({ id }: { id: string }) {
     run("submit", () => {
       const res = submitQuote(q, user.id);
       setQ(res.quote);
-      if (res.autoApproved) toast.success(`Quote ${q.id} approved`, { description: "Inside policy — no approval needed." });
+      if (res.autoApproved) toast.success(`Quote ${q.id} approved`, { description: "Inside policy, so no approval is needed." });
       else toast.success(`Quote ${q.id} submitted for approval`, { description: `${res.task?.id} assigned to ${res.task?.steps[0].approvers.map((a) => userName(a.userId)).join(" and ")}.` });
     });
   };
@@ -152,7 +152,7 @@ function Detail({ id }: { id: string }) {
       const { sync } = syncToErp(accepted);
       commit({ ...accepted, sync });
       if (sync.status === "SUCCESS") toast.success(`Quote ${q.id} accepted`, { description: `ERP order ${sync.erpOrderRef} created.` });
-      else toast.error(`Quote ${q.id} accepted, but the ERP order failed`, { description: `${sync.lastError?.code} — see the ERP sync tab. The quote owner and integration owner were notified.` });
+      else toast.error(`Quote ${q.id} accepted, but the ERP order failed`, { description: `${sync.lastError?.code}. See the ERP sync tab. The quote owner and integration owner were notified.` });
       setTab("sync");
     });
   const reject = () => {
@@ -191,7 +191,7 @@ function Detail({ id }: { id: string }) {
     run("sync", () => {
       const { sync, duplicate } = syncToErp(q);
       commit({ ...q, sync });
-      if (duplicate) toast.success("Already in the ERP — no duplicate created", { description: `Same idempotency key returned the existing order ${sync.erpOrderRef}.` });
+      if (duplicate) toast.success("Already in the ERP, no duplicate created", { description: `Same idempotency key returned the existing order ${sync.erpOrderRef}.` });
       else if (sync.status === "SUCCESS") toast.success(`ERP order ${sync.erpOrderRef} created`, { description: `Attempt ${sync.attempts} succeeded.` });
       else toast.error(`Sync failed: ${sync.lastError?.code}`, { description: sync.lastError?.message });
     });
@@ -267,7 +267,7 @@ function Detail({ id }: { id: string }) {
       )}
       {!isOwner && role !== "SALES_REP" && (
         <InfoBanner title="View only">
-          You can view this quote. Only its owner, {userName(q.ownerId)}, can change, submit or send it{role === "SALES_MANAGER" || role === "DEAL_DESK" ? " — approvals happen in the approval queue" : ""}.
+          You can view this quote. Only its owner, {userName(q.ownerId)}, can change, submit or send it{role === "SALES_MANAGER" || role === "DEAL_DESK" ? "; approvals happen in the approval queue" : ""}.
         </InfoBanner>
       )}
       {q.renewalOf && (
@@ -348,7 +348,7 @@ function Detail({ id }: { id: string }) {
           <Card title="Approval" subtitle="Routing follows the approval matrix. Decisions are made in the approval queue." actions={task && <LinkBtn to="/pricing/approvals" variant="outline" size="sm">Open approval queue</LinkBtn>}>
             {!task ? (
               <EmptyState icon={CheckCircle2} title={status === "DRAFT" ? "Not submitted yet" : "No approval was needed"}>
-                {status === "DRAFT" ? (priced.approvalRequired ? "Submitting routes this quote for approval." : "This quote is inside policy — submitting approves it straight away.") : "The quote was inside policy when submitted."}
+                {status === "DRAFT" ? (priced.approvalRequired ? "Submitting routes this quote for approval." : "This quote is inside policy, so submitting approves it straight away.") : "The quote was inside policy when submitted."}
               </EmptyState>
             ) : (
               <div className="space-y-4">
@@ -440,7 +440,7 @@ function Detail({ id }: { id: string }) {
                 {q.sync.lastError && q.sync.status !== "SUCCESS" && (
                   <ErrorBanner
                     error={{ errorClass: q.sync.lastError.errorClass, code: q.sync.lastError.code, message: q.sync.lastError.message, correlationId: q.sync.lastError.correlationId }}
-                    note={q.sync.lastError.retryable ? "Transient — retried automatically with back-off." : "Permanent — not retried automatically. Fix the cause, then retry."}
+                    note={q.sync.lastError.retryable ? "Transient: retried automatically with back-off." : "Permanent: not retried automatically. Fix the cause, then retry."}
                   />
                 )}
                 <DetailGrid
@@ -598,7 +598,7 @@ function DocumentModal({ open, q, onClose, onGenerated, by }: { open: boolean; q
       dismissible={!busy}
       size="lg"
       title="Generate document"
-      subtitle="Preview shows exactly what the customer receives — no cost or margin."
+      subtitle="Preview shows exactly what the customer receives, with no cost or margin."
       footer={
         <>
           <Btn variant="subtle" onClick={onClose} disabled={busy}>

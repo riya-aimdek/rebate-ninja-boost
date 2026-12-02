@@ -1,7 +1,7 @@
 /**
  * Deal desk workflow logic (Epic 6): deciding approval tasks, raising exceptions as tasks,
  * and the context an approver needs. Everything is enforced here, not in the UI, so the
- * same checks apply whichever screen (or API) calls them — FR-K-03.
+ * same checks apply whichever screen (or API) calls them (FR-K-03).
  */
 import { customerById, productBySku } from "@/lib/pricing/data";
 import {
@@ -165,7 +165,7 @@ export function decide({ task, userId, decision, comment, adjustedPrice }: Decid
     for (const a of s.approvers)
       if (a.status === "PENDING" || a.status === "ESCALATED") {
         a.status = "SKIPPED";
-        trail.push({ id: `T${t.trail.length + trail.length + 1}`, at: NOW, actorId: "System", action: "SKIPPED", level: s.level, comment: `Parallel rule ANY satisfied — ${userName(a.userId)}'s task skipped.` });
+        trail.push({ id: `T${t.trail.length + trail.length + 1}`, at: NOW, actorId: "System", action: "SKIPPED", level: s.level, comment: `Parallel rule ANY satisfied, so ${userName(a.userId)}'s task was skipped.` });
       }
   }
   if (!approving) {
@@ -177,13 +177,13 @@ export function decide({ task, userId, decision, comment, adjustedPrice }: Decid
       t.currentLevel = next.level;
       next.dueAt = addHours(NOW, next.slaHours);
       notifyApprovers(t, next);
-      summary = `Level ${s.level} approved — moved to ${next.approvers.map((a) => userName(a.userId)).join(" and ")}`;
+      summary = `Level ${s.level} approved and moved to ${next.approvers.map((a) => userName(a.userId)).join(" and ")}`;
     } else {
       t.status = "APPROVED";
       summary = `${t.refId} approved`;
     }
   } else {
-    summary = `Your approval is recorded — waiting for the other approvers at level ${s.level}`;
+    summary = `Your approval is recorded. Waiting for the other approvers at level ${s.level}`;
   }
   t.trail = [...t.trail, ...trail];
   saveTask(t);
@@ -247,7 +247,7 @@ export function submitException(e: PricingException) {
     id,
     requestType: "EXCEPTION",
     refId: e.id,
-    title: `${customerById(e.customerId)?.name ?? e.customerId} ${p?.name ?? e.sku} — ${e.justification.toLowerCase().replace(/_/g, " ")}`,
+    title: `${customerById(e.customerId)?.name ?? e.customerId} ${p?.name ?? e.sku} · ${e.justification.toLowerCase().replace(/_/g, " ")}`,
     customerId: e.customerId,
     dealValue: r2(e.requestedPrice * e.qty),
     discountPct,
@@ -262,7 +262,7 @@ export function submitException(e: PricingException) {
     highRisk: false,
     trail: [
       { id: "T1", at: NOW, actorId: e.requesterId, action: "SUBMITTED", comment: e.reason, newValue: `£${e.requestedPrice.toFixed(2)} / ${p?.uom ?? "EA"} until ${e.expiryDate}` },
-      ...routing.conflicts.map((c, i) => ({ id: `T${i + 2}`, at: NOW, actorId: "System", action: "REASSIGNED" as const, level: c.level, comment: `Segregation of duties: requester can't approve — ${c.action === "ESCALATED_FALLBACK" ? "escalated to the fallback approver" : "reassigned to the next eligible approver"} (${userName(c.replacedWith)}).` })),
+      ...routing.conflicts.map((c, i) => ({ id: `T${i + 2}`, at: NOW, actorId: "System", action: "REASSIGNED" as const, level: c.level, comment: `Segregation of duties: requester can't approve, so ${c.action === "ESCALATED_FALLBACK" ? "escalated to the fallback approver" : "reassigned to the next eligible approver"} (${userName(c.replacedWith)}).` })),
     ],
   };
   if (!steps.length) return { task: undefined, routing };

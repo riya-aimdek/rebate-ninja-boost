@@ -80,7 +80,7 @@ function toPricePct(s: ScenarioInput): number {
     const t = v / 100;
     return (BASE_COST / (SIMULATION_BASELINE.revenue * (1 - t)) - 1) * 100;
   }
-  // swap to another price list — average list-level change vs current
+  // swap to another price list: average list-level change vs current
   return s.list === "BL-002" ? 5 : s.list === "PR-011" ? -8 : 0;
 }
 
@@ -123,7 +123,7 @@ function fmtStamp(s: string) {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}${m[4] ? `, ${m[4]}` : ""}`;
 }
 
-/** Current local time as "YYYY-MM-DD HH:mm" — the stored format for saved simulations. */
+/** Current local time as "YYYY-MM-DD HH:mm", the stored format for saved simulations. */
 function nowStamp() {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
@@ -136,7 +136,7 @@ const DEFAULT_SCENARIOS: ScenarioInput[] = [
 ];
 const DEFAULT_HORIZON = "12";
 
-/** Allowed range per change type — drives input min/max and inline validation. */
+/** Allowed range per change type; drives input min/max and inline validation. */
 const VALUE_RULES: Record<Exclude<ScenarioKind, "SWAP_LIST">, { min: number; max: number; step: number; fix: string }> = {
   PERCENT: { min: -50, max: 50, step: 0.1, fix: "Enter a price change between −50% and +50%, e.g. 3." },
   ABSOLUTE: { min: -1000, max: 1000, step: 0.01, fix: "Enter a per-unit change between −1,000 and +1,000, e.g. 1.50." },
@@ -160,7 +160,7 @@ function SimulatorPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("FY27 list increase options");
   const [baselineKind, setBaselineKind] = useState<"HISTORICAL" | "PRICE_LIST">("HISTORICAL");
-  const [period, setPeriod] = useState("Oct 2025 – Sep 2026");
+  const [period, setPeriod] = useState("Oct 2025 to Sep 2026");
   const [baseList, setBaseList] = useState("BL-001");
   const [horizon, setHorizon] = useState(DEFAULT_HORIZON);
   const [source, setSource] = useState<ElasticitySource>("MODEL");
@@ -174,7 +174,7 @@ function SimulatorPage() {
   const [saved, setSaved] = useState<Simulation[]>(SIMULATIONS);
   /** ID the current results were saved as; null = results not saved yet (unsaved-changes indicator). */
   const [savedAs, setSavedAs] = useState<string | null>(null);
-  /** Inputs the shown results were calculated from — results go out of date when inputs change. */
+  /** Inputs the shown results were calculated from; results go out of date when inputs change. */
   const [runKey, setRunKey] = useState<string | null>(null);
 
   const sourceLabel =
@@ -188,7 +188,7 @@ function SimulatorPage() {
   const firstBadScenario = scenarios.find((s) => scenarioError(s));
   const inputsKey = JSON.stringify({ baselineKind, period, baseList, horizon, source, manualE, scenarios: scenarios.map(({ id: _id, ...rest }) => rest) });
   const stale = !!results && runKey !== inputsKey;
-  /** Why Run is unavailable — shown under the header actions. */
+  /** Why Run is unavailable; shown under the header actions. */
   const runBlocker = horizonError
     ? "Fix the horizon to run."
     : manualError
@@ -239,7 +239,7 @@ function SimulatorPage() {
     const snap = { name, baselineKind, period, baseList, horizon, source, manualE, scenarios, results, selected, savedAs };
     setName("FY27 list increase options");
     setBaselineKind("HISTORICAL");
-    setPeriod("Oct 2025 – Sep 2026");
+    setPeriod("Oct 2025 to Sep 2026");
     setBaseList("BL-001");
     setHorizon(DEFAULT_HORIZON);
     setSource("MODEL");
@@ -369,7 +369,7 @@ function SimulatorPage() {
   const saveBlocker = !results
     ? "Run the simulation before saving"
     : stale
-      ? "Inputs changed — run again before saving"
+      ? "Inputs changed. Run again before saving"
       : nameError
         ? "Name the simulation before saving"
         : savedAs
@@ -407,8 +407,8 @@ function SimulatorPage() {
               {baselineKind === "HISTORICAL" ? (
                 <Field label="Historical period">
                   <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputCls}>
-                    <option>Oct 2025 – Sep 2026</option>
-                    <option>Jan 2025 – Dec 2025</option>
+                    <option>Oct 2025 to Sep 2026</option>
+                    <option>Jan 2025 to Dec 2025</option>
                     <option>Q3 2026</option>
                   </select>
                 </Field>
@@ -428,13 +428,13 @@ function SimulatorPage() {
               </Field>
               <Field label="Elasticity source" className={source === "MANUAL" ? "" : "sm:col-span-2"}>
                 <select value={source} onChange={(e) => setSource(e.target.value as ElasticitySource)} className={inputCls}>
-                  <option value="MODEL">Model — {MODEL_VERSION}</option>
-                  <option value="MANUAL">Manual — enter value</option>
-                  <option value="DEFAULT">Default — {DEFAULT_ELASTICITY.toFixed(1)}</option>
+                  <option value="MODEL">Model ({MODEL_VERSION})</option>
+                  <option value="MANUAL">Manual (enter value)</option>
+                  <option value="DEFAULT">Default ({DEFAULT_ELASTICITY.toFixed(1)})</option>
                 </select>
               </Field>
               {source === "MANUAL" && (
-                <Field label="Manual elasticity" required hint="0.1 to 5.0 — higher means demand reacts more to price" error={manualError}>
+                <Field label="Manual elasticity" required hint="0.1 to 5.0. Higher means demand reacts more to price" error={manualError}>
                   <input type="number" step="0.1" min={0.1} max={5} inputMode="decimal" value={manualE} onChange={(e) => setManualE(e.target.value)} className={inputCls} />
                 </Field>
               )}
@@ -561,7 +561,7 @@ function SimulatorPage() {
                   : !results
                     ? "Estimates appear here after you run the simulation."
                     : stale
-                      ? "Inputs changed since this run — run again to update."
+                      ? "Inputs changed since this run. Run again to update."
                       : `Updated ${updatedAt ?? "just now"} · estimate over ${horizon} months`}
               </span>
             }
@@ -729,7 +729,7 @@ function SimulatorPage() {
                       "Pick a scenario in the table"
                     )}
                   </span>
-                  <Btn icon={Layers} disabled={!selected || stale} onClick={createBulk} title={!selected ? "Select a scenario first" : stale ? "Run again first — inputs changed" : undefined}>
+                  <Btn icon={Layers} disabled={!selected || stale} onClick={createBulk} title={!selected ? "Select a scenario first" : stale ? "Run again first: inputs changed" : undefined}>
                     Create bulk update
                   </Btn>
                 </div>

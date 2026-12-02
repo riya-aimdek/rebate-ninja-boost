@@ -190,10 +190,10 @@ function Page() {
       const r = verifyChain(stored);
       setIntegrity({ ok: r.ok, at: NOW, checked: r.checked, brokenAt: r.ok ? undefined : r.brokenAt.id });
       setVerifying(false);
-      if (r.ok) notifySuccess("Audit log integrity verified", `${r.checked} entries checked — the hash chain is intact.`);
+      if (r.ok) notifySuccess("Audit log integrity verified", `${r.checked} entries checked. The hash chain is intact.`);
       else {
         toast.error("Integrity check failed", { description: `Entry ${r.brokenAt.id} no longer matches its hash. An alert was raised to the IT administrator.` });
-        pushNotification({ event: "THRESHOLD_BREACH", recipientId: "U-14", at: NOW, title: "Audit log integrity check failed", body: `Hash chain broken at ${r.brokenAt.id} — stored data was altered outside the application. Investigate the storage layer.`, link: { to: "/pricing/audit-log" }, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] });
+        pushNotification({ event: "THRESHOLD_BREACH", recipientId: "U-14", at: NOW, title: "Audit log integrity check failed", body: `Hash chain broken at ${r.brokenAt.id}. Stored data was altered outside the application. Investigate the storage layer.`, link: { to: "/pricing/audit-log" }, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] });
       }
     }, 700);
   };
@@ -361,7 +361,7 @@ function Page() {
         count={rows.length}
         noun="entry"
         nounPlural="entries"
-        subtitle="Every price change, approval, override, export, login and publication — newest first."
+        subtitle="Every price change, approval, override, export, login and publication, newest first."
         search={q}
         onSearch={setQ}
         filterCount={active.length}
@@ -369,10 +369,10 @@ function Page() {
         filtersOpen={showFilters}
         actions={
           <>
-            <Btn variant="outline" icon={FileJson} onClick={() => exportFile("JSON")} disabled={rows.length === 0} title={rows.length === 0 ? "No entries to export — clear filters first" : undefined}>
+            <Btn variant="outline" icon={FileJson} onClick={() => exportFile("JSON")} disabled={rows.length === 0} title={rows.length === 0 ? "No entries to export. Clear filters first" : undefined}>
               Export JSON
             </Btn>
-            <Btn variant="outline" icon={Download} onClick={() => exportFile("CSV")} disabled={rows.length === 0} title={rows.length === 0 ? "No entries to export — clear filters first" : undefined}>
+            <Btn variant="outline" icon={Download} onClick={() => exportFile("CSV")} disabled={rows.length === 0} title={rows.length === 0 ? "No entries to export. Clear filters first" : undefined}>
               Export CSV
             </Btn>
           </>
@@ -404,7 +404,7 @@ function Page() {
         <div role="alert" className="flex flex-wrap items-start gap-3 rounded-lg border border-destructive/40 bg-danger-soft px-4 py-3 mb-4 text-base">
           <ShieldX className="size-5 text-destructive shrink-0 mt-0.5" aria-hidden />
           <div className="flex-1 min-w-[200px]">
-            <div className="font-semibold text-destructive">Integrity check failed — hash chain broken at {integrity.brokenAt}</div>
+            <div className="font-semibold text-destructive">Integrity check failed: hash chain broken at {integrity.brokenAt}</div>
             <div className="">Stored data for that entry was changed outside the application. An alert was sent to the IT administrator. Entries after it can't be trusted until the storage is restored from backup.</div>
           </div>
           {tampered && (
@@ -581,7 +581,7 @@ function Page() {
         {selected && (
           <p className="flex items-start gap-2 text-base text-muted-foreground">
             <Lock className="size-4 shrink-0 mt-1" aria-hidden />
-            Read-only. Audit entries can't be edited or deleted through the UI or API — a correction is a new entry.
+            Read-only. Audit entries can't be edited or deleted through the UI or API. A correction is a new entry.
           </p>
         )}
         {selected && tampered && selected.id === TAMPER_ID && <Flag tone="danger">Stored data no longer matches this entry's hash</Flag>}
@@ -614,7 +614,7 @@ function RetentionModal({ current, onClose, onSave }: { current: number; onClose
     value.trim() === "" || !Number.isInteger(years)
       ? "Enter a whole number of years."
       : years < MIN_RETENTION_YEARS
-        ? `Enter ${MIN_RETENTION_YEARS} years or more — the minimum retention.`
+        ? `Enter ${MIN_RETENTION_YEARS} years or more (the minimum retention).`
         : years < current
           ? `Retention can only be raised. Enter ${current} or more.`
           : undefined;

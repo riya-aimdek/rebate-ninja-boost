@@ -304,7 +304,7 @@ function Page() {
             </EmptyState>
           ) : view === "MINE" ? (
             <EmptyState icon={CheckCircle2} title="Nothing waiting for you" action={<Btn variant="subtle" onClick={() => setView("PENDING")}>See all pending</Btn>}>
-              Requests assigned to you — or to someone who delegated to you — appear here.
+              Requests assigned to you, or to someone who delegated to you, appear here.
             </EmptyState>
           ) : (
             <EmptyState icon={Gavel} title="No requests in this view" />
@@ -547,7 +547,7 @@ function TaskDrawer({ task, onClose, onDecided }: { task: ApprovalTask | null; o
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="font-semibold">Level {s.level}</span>
                 <span className="text-xs text-muted-foreground">
-                  {s.mode === "PARALLEL" ? `Parallel — ${s.parallelRule === "ANY" ? "any one approves" : "all must approve"}` : "Sequential"} · SLA {s.slaHours} h · escalates to {s.escalateTo}
+                  {s.mode === "PARALLEL" ? `Parallel: ${s.parallelRule === "ANY" ? "any one approves" : "all must approve"}` : "Sequential"} · SLA {s.slaHours} h · escalates to {s.escalateTo}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-sm">
@@ -612,7 +612,7 @@ function TaskDrawer({ task, onClose, onDecided }: { task: ApprovalTask | null; o
                 <p className="md:hidden text-xs text-muted-foreground mt-2">Price adjustments are available on desktop.</p>
               </fieldset>
               {decision === "ADJUSTED" && (
-                <Field label={`Approved price (£ / ${ref?.uom ?? "EA"})`} required hint={`Your authority covers discounts up to ${user.approvalAuthorityPct ?? 0}%${ref ? ` — at least ${money(ref.listPrice * (1 - (user.approvalAuthorityPct ?? 0) / 100))}` : ""}.`} error={error?.field === "Adjustment w/o Approved Price" || error?.field === "approvedPrice" ? error.message : undefined} className="hidden md:flex">
+                <Field label={`Approved price (£ / ${ref?.uom ?? "EA"})`} required hint={`Your authority covers discounts up to ${user.approvalAuthorityPct ?? 0}%${ref ? `, so at least ${money(ref.listPrice * (1 - (user.approvalAuthorityPct ?? 0) / 100))}` : ""}.`} error={error?.field === "Adjustment w/o Approved Price" || error?.field === "approvedPrice" ? error.message : undefined} className="hidden md:flex">
                   <input id="dd-price" type="number" inputMode="decimal" min={0} step="0.01" className={inputCls} value={price} onChange={(e) => setPrice(e.target.value)} placeholder={ref ? `e.g. ${ref.requestedPrice.toFixed(2)}` : "e.g. 30.00"} />
                 </Field>
               )}
@@ -628,7 +628,7 @@ function TaskDrawer({ task, onClose, onDecided }: { task: ApprovalTask | null; o
         <div className="flex items-center justify-between gap-2 mb-3">
           <h3 id="trail-h" className="text-lg lg:text-xl leading-[1.2] font-semibold">Approval trail</h3>
           <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-            <Lock className="size-3.5" aria-hidden /> Immutable — edits and deletions are denied and logged
+            <Lock className="size-3.5" aria-hidden /> Immutable. Edits and deletions are denied and logged
           </span>
         </div>
         <ol className="space-y-3 text-sm">

@@ -1,265 +1,841 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { Play, SearchX, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  FileDown,
+  Play,
+  RotateCcw,
+  SearchX,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
+import { printReport } from "@/lib/reports/print";
 import { ReportShell, FilterBar, Field, fmtDate, inputCls, usd } from "@/components/ReportShell";
-import { Btn, DataTable, EmptyState, FilterPills, SearchInput, notifySuccess, type Column } from "@/components/pricing/kit";
+import { MultiSelect } from "@/components/reports/MultiSelect";
+import {
+  Btn,
+  DataTable,
+  EmptyState,
+  Skeleton,
+  notifySuccess,
+  type Column,
+} from "@/components/pricing/kit";
 import { TODAY, downloadCsv } from "@/lib/pricing/csv";
 
 export const Route = createFileRoute("/reports/custom")({
   head: () => ({
     meta: [
       { title: "Custom report · Rebate Ninja" },
-      { name: "description", content: "Build flexible rebate reports across accounts, programs, and periods." },
+      {
+        name: "description",
+        content:
+          "Build an ad hoc rebate report: group by account or program, by period, with accrued or paid earnings.",
+      },
     ],
   }),
   component: CustomReportPage,
 });
 
-const RANGES = ["MTD", "QTD", "YTD", "Last 12M", "All Time", "Custom"] as const;
-const RANGE_LABEL: Record<(typeof RANGES)[number], string> = {
-  MTD: "Month to date",
-  QTD: "Quarter to date",
-  YTD: "Year to date",
-  "Last 12M": "Last 12 months",
-  "All Time": "All time",
-  Custom: "Custom",
+/* ------------------------------------------------------------------ */
+/* Demo data: monthly invoice totals per account and program           */
+/* ------------------------------------------------------------------ */
+
+const ACCOUNTS: { id: string; name: string }[] = [
+  { id: "155833", name: "A. Webb Electrical Wholesalers Group Ltd" },
+  { id: "155834", name: "Acme Retail Ltd" },
+  { id: "193027", name: "Aquaserv Energy Services LLC" },
+  { id: "193028", name: "Aquaserv Energy Services LLC (Candler, NC)" },
+  { id: "193029", name: "Aquaserv Energy Services LLC (Cold Spring, MN)" },
+  { id: "193030", name: "Aquaserv Energy Services LLC (Detroit, MI)" },
+  { id: "155840", name: "Bright Home Traders" },
+  { id: "155841", name: "Cleveland Clinic" },
+  { id: "155842", name: "ElectroMart India" },
+  { id: "155843", name: "HCA Healthcare" },
+  { id: "155844", name: "Northwind Building Supplies" },
+  { id: "155845", name: "Summit Industrial Distribution" },
+];
+
+const PROGRAMS: { id: string; name: string; rate: number; start: string; end: string }[] = [
+  {
+    id: "PRG-1001",
+    name: "Clearwater Regional Incentive per ROC 2026",
+    rate: 0.02,
+    start: "2026-01-01",
+    end: "2026-12-31",
+  },
+  {
+    id: "PRG-1002",
+    name: "Clearwater Hygiene Global Volume Rebate 2026",
+    rate: 0.035,
+    start: "2026-01-01",
+    end: "2026-12-31",
+  },
+  {
+    id: "PRG-1003",
+    name: "Clearwater Hygiene Specialty Rebate H2 2025",
+    rate: 0.04,
+    start: "2025-07-01",
+    end: "2025-12-31",
+  },
+  { id: "PRG-1004", name: "Edmund Program", rate: 0.015, start: "2025-01-01", end: "2026-12-31" },
+  {
+    id: "PRG-1005",
+    name: "Harvest Valley Spring Season Volume 2026",
+    rate: 0.03,
+    start: "2026-03-01",
+    end: "2026-06-30",
+  },
+  {
+    id: "PRG-1006",
+    name: "Hollister Materials Annual Revenue Rebate 2025",
+    rate: 0.025,
+    start: "2025-01-01",
+    end: "2025-12-31",
+  },
+  {
+    id: "PRG-1007",
+    name: "Summit Growth Incentive 2026",
+    rate: 0.05,
+    start: "2026-01-01",
+    end: "2026-12-31",
+  },
+];
+
+/** Earnings are paid quarterly in arrears: everything up to this month has been settled. */
+const PAID_THROUGH = "2026-06";
+
+type Txn = {
+  account: string;
+  program: string;
+  month: string;
+  date: string;
+  revenue: number;
+  accrued: number;
+  paid: number;
 };
 
-type Row = { id: string; name: string; from: string; to: string; revenue: number; earnings: number };
-const DEMO: Row[] = Array.from({ length: 12 }).map((_, i) => ({
-  id: `1558${33 + i}`,
-  name: [
-    "Arrow Bengaluru — Bommanahalli Depot",
-    "Arrow Electronics India Group",
-    "Arrow Electronics Surat ROC",
-    "Arrow Electronics West India",
-    "Arrow Kochi — Kalamassery Depot",
-    "Arrow Mumbai — Bhiwandi Logistics Hub",
-    "Arrow Noida — Sector 80 Warehouse",
-    "Arrow Pune — Hinjewadi ShipTo",
-    "Bright Home Traders",
-    "Cleveland Clinic",
-    "ElectroMart India",
-    "HCA Healthcare",
-  ][i],
-  from: "2026-07-01",
-  to: "2026-07-21",
-  revenue: [0, 22005.5, 19925, 398.5, 0, 0, 0, 0, 0, 0, 0, 0][i],
-  earnings: [0, 726.75, 398.5, 398.5, 0, 0, 0, 0, 0, 0, 0, 0][i],
-}));
+const TXNS: Txn[] = (() => {
+  const out: Txn[] = [];
+  const [ty, tm] = TODAY.split("-").map(Number);
+  ACCOUNTS.forEach((a, ai) =>
+    PROGRAMS.forEach((p, pi) => {
+      if ((ai * 3 + pi) % 4 === 0) return; // not enrolled
+      for (let i = 2025 * 12; i <= ty * 12 + tm - 1; i++) {
+        const y = Math.floor(i / 12);
+        const m = (i % 12) + 1;
+        const month = `${y}-${String(m).padStart(2, "0")}`;
+        if (month < p.start.slice(0, 7) || month > p.end.slice(0, 7)) continue;
+        const seed = ((ai + 1) * 7919 + (pi + 1) * 104729 + (y * 12 + m) * 31337) % 10007;
+        if (seed % 7 === 0) continue; // no purchases that month
+        const revenue = Math.round((400 + seed * 1.7) * 100) / 100;
+        const accrued = Math.round(revenue * p.rate * 100) / 100;
+        out.push({
+          account: a.id,
+          program: p.id,
+          month,
+          date: `${month}-15`,
+          revenue,
+          accrued,
+          paid: month <= PAID_THROUGH ? accrued : 0,
+        });
+      }
+    }),
+  );
+  return out;
+})();
 
-type Range = (typeof RANGES)[number];
+const accountName = (id: string) => ACCOUNTS.find((a) => a.id === id)?.name ?? id;
+const programName = (id: string) => PROGRAMS.find((p) => p.id === id)?.name ?? id;
+
+/* ------------------------------------------------------------------ */
+/* Report settings                                                      */
+/* ------------------------------------------------------------------ */
+
+type GroupBy = "account" | "program" | "accountProgram";
+type Frequency = "none" | "monthly" | "quarterly" | "yearly";
+type Earnings = "accrual" | "paid" | "both";
+type Preset = "MTD" | "QTD" | "YTD" | "L12M" | "ALL";
+
+const GROUP_BY: Record<GroupBy, string> = {
+  account: "Account",
+  program: "Program",
+  accountProgram: "Account and program",
+};
+const FREQUENCY: Record<Frequency, string> = {
+  none: "None (total)",
+  monthly: "Monthly",
+  quarterly: "Quarterly",
+  yearly: "Yearly",
+};
+const EARNINGS: Record<Earnings, string> = {
+  accrual: "Accrual (estimated)",
+  paid: "Paid",
+  both: "Accrual and paid",
+};
+const PRESETS: { key: Preset; label: string; title: string }[] = [
+  { key: "MTD", label: "MTD", title: "Month to date" },
+  { key: "QTD", label: "QTD", title: "Quarter to date" },
+  { key: "YTD", label: "YTD", title: "Year to date" },
+  { key: "L12M", label: "Last 12M", title: "Last 12 months" },
+  { key: "ALL", label: "All time", title: "All time" },
+];
+
 type Config = {
-  groupBy: string;
-  frequency: string;
-  earnings: "Accrual (Estimated)" | "Paid";
-  range: Range;
+  groupBy: GroupBy;
+  frequency: Frequency;
+  earnings: Earnings;
   from: string;
   to: string;
-  accounts: string;
-};
-const DEFAULT_CONFIG: Config = {
-  groupBy: "Account",
-  frequency: "None (total)",
-  earnings: "Accrual (Estimated)",
-  range: "Custom",
-  from: "2026-07-01",
-  to: "2026-07-21",
-  accounts: "",
+  accounts: string[];
+  programs: string[];
 };
 
-/** Date range for a quick-range chip, relative to today. */
-function rangeDates(r: Range): { from: string; to: string } | null {
-  const [y, m] = TODAY.split("-").map(Number);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  switch (r) {
+const pad = (n: number) => String(n).padStart(2, "0");
+const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+function presetDates(p: Preset): { from: string; to: string } {
+  const [y, m, d] = TODAY.split("-").map(Number);
+  switch (p) {
     case "MTD":
       return { from: `${y}-${pad(m)}-01`, to: TODAY };
     case "QTD":
       return { from: `${y}-${pad(Math.floor((m - 1) / 3) * 3 + 1)}-01`, to: TODAY };
     case "YTD":
       return { from: `${y}-01-01`, to: TODAY };
-    case "Last 12M":
-      return { from: `${y - 1}-${TODAY.slice(5)}`, to: TODAY };
-    case "All Time":
+    case "L12M":
+      return { from: `${y - 1}-${pad(m)}-${pad(Math.min(d + 1, lastDay(y - 1, m)))}`, to: TODAY };
+    case "ALL":
       return { from: "", to: TODAY };
-    default:
-      return null;
   }
 }
+const presetOf = (c: Pick<Config, "from" | "to">) =>
+  PRESETS.find(
+    (p) => JSON.stringify(presetDates(p.key)) === JSON.stringify({ from: c.from, to: c.to }),
+  )?.key;
+
+const DEFAULT_CONFIG: Config = {
+  groupBy: "account",
+  frequency: "none",
+  earnings: "accrual",
+  ...presetDates("YTD"),
+  accounts: [],
+  programs: [],
+};
+
+/* ------------------------------------------------------------------ */
+/* Building the result rows                                             */
+/* ------------------------------------------------------------------ */
+
+type ResultRow = {
+  key: string;
+  accountId?: string;
+  accountName?: string;
+  programId?: string;
+  programName?: string;
+  period?: string;
+  periodSort: string;
+  from: string;
+  to: string;
+  revenue: number;
+  accrued: number;
+  paid: number;
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function bucket(
+  month: string,
+  f: Frequency,
+): { key: string; label: string; start: string; end: string } | null {
+  const [y, m] = month.split("-").map(Number);
+  if (f === "monthly")
+    return {
+      key: month,
+      label: `${MONTHS[m - 1]} ${y}`,
+      start: `${month}-01`,
+      end: `${month}-${pad(lastDay(y, m))}`,
+    };
+  if (f === "quarterly") {
+    const q = Math.floor((m - 1) / 3) + 1;
+    return {
+      key: `${y}-Q${q}`,
+      label: `Q${q} ${y}`,
+      start: `${y}-${pad(q * 3 - 2)}-01`,
+      end: `${y}-${pad(q * 3)}-${pad(lastDay(y, q * 3))}`,
+    };
+  }
+  if (f === "yearly") return { key: `${y}`, label: `${y}`, start: `${y}-01-01`, end: `${y}-12-31` };
+  return null;
+}
+
+function buildRows(c: Config): ResultRow[] {
+  const txns = TXNS.filter(
+    (t) =>
+      (!c.from || t.date >= c.from) &&
+      (!c.to || t.date <= c.to) &&
+      (c.accounts.length === 0 || c.accounts.includes(t.account)) &&
+      (c.programs.length === 0 || c.programs.includes(t.program)),
+  );
+  const earliest = txns.reduce((min, t) => (t.date < min ? t.date : min), c.to || TODAY);
+  const map = new Map<string, ResultRow>();
+  for (const t of txns) {
+    const b = bucket(t.month, c.frequency);
+    const acc = c.groupBy !== "program" ? t.account : "";
+    const prg = c.groupBy !== "account" ? t.program : "";
+    const key = `${acc}|${prg}|${b?.key ?? ""}`;
+    let row = map.get(key);
+    if (!row) {
+      const from = c.from || (b ? b.start : earliest.slice(0, 8) + "01");
+      row = {
+        key,
+        ...(acc && { accountId: acc, accountName: accountName(acc) }),
+        ...(prg && { programId: prg, programName: programName(prg) }),
+        period: b?.label,
+        periodSort: b?.key ?? "",
+        from: b && b.start > from ? b.start : from,
+        to: b && c.to && b.end > c.to ? c.to : (b?.end ?? c.to),
+        revenue: 0,
+        accrued: 0,
+        paid: 0,
+      };
+      map.set(key, row);
+    }
+    row.revenue += t.revenue;
+    row.accrued += t.accrued;
+    row.paid += t.paid;
+  }
+  return [...map.values()];
+}
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                 */
+/* ------------------------------------------------------------------ */
+
+type Sort = { key: string; dir: "asc" | "desc" };
+type SortCol = Column<ResultRow> & {
+  label: string;
+  sort: (r: ResultRow) => string | number;
+  csv: (r: ResultRow) => string | number;
+};
 
 function CustomReportPage() {
   const [draft, setDraft] = useState<Config>(DEFAULT_CONFIG);
   const [applied, setApplied] = useState<Config | null>(null);
   const [running, setRunning] = useState(false);
   const [ranAt, setRanAt] = useState<Date | null>(null);
-  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<Sort | null>(null);
+  const resultsRef = useRef<HTMLHeadingElement>(null);
 
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setDraft((d) => ({ ...d, [k]: v }));
-  const setDate = (k: "from" | "to", v: string) => setDraft((d) => ({ ...d, [k]: v, range: "Custom" }));
-  const pickRange = (r: Range) => {
-    const dates = rangeDates(r);
-    setDraft((d) => ({ ...d, range: r, ...(dates ?? {}) }));
-  };
-
-  const dateError = draft.from && draft.to && draft.to < draft.from ? "End date must be on or after the start date" : undefined;
+  const preset = presetOf(draft);
+  const dateError =
+    draft.from && draft.to && draft.to < draft.from
+      ? "End date must be on or after the start date"
+      : undefined;
   const dirty = applied !== null && JSON.stringify(applied) !== JSON.stringify(draft);
+  const isDefault = JSON.stringify(draft) === JSON.stringify(DEFAULT_CONFIG);
 
-  const filtered = useMemo(() => {
-    if (!applied) return [];
-    const acc = applied.accounts.trim().toLowerCase();
-    const ql = q.trim().toLowerCase();
-    return DEMO.filter(
-      (r) =>
-        (!acc || r.name.toLowerCase().includes(acc) || r.id.includes(acc)) &&
-        (!ql || r.name.toLowerCase().includes(ql) || r.id.includes(ql)),
-    );
-  }, [applied, q]);
-  const totals = filtered.reduce(
-    (a, r) => ({ revenue: a.revenue + r.revenue, earnings: a.earnings + r.earnings }),
-    { revenue: 0, earnings: 0 },
-  );
-  const money2 = (n: number) => usd(n);
-  const earningsLabel = applied?.earnings === "Paid" ? "Earnings (paid)" : "Earnings (accrual)";
+  const rows = useMemo(() => (applied ? buildRows(applied) : []), [applied]);
 
   const run = () => {
-    if (dateError) return;
+    if (dateError || running) return;
     setRunning(true);
     window.setTimeout(() => {
       setApplied(draft);
+      setSort(null);
       setRanAt(new Date());
       setRunning(false);
-      notifySuccess("Report updated", "Results are shown below");
-    }, 400);
+      // Move focus to the results so keyboard and screen reader users land on them.
+      window.requestAnimationFrame(() => resultsRef.current?.focus());
+    }, 600);
   };
 
-  const isDefault = JSON.stringify(draft) === JSON.stringify(DEFAULT_CONFIG) && (!applied || JSON.stringify(applied) === JSON.stringify(DEFAULT_CONFIG));
-  const clearFilters = () => {
-    setDraft(DEFAULT_CONFIG);
-    setQ("");
-    if (applied) setApplied(DEFAULT_CONFIG);
-  };
+  /* ---- columns follow the settings the report was run with ---- */
+  const cfg = applied ?? draft;
+  const showAccrual = cfg.earnings !== "paid";
+  const showPaid = cfg.earnings !== "accrual";
+  const rateOf = (r: ResultRow) => (r.revenue ? (showAccrual ? r.accrued : r.paid) / r.revenue : 0);
+
+  const columns: SortCol[] = [
+    ...(cfg.groupBy !== "program"
+      ? [
+          {
+            key: "accountId",
+            label: "Account ID",
+            header: "Account ID",
+            className: "font-mono text-sm whitespace-nowrap",
+            sort: (r: ResultRow) => r.accountId!,
+            csv: (r: ResultRow) => r.accountId!,
+            cell: (r: ResultRow) => r.accountId,
+          },
+          {
+            key: "accountName",
+            label: "Account name",
+            header: "Account name",
+            className: "font-medium min-w-56",
+            sort: (r: ResultRow) => r.accountName!,
+            csv: (r: ResultRow) => r.accountName!,
+            cell: (r: ResultRow) => r.accountName,
+          },
+        ]
+      : []),
+    ...(cfg.groupBy !== "account"
+      ? [
+          ...(cfg.groupBy === "program"
+            ? [
+                {
+                  key: "programId",
+                  label: "Program ID",
+                  header: "Program ID",
+                  className: "font-mono text-sm whitespace-nowrap",
+                  sort: (r: ResultRow) => r.programId!,
+                  csv: (r: ResultRow) => r.programId!,
+                  cell: (r: ResultRow) => r.programId,
+                },
+              ]
+            : []),
+          {
+            key: "programName",
+            label: "Program name",
+            header: "Program name",
+            className: "font-medium min-w-56",
+            sort: (r: ResultRow) => r.programName!,
+            csv: (r: ResultRow) => r.programName!,
+            cell: (r: ResultRow) => r.programName,
+          },
+        ]
+      : []),
+    ...(cfg.frequency !== "none"
+      ? [
+          {
+            key: "period",
+            label: "Period",
+            header: "Period",
+            className: "whitespace-nowrap",
+            sort: (r: ResultRow) => r.periodSort,
+            csv: (r: ResultRow) => r.period!,
+            cell: (r: ResultRow) => r.period,
+          },
+        ]
+      : []),
+    {
+      key: "from",
+      label: "Date from",
+      header: "Date from",
+      className: "whitespace-nowrap text-muted-foreground",
+      sort: (r) => r.from,
+      csv: (r) => r.from,
+      cell: (r) => fmtDate(r.from),
+    },
+    {
+      key: "to",
+      label: "Date to",
+      header: "Date to",
+      className: "whitespace-nowrap text-muted-foreground",
+      sort: (r) => r.to,
+      csv: (r) => r.to,
+      cell: (r) => fmtDate(r.to),
+    },
+    {
+      key: "revenue",
+      label: "Total revenue",
+      header: "Total revenue",
+      align: "right",
+      className: "tabular-nums",
+      sort: (r) => r.revenue,
+      csv: (r) => r.revenue.toFixed(2),
+      cell: (r) => usd(r.revenue),
+    },
+    ...(showAccrual
+      ? [
+          {
+            key: "accrued",
+            label: "Earnings (accrual)",
+            header: "Earnings (accrual)",
+            align: "right" as const,
+            className: "tabular-nums font-semibold",
+            sort: (r: ResultRow) => r.accrued,
+            csv: (r: ResultRow) => r.accrued.toFixed(2),
+            cell: (r: ResultRow) => usd(r.accrued),
+          },
+        ]
+      : []),
+    ...(showPaid
+      ? [
+          {
+            key: "paid",
+            label: "Earnings (paid)",
+            header: "Earnings (paid)",
+            align: "right" as const,
+            className: "tabular-nums font-semibold",
+            sort: (r: ResultRow) => r.paid,
+            csv: (r: ResultRow) => r.paid.toFixed(2),
+            cell: (r: ResultRow) => usd(r.paid),
+          },
+        ]
+      : []),
+    {
+      key: "rate",
+      label: "Effective rate",
+      header: "Effective rate",
+      align: "right",
+      className: "tabular-nums text-muted-foreground",
+      sort: rateOf,
+      csv: (r) => (rateOf(r) * 100).toFixed(2),
+      cell: (r) => `${(rateOf(r) * 100).toFixed(2)}%`,
+    },
+  ];
+
+  const sorted = useMemo(() => {
+    const col = sort && columns.find((c) => c.key === sort.key);
+    const base = [...rows].sort((a, b) =>
+      `${a.accountName ?? ""}${a.programName ?? ""}${a.periodSort}`.localeCompare(
+        `${b.accountName ?? ""}${b.programName ?? ""}${b.periodSort}`,
+        "en-GB",
+      ),
+    );
+    if (!col) return base;
+    return base.sort((a, b) => {
+      const x = col.sort(a);
+      const y = col.sort(b);
+      const c =
+        typeof x === "number" && typeof y === "number"
+          ? x - y
+          : String(x).localeCompare(String(y), "en-GB", { numeric: true });
+      return sort!.dir === "asc" ? c : -c;
+    });
+    // columns are rebuilt each render from `cfg`; `applied` and `sort` are what change the order.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, sort, applied]);
+
+  const totals = rows.reduce(
+    (t, r) => ({
+      revenue: t.revenue + r.revenue,
+      accrued: t.accrued + r.accrued,
+      paid: t.paid + r.paid,
+    }),
+    { revenue: 0, accrued: 0, paid: 0 },
+  );
+  const rowWord = (n: number) => `${n.toLocaleString("en-GB")} ${n === 1 ? "row" : "rows"}`;
+
+  const tableColumns: Column<ResultRow>[] = columns.map((c) => {
+    const on = sort?.key === c.key ? sort.dir : null;
+    const Icon = on === "asc" ? ArrowUp : on === "desc" ? ArrowDown : ArrowUpDown;
+    return {
+      ...c,
+      ariaSort: on === "asc" ? "ascending" : on === "desc" ? "descending" : "none",
+      header: (
+        <button
+          type="button"
+          onClick={() => setSort({ key: c.key, dir: on === "asc" ? "desc" : "asc" })}
+          className={`inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "flex-row-reverse" : ""}`}
+          title={`Sort by ${c.label}`}
+        >
+          {c.label}
+          <Icon className={`size-3.5 shrink-0 ${on ? "" : "opacity-60"}`} aria-hidden />
+        </button>
+      ),
+    };
+  });
+
+  const summaryCols = columns.filter(
+    (c) => !["revenue", "accrued", "paid", "rate"].includes(c.key),
+  ).length;
+  const totalRate = totals.revenue
+    ? ((showAccrual ? totals.accrued : totals.paid) / totals.revenue) * 100
+    : 0;
+
+  const fileStem = `custom-report-${GROUP_BY[cfg.groupBy].toLowerCase().replace(/ /g, "-")}-${TODAY}`;
 
   const exportCsv = () => {
-    if (filtered.length === 0) {
-      toast.error("Nothing to export", { description: "No rows match the current filters. Clear filters and try again." });
+    if (sorted.length === 0) {
+      toast.error("Nothing to export", {
+        description: "No rows match these settings. Change them and preview again.",
+      });
       return;
     }
     downloadCsv(
-      `custom-report-${TODAY}.csv`,
-      filtered.map((r) => ({
-        "Account ID": r.id,
-        "Account name": r.name,
-        "Date from": fmtDate(r.from),
-        "Date to": fmtDate(r.to),
-        "Total revenue": r.revenue,
-        [earningsLabel]: r.earnings,
-      })),
+      `${fileStem}.csv`,
+      sorted.map((r) => Object.fromEntries(columns.map((c) => [c.label, c.csv(r)]))),
     );
-    notifySuccess("CSV exported", `${filtered.length} ${filtered.length === 1 ? "row" : "rows"} downloaded`);
+    notifySuccess("CSV exported", `${rowWord(sorted.length)} downloaded`);
   };
 
-  const columns: Column<Row>[] = [
-    { key: "id", header: "Account ID", className: "font-mono text-sm whitespace-nowrap", cell: (r) => r.id },
-    { key: "name", header: "Account name", className: "font-medium", cell: (r) => r.name },
-    { key: "from", header: "Date from", className: "text-muted-foreground whitespace-nowrap", cell: (r) => fmtDate(r.from) },
-    { key: "to", header: "Date to", className: "text-muted-foreground whitespace-nowrap", cell: (r) => fmtDate(r.to) },
-    { key: "revenue", header: "Total revenue", align: "right", className: "tabular-nums", cell: (r) => money2(r.revenue) },
-    { key: "earnings", header: earningsLabel, align: "right", className: "tabular-nums text-success font-semibold", cell: (r) => money2(r.earnings) },
-  ];
+  const exportPdf = () => {
+    if (sorted.length === 0) {
+      toast.error("Nothing to export", {
+        description: "No rows match these settings. Change them and preview again.",
+      });
+      return;
+    }
+    const fmtCell = (c: SortCol, r: ResultRow) => {
+      const v = c.csv(r);
+      if (c.key === "from" || c.key === "to") return fmtDate(String(v));
+      if (c.key === "rate") return `${v}%`;
+      if (["revenue", "accrued", "paid"].includes(c.key)) return usd(Number(v));
+      return String(v);
+    };
+    printReport({
+      title: "Custom report",
+      subtitle: `Grouped by ${GROUP_BY[cfg.groupBy].toLowerCase()} · ${FREQUENCY[cfg.frequency]} · ${EARNINGS[cfg.earnings]} · ${
+        cfg.from ? `${fmtDate(cfg.from)} to ${fmtDate(cfg.to)}` : `All time to ${fmtDate(cfg.to)}`
+      }`,
+      fileName: fileStem,
+      columns: columns.map((c) => ({ label: c.label, right: c.align === "right" })),
+      rows: sorted.map((r) => columns.map((c) => fmtCell(c, r))),
+      foot: {
+        label: `Total (${rowWord(sorted.length)})`,
+        span: summaryCols,
+        cells: [
+          usd(totals.revenue),
+          ...(showAccrual ? [usd(totals.accrued)] : []),
+          ...(showPaid ? [usd(totals.paid)] : []),
+          `${totalRate.toFixed(2)}%`,
+        ],
+      },
+    });
+  };
+
+  const reset = () => setDraft(DEFAULT_CONFIG);
 
   return (
     <ReportShell
       title="Custom report"
-      subtitle="Choose your settings and run an ad hoc rebate report across accounts, programs and periods."
-      onExport={applied ? exportCsv : undefined}
-      exportCount={filtered.length}
+      subtitle="Choose what to group by and which period to cover, then preview the report."
       asOf={ranAt ?? false}
     >
       <FilterBar onSubmit={run}>
-        <Field label="Earnings">
-          <select value={draft.earnings} onChange={(e) => set("earnings", e.target.value as Config["earnings"])} className={inputCls}>
-            <option value="Accrual (Estimated)">Accrual (estimated)</option>
-            <option value="Paid">Paid</option>
+        <Field label="Group by">
+          <select
+            value={draft.groupBy}
+            onChange={(e) => set("groupBy", e.target.value as GroupBy)}
+            className={inputCls}
+          >
+            {(Object.keys(GROUP_BY) as GroupBy[]).map((k) => (
+              <option key={k} value={k}>
+                {GROUP_BY[k]}
+              </option>
+            ))}
           </select>
         </Field>
-        <Field label="From">
-          <input type="date" value={draft.from} onChange={(e) => setDate("from", e.target.value)} className={inputCls} />
+        <Field label="Frequency">
+          <select
+            value={draft.frequency}
+            onChange={(e) => set("frequency", e.target.value as Frequency)}
+            className={inputCls}
+          >
+            {(Object.keys(FREQUENCY) as Frequency[]).map((k) => (
+              <option key={k} value={k}>
+                {FREQUENCY[k]}
+              </option>
+            ))}
+          </select>
         </Field>
-        <Field label="To" error={dateError}>
-          <input type="date" value={draft.to} min={draft.from || undefined} onChange={(e) => setDate("to", e.target.value)} className={inputCls} />
-        </Field>
-        <Field label="Accounts" hint="Leave blank for all accounts">
-          <input type="search" value={draft.accounts} onChange={(e) => set("accounts", e.target.value)} placeholder="Name or ID" className={inputCls} />
+        <Field label="Earnings">
+          <select
+            value={draft.earnings}
+            onChange={(e) => set("earnings", e.target.value as Earnings)}
+            className={inputCls}
+          >
+            {(Object.keys(EARNINGS) as Earnings[]).map((k) => (
+              <option key={k} value={k}>
+                {EARNINGS[k]}
+              </option>
+            ))}
+          </select>
         </Field>
 
-        {/* Quick range — sets From/To */}
-        <FilterPills<Range>
-          label="Quick range"
-          multiple={false}
-          clearable={false}
-          className="basis-full"
-          selected={[draft.range]}
-          onChange={(next) => next[0] && pickRange(next[0])}
-          options={RANGES.map((r) => ({ key: r, label: RANGE_LABEL[r] }))}
-        />
+        <fieldset
+          className="rf-field sm:col-span-2 flex flex-col gap-1.5 min-w-0"
+          aria-describedby={dateError ? "cr-date-err" : undefined}
+        >
+          <legend className="text-sm font-medium text-foreground mb-1.5">
+            Invoice date{" "}
+            <span className="font-normal text-muted-foreground">
+              (
+              {preset ? PRESETS.find((p) => p.key === preset)!.title.toLowerCase() : "custom range"}
+              )
+            </span>
+          </legend>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <input
+              type="date"
+              aria-label="Invoice date from"
+              value={draft.from}
+              max={draft.to || undefined}
+              onChange={(e) => set("from", e.target.value)}
+              aria-invalid={!!dateError}
+              className={inputCls}
+            />
+            <span className="text-sm text-muted-foreground" aria-hidden>
+              to
+            </span>
+            <input
+              type="date"
+              aria-label="Invoice date to"
+              value={draft.to}
+              min={draft.from || undefined}
+              onChange={(e) => set("to", e.target.value)}
+              aria-invalid={!!dateError}
+              className={inputCls}
+            />
+          </div>
+          {dateError && (
+            <p id="cr-date-err" className="text-xs text-destructive">
+              {dateError}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label="Quick date ranges">
+            {PRESETS.map((p) => {
+              const on = preset === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  aria-pressed={on}
+                  title={p.title}
+                  onClick={() => setDraft((d) => ({ ...d, ...presetDates(p.key) }))}
+                  className={`h-8 px-3 rounded-full border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                    on
+                      ? "bg-navy text-navy-foreground border-navy"
+                      : "bg-card border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
-        <div className="basis-full flex flex-wrap items-center justify-end gap-3">
-          {dirty && (
-            <span role="status" className="text-sm text-warning-foreground mr-auto">
-              Filters changed — run the report to update results
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Accounts">
+            <MultiSelect
+              noun="accounts"
+              selected={draft.accounts}
+              onChange={(v) => set("accounts", v)}
+              options={ACCOUNTS.map((a) => ({ value: a.id, label: a.name, meta: a.id }))}
+            />
+          </Field>
+          <Field label="Programs">
+            <MultiSelect
+              noun="programs"
+              selected={draft.programs}
+              onChange={(v) => set("programs", v)}
+              options={PROGRAMS.map((p) => ({ value: p.id, label: p.name, meta: p.id }))}
+            />
+          </Field>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
+          {dirty && !running && (
+            <span role="status" className="text-sm text-warning-foreground">
+              Settings changed. Preview again to update the results.
             </span>
           )}
-          <Btn variant="subtle" icon={X} onClick={clearFilters} disabled={isDefault && !q} title={isDefault && !q ? "No filters applied" : undefined}>
-            Clear filters
-          </Btn>
-          <Btn type="submit" icon={Play} loading={running} disabled={!!dateError} title={dateError ? "Fix the date range to run the report" : undefined}>
-            Run report
-          </Btn>
+          <div className="flex items-center gap-3 ml-auto">
+            {!isDefault && (
+              <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
+                Reset
+              </Btn>
+            )}
+            <Btn
+              type="submit"
+              icon={Play}
+              loading={running}
+              disabled={!!dateError}
+              title={dateError ? "Fix the date range to preview the report" : undefined}
+            >
+              {running ? "Running…" : "Preview report"}
+            </Btn>
+          </div>
         </div>
       </FilterBar>
 
-      {applied ? (
+      {running ? (
+        <section aria-busy className="bg-card border border-border rounded-xl p-5 shadow-sm">
+          <p role="status" className="text-sm text-muted-foreground mb-4">
+            Fetching report data…
+          </p>
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </div>
+        </section>
+      ) : applied ? (
         <section aria-labelledby="cr-results">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
             <div className="min-w-0">
-              <h2 id="cr-results" className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">
+              <h2
+                id="cr-results"
+                ref={resultsRef}
+                tabIndex={-1}
+                className="text-xl lg:text-2xl leading-[1.2] font-bold focus:outline-none"
+              >
                 Results
               </h2>
-              <p role="status" className="sr-only">
-                {filtered.length} {filtered.length === 1 ? "row" : "rows"} · {money2(totals.revenue)} revenue · {money2(totals.earnings)} earnings
+              <p role="status" className="text-sm text-muted-foreground mt-1 tabular-nums">
+                {rowWord(rows.length)} · {usd(totals.revenue)} revenue
+                {showAccrual && ` · ${usd(totals.accrued)} accrued`}
+                {showPaid && ` · ${usd(totals.paid)} paid`}
               </p>
             </div>
-            <SearchInput value={q} onChange={setQ} placeholder="Filter rows" label="Filter result rows" className="w-full sm:w-72" />
+            <div className="flex flex-wrap gap-2">
+              <Btn
+                variant="outline"
+                icon={FileDown}
+                onClick={exportCsv}
+                disabled={rows.length === 0}
+              >
+                Export CSV
+              </Btn>
+              <Btn
+                variant="subtle"
+                icon={FileDown}
+                onClick={exportPdf}
+                disabled={rows.length === 0}
+              >
+                Export PDF
+              </Btn>
+            </div>
           </div>
           <DataTable
             caption="Custom report results"
-            columns={columns}
-            rows={filtered}
-            rowKey={(r) => r.id}
+            columns={tableColumns}
+            rows={sorted}
+            rowKey={(r) => r.key}
             numbered={false}
+            pageSize={25}
             empty={
               <EmptyState
                 icon={SearchX}
-                title="No rows match these filters"
+                title="No activity for these settings"
                 action={
-                  <Btn variant="subtle" icon={X} onClick={clearFilters}>
-                    Clear filters
+                  <Btn variant="subtle" icon={X} onClick={reset}>
+                    Reset settings
                   </Btn>
                 }
               >
-                Try a broader account search or clear the row filter.
+                Try a wider date range, or fewer accounts and programs.
               </EmptyState>
             }
             footer={
-              filtered.length > 0 ? (
+              rows.length > 0 ? (
                 <tr>
-                  <th scope="row" colSpan={4} className="px-4 py-3.5 text-left">
-                    Total ({filtered.length} {filtered.length === 1 ? "row" : "rows"})
+                  <th scope="row" colSpan={summaryCols} className="px-4 py-3.5 text-left">
+                    Total ({rowWord(rows.length)})
                   </th>
-                  <td className="px-4 py-3.5 text-right tabular-nums">{money2(totals.revenue)}</td>
-                  <td className="px-4 py-3.5 text-right tabular-nums">{money2(totals.earnings)}</td>
+                  <td className="px-4 py-3.5 text-right tabular-nums">{usd(totals.revenue)}</td>
+                  {showAccrual && (
+                    <td className="px-4 py-3.5 text-right tabular-nums">{usd(totals.accrued)}</td>
+                  )}
+                  {showPaid && (
+                    <td className="px-4 py-3.5 text-right tabular-nums">{usd(totals.paid)}</td>
+                  )}
+                  <td className="px-4 py-3.5 text-right tabular-nums">{totalRate.toFixed(2)}%</td>
                 </tr>
               ) : undefined
             }
@@ -268,7 +844,7 @@ function CustomReportPage() {
       ) : (
         <div className="rounded-xl border border-dashed border-border bg-card">
           <EmptyState icon={Play} title="No results yet">
-            Choose your settings above, then select <b>Run report</b>.
+            Choose your settings above, then select <b>Preview report</b>.
           </EmptyState>
         </div>
       )}

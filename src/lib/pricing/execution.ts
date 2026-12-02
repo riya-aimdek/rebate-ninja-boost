@@ -60,10 +60,10 @@ export function rollbackModeFor(dest: Destination, pending: boolean): RollbackMo
 /* Publishable price lists & gate checks                              */
 /* ================================================================== */
 
-/** An approved list whose lines start on 2026-12-01 — demonstrates the effective-date gate (US-EX-01 AC#4). */
+/** An approved list whose lines start on 2026-12-01; demonstrates the effective-date gate (US-EX-01 AC#4). */
 export const EXTRA_LISTS: PriceList[] = [
   {
-    id: "BL-001-DEC", name: "UK Base 2026 — December uplift", type: "BASE", status: "APPROVED", version: 5, currency: "GBP", region: "UK", channel: "All", segment: "All", uom: "EA",
+    id: "BL-001-DEC", name: "UK Base 2026: December uplift", type: "BASE", status: "APPROVED", version: 5, currency: "GBP", region: "UK", channel: "All", segment: "All", uom: "EA",
     effectiveFrom: "2026-12-01", effectiveTo: "2026-12-31", openEnded: false, timeZone: "Europe/London", owner: "Priya Nair", submittedBy: "Tom Hale", lastUpdated: "2026-10-27 15:00", rounding: "2 decimals · NEAREST",
     lines: [
       { id: "L1", sku: "A-100", price: 112, uom: "EA", minQty: 1, effectiveFrom: "2026-12-01", allowZeroPrice: false },
@@ -91,9 +91,9 @@ export function gateLines(list: PriceList, runDate: string): GateResult[] {
   return list.lines.map((line) => {
     const effectiveFrom = line.effectiveFrom > list.effectiveFrom ? line.effectiveFrom : list.effectiveFrom;
     if (!PUBLISHABLE.includes(list.status))
-      return { line, sent: false, effectiveFrom, code: list.status === "SUPERSEDED" || list.status === "EXPIRED" || list.status === "CANCELLED" ? "LIST_ENDED" : "LIST_NOT_APPROVED", reason: `List is ${list.status.toLowerCase().replace("_", " ")} — only approved, scheduled or active prices are published.` };
+      return { line, sent: false, effectiveFrom, code: list.status === "SUPERSEDED" || list.status === "EXPIRED" || list.status === "CANCELLED" ? "LIST_ENDED" : "LIST_NOT_APPROVED", reason: `List is ${list.status.toLowerCase().replace("_", " ")}. Only approved, scheduled or active prices are published.` };
     if (line.price === null && !line.allowZeroPrice) return { line, sent: false, effectiveFrom, code: "VALIDATION_ERROR", reason: "Line has no price. Fix it in the price list and re-approve." };
-    if (effectiveFrom > runDate) return { line, sent: false, effectiveFrom, code: "NOT_YET_EFFECTIVE", reason: `Effective from ${effectiveFrom} — held until a run on or after that date.` };
+    if (effectiveFrom > runDate) return { line, sent: false, effectiveFrom, code: "NOT_YET_EFFECTIVE", reason: `Effective from ${effectiveFrom}. Held until a run on or after that date.` };
     return { line, sent: true, effectiveFrom };
   });
 }
@@ -306,7 +306,7 @@ export const EXTRA_AUDIT: AuditEntry[] = [
   { id: "AU-77010", at: "2026-10-28 15:30", actor: "Maya Iyer", entity: "Approval", record: "APR-3002 · Q-10240", action: "APPROVE", before: "PENDING", after: "APPROVED (level 1)", reasonText: "Volumes confirmed with procurement.", correlationId: "c-apr3002" },
   { id: "AU-77011", at: "2026-10-27 09:12", actor: "Daniel Brooks", entity: "Approval", record: "APR-3008 · Q-10239", action: "REJECT", before: "PENDING", after: "REJECTED", reasonText: "Above our distributor band. Re-quote at 15% with volume tiers.", correlationId: "c-apr3008" },
   { id: "AU-77012", at: "2026-10-29 08:41", actor: "Riya Shah", entity: "Session", record: "riya.shah@aimdek.com", action: "LOGIN", after: "SSO · Azure AD · MFA passed", correlationId: "c-login-u01" },
-  { id: "AU-77013", at: "2026-10-29 07:02", actor: "Mark Ellis", entity: "Session", record: "mark.ellis@aimdek.com", action: "LOGIN_DENIED", after: "Denied — user deactivated in IdP", correlationId: "c-login-u17" },
+  { id: "AU-77013", at: "2026-10-29 07:02", actor: "Mark Ellis", entity: "Session", record: "mark.ellis@aimdek.com", action: "LOGIN_DENIED", after: "Denied: user deactivated in IdP", correlationId: "c-login-u17" },
   { id: "AU-77014", at: "2026-10-28 17:40", actor: "Ben Ortiz", entity: "Role", record: "Fatima Khan", action: "ROLE_GRANTED", before: "—", after: "Deal Desk / Finance Approver", reasonText: "Joined deal desk team", correlationId: "c-perm-u08" },
   { id: "AU-77015", at: "2026-10-29 03:18", actor: "svc-sap-price-pub", entity: "Publication", record: "PUB-2207 · UK Base 2026", action: "PUBLICATION_FAILED", before: "2,000 records", after: "1,985 sent · 15 failed (transient)", correlationId: "c-pub2207" },
   { id: "AU-77016", at: "2026-10-27 11:05", actor: "Riya Shah", entity: "Publication", record: "PUB-2200 · Edmundson Customer List", action: "ROLLBACK", field: "price A-100", before: "92.00", after: "100.00", reasonCode: "CORRECTION", reasonText: "Widget was keyed as 92.00; restoring the approved override.", version: "v3", correlationId: "c-pub2200" },

@@ -164,7 +164,7 @@ const CONSEQUENCE: Record<ActionKey, (name: string, tz: string, date: string) =>
   ACTIVATE: (n) =>
     `“${n}” goes live now and starts pricing quotes. The previous active list for this scope becomes Superseded.`,
   CANCEL: (n) =>
-    `Cancelling “${n}” is permanent — it can never become active. Create a new list if you need it later.`,
+    `Cancelling “${n}” is permanent: it can never become active. Create a new list if you need it later.`,
 };
 
 function chainOf(list: PriceList): PriceList[] {
@@ -292,7 +292,7 @@ function Detail({ source }: { source: PriceList }) {
     const t = TRANSITIONS[actionModal];
     const errs: { comment?: string; schedule?: string } = {};
     if (t.comment && !comment.trim())
-      errs.comment = `Enter a comment explaining why — it is recorded in the audit trail.`;
+      errs.comment = `Enter a comment explaining why. It is recorded in the audit trail.`;
     if (actionModal === "SCHEDULE" && !scheduleAt) errs.schedule = "Choose the activation date.";
     else if (actionModal === "SCHEDULE" && scheduleAt < TODAY)
       errs.schedule = `Activation date can't be in the past (SCHEDULE_IN_PAST). Choose ${TODAY} or later.`;
@@ -520,15 +520,15 @@ function Detail({ source }: { source: PriceList }) {
           value={actor}
           onChange={(e) => setActor(e.target.value)}
         >
-          <option value={ME}>{ME} — Pricing Analyst</option>
-          <option value="Neel Kamat">Neel Kamat — Pricing Manager</option>
+          <option value={ME}>{ME} · Pricing Analyst</option>
+          <option value="Neel Kamat">Neel Kamat · Pricing Manager</option>
         </select>
       </div>
 
       <ErrorBanner error={error} onClose={() => setError(null)} />
       {locked && list.status !== "CANCELLED" && (
         <InfoBanner tone="neutral" title="Read-only">
-          This list is {humanize(list.status)}. Submitted or later lists cannot be edited — changes
+          This list is {humanize(list.status)}. Submitted or later lists cannot be edited. Changes
           require a new draft version.
         </InfoBanner>
       )}
@@ -682,7 +682,7 @@ function Detail({ source }: { source: PriceList }) {
               error={actionErr.comment}
               hint={
                 TRANSITIONS[actionModal].comment
-                  ? "Explain why — the submitter sees this"
+                  ? "Explain why; the submitter sees this"
                   : "Optional"
               }
             >
@@ -739,7 +739,7 @@ function DetailsTab({ list }: { list: PriceList }) {
             label: "Adjustment",
             value: list.adjustmentType
               ? list.adjustmentType === "NONE"
-                ? "None — same prices as the parent"
+                ? "None (same prices as the parent)"
                 : list.adjustmentType === "PERCENT"
                   ? `${(list.adjustmentValue ?? 0) > 0 ? "+" : ""}${list.adjustmentValue ?? 0}% on the parent price`
                   : list.adjustmentType === "ABSOLUTE"
@@ -792,11 +792,11 @@ function LinesTab({
       for (const l of list.lines) {
         const k = `${l.sku}|${l.uom}|${l.minQty}`;
         if (productBySku(l.sku)?.lifecycleStatus === "BLOCKED")
-          errs[l.id] = "Product is blocked — remove this line";
+          errs[l.id] = "Product is blocked. Remove this line";
         else if (seen.has(k))
-          errs[l.id] = "Duplicate line — same product, UoM and min qty as another line";
+          errs[l.id] = "Duplicate line: same product, UoM and min qty as another line";
         else if (l.price === null && !l.allowZeroPrice)
-          errs[l.id] = "Missing price — select Edit price to add one";
+          errs[l.id] = "Missing price. Select Edit price to add one";
         seen.add(k);
       }
       setLineErr(errs);
@@ -866,7 +866,7 @@ function LinesTab({
       header: "Effective",
       cell: (l) => (
         <span className="whitespace-nowrap">
-          {l.effectiveFrom} – {l.effectiveTo ?? "list end"}
+          {l.effectiveFrom} to {l.effectiveTo ?? "list end"}
         </span>
       ),
     },
@@ -923,7 +923,7 @@ function LinesTab({
           <div className="space-y-1">
             <StatusPill status="EXPIRED" />
             <div className="text-xs text-muted-foreground">
-              Expired {l.overrideExpires} — final = calculated
+              Expired {l.overrideExpires}, so final = calculated
             </div>
           </div>
         ) : (
@@ -968,7 +968,7 @@ function LinesTab({
       {missing > 0 && (
         <InfoBanner tone="danger" title={`${missing} invalid ${missing === 1 ? "line" : "lines"}`}>
           Lines with a missing price are highlighted. The list cannot be submitted until they are
-          corrected{editable ? " — select Edit price on each one." : "."}
+          corrected{editable ? ". Select Edit price on each one." : "."}
         </InfoBanner>
       )}
       {list.status === "DRAFT" && (
@@ -985,14 +985,14 @@ function LinesTab({
       )}
       <DataTable
         caption={`Lines on ${list.name}`}
-        // Overrides and price edits only on drafts — submitted or later lists are locked.
+        // Overrides and price edits only on drafts; submitted or later lists are locked.
         columns={derived ? derivedCols.filter((c) => c.key !== "act" || list.status === "DRAFT") : editable ? [...plain, editCol] : plain}
         rows={list.lines}
         rowKey={(l) => l.id}
         rowClassName={(l) =>
           (l.price === null && !l.allowZeroPrice) || lineErr[l.id] ? "!bg-danger-soft" : ""
         }
-        empty={editable ? "No product lines yet — select Add product line." : "No product lines yet."}
+        empty={editable ? "No product lines yet. Select Add product line." : "No product lines yet."}
       />
       <AddLineModal
         open={adding}
@@ -1181,10 +1181,10 @@ function PriceEditModal({
     if (price === "") e.price = "Enter the new price.";
     else if (!Number.isFinite(n) || n < 0) e.price = "Enter a price of 0 or more, e.g. 95.00.";
     else if (n === 0 && !line?.allowZeroPrice)
-      e.price = "Zero price isn't allowed on this line — enter a price above 0.";
-    if (!reason) e.reason = "Choose a reason code — every price change is audited.";
+      e.price = "Zero price isn't allowed on this line. Enter a price above 0.";
+    if (!reason) e.reason = "Choose a reason code. Every price change is audited.";
     else if (reason === "OTHER" && !text.trim())
-      e.text = "Describe the reason — required when the code is Other.";
+      e.text = "Describe the reason (required when the code is Other).";
     setErr(e);
     const first = e.price ? "pe-price" : e.reason ? "pe-reason" : e.text ? "pe-text" : null;
     if (first) {
@@ -1333,9 +1333,9 @@ function OverrideModal({
     if (!price) e.price = "Enter the override price.";
     else if (!Number.isFinite(Number(price)) || Number(price) < 0)
       e.price = "Enter a price of 0 or more, e.g. 95.00.";
-    if (!reason) e.reason = "Choose a reason code — every override is audited.";
+    if (!reason) e.reason = "Choose a reason code. Every override is audited.";
     else if (reason === "OTHER" && !reasonText.trim())
-      e.reasonText = "Describe the reason — required when the code is Other.";
+      e.reasonText = "Describe the reason (required when the code is Other).";
     if (expires && expires < TODAY && expires !== line?.overrideExpires)
       e.expires = `Choose ${TODAY} or later, or leave blank for no expiry.`;
     setErr(e);
@@ -1572,7 +1572,7 @@ function DerivationTab({
         {list.parentId && list.status !== "DRAFT" && (
           <p className="mt-5 text-base text-muted-foreground">
             Inheritance mode: <span className="font-medium text-foreground">{list.inheritanceMode === "LIVE_LINK" ? "Live link (recalculates on parent change)" : "Snapshot (copied once, then independent)"}</span>
-            {" "}— change it in a new draft version.
+            . Change it in a new draft version.
           </p>
         )}
         {list.parentId && list.status === "DRAFT" && (
@@ -1589,7 +1589,7 @@ function DerivationTab({
                     : "Prices were copied once; parent changes no longer apply.",
                 );
               }}
-              label="Live link — recalculate when the parent changes"
+              label="Live link: recalculate when the parent changes"
             />
             <span className="text-sm text-muted-foreground">
               Off = Snapshot (copied once, then independent)
@@ -1603,7 +1603,7 @@ function DerivationTab({
         subtitle="Rounding is applied after each adjustment using the list's rounding rule."
       >
         <div className="flex flex-wrap items-end gap-4">
-          <Field label={`Base price (${chain[0].name}) — before`}>
+          <Field label={`Base price (${chain[0].name}) before`}>
             <input
               type="number"
               min={0}
@@ -1614,7 +1614,7 @@ function DerivationTab({
               onChange={(e) => setOldBase(e.target.value)}
             />
           </Field>
-          <Field label="Base price — after">
+          <Field label="Base price after">
             <input
               type="number"
               min={0}
@@ -1686,7 +1686,7 @@ function DerivationTab({
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {snapshot ? (
-                            <Tag>Snapshot — unchanged</Tag>
+                            <Tag>Snapshot: unchanged</Tag>
                           ) : i === 0 ? (
                             <Tag tone="brand">Changed</Tag>
                           ) : (
@@ -1760,7 +1760,7 @@ function DerivationTab({
               key: "r",
               header: "Reason",
               cell: (l) =>
-                `${humanize(l.overrideReason ?? "")}${l.overrideReasonText ? ` — ${l.overrideReasonText}` : ""}`,
+                `${humanize(l.overrideReason ?? "")}${l.overrideReasonText ? `: ${l.overrideReasonText}` : ""}`,
             },
             {
               key: "e",
@@ -1831,7 +1831,7 @@ function ApprovalTab({
             <DetailGrid
               columns={1}
               items={[
-                { label: "Assigned to", value: "Pricing Manager — Neel Kamat" },
+                { label: "Assigned to", value: "Pricing Manager · Neel Kamat" },
                 { label: "Submitted by", value: list.submittedBy ?? "—" },
                 { label: "State", value: <StatusPill status={taskState} /> },
               ]}
@@ -2102,7 +2102,7 @@ function AuditTab({ list }: { list: PriceList }) {
           header: "Reason",
           cell: (e) =>
             e.reasonCode
-              ? `${humanize(e.reasonCode)}${e.reasonText ? ` — ${e.reasonText}` : ""}`
+              ? `${humanize(e.reasonCode)}${e.reasonText ? `: ${e.reasonText}` : ""}`
               : "—",
         },
         { key: "v", header: "Version", cell: (e) => e.version ?? "—" },
@@ -2210,7 +2210,7 @@ function AddLineModal({ open, list, onClose, onAdd }: { open: boolean; list: Pri
         </Field>
         {product?.lifecycleStatus === "END_OF_LIFE" && (
           <div className="sm:col-span-2 -mt-2">
-            <Flag tone="warning">End-of-life product — the line is allowed, with a warning on the list.</Flag>
+            <Flag tone="warning">End-of-life product. The line is allowed, with a warning on the list.</Flag>
           </div>
         )}
         <Field label={`Price (${list.currency})`} required={!f.allowZero} error={fe("al-price")}>

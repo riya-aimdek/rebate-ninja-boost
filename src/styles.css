@@ -58,6 +58,8 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
   --color-danger-soft: var(--danger-soft);
   --color-navy: var(--navy);
   --color-navy-foreground: var(--navy-foreground);
@@ -104,6 +106,9 @@
   --warning-foreground: oklch(0.47 0.12 60);
   --info: oklch(0.52 0.15 250);
   --info-soft: oklch(0.95 0.03 250);
+  /* Category accent (e.g. Performance and forecasting reports); text on violet-soft passes 4.5:1. */
+  --violet: oklch(0.5 0.17 295);
+  --violet-soft: oklch(0.95 0.035 295);
   --danger-soft: oklch(0.95 0.04 27);
 
   /* Navy table headers / dark tabs (matches Rebate Ninja app) */

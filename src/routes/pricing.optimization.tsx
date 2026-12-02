@@ -314,7 +314,7 @@ function OptimizationPage() {
           <h2 id="models-h" className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">
             Elasticity models
           </h2>
-          <p className="text-base text-muted-foreground mb-4">Model governance — version, training window and error metrics.</p>
+          <p className="text-base text-muted-foreground mb-4">Model governance: version, training window and error metrics.</p>
           <DataTable
             caption="Elasticity models"
             numbered={false}
@@ -337,7 +337,7 @@ function OptimizationPage() {
   );
 }
 
-/** Current local time as "YYYY-MM-DD HH:mm" — the stored format for runs. */
+/** Current local time as "YYYY-MM-DD HH:mm", the stored format for runs. */
 function nowStamp() {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
@@ -357,7 +357,7 @@ function NewRunForm({ nextId, onSaved, onCancel }: { nextId: string; onSaved: (r
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const defaultInputs = DEMAND_INPUTS.every((d) => !!inputs[d] === (d !== "Inventory"));
-  /** Anything entered beyond the defaults — drives the unsaved indicator and the discard confirmation. */
+  /** Anything entered beyond the defaults; drives the unsaved indicator and the discard confirmation. */
   const dirty =
     !!name.trim() ||
     !!objective ||
@@ -372,7 +372,7 @@ function NewRunForm({ nextId, onSaved, onCancel }: { nextId: string; onSaved: (r
   const targetNum = Number(target);
   const targetError =
     objective === "TARGET_MARGIN" && target !== "" && !(targetNum > 0 && targetNum < 100) ? "Enter a target margin between 0 and 100%, e.g. 28." : undefined;
-  /** Why "Save and run" is unavailable — announced to screen readers via aria-describedby. */
+  /** Why "Save and run" is unavailable, announced to screen readers via aria-describedby. */
   const todo = [
     !objective && "choose an objective",
     !name.trim() && "enter a run name",
@@ -418,7 +418,7 @@ function NewRunForm({ nextId, onSaved, onCancel }: { nextId: string; onSaved: (r
         modelVersion: "elast-gbm-3.2",
         createdBy: "Riya Shah",
         createdAt: nowStamp(),
-        note: missing.length ? `${missing.join(", ")} off — confidence reduced` : undefined,
+        note: missing.length ? `${missing.join(", ")} off, so confidence is reduced` : undefined,
       },
       start,
       );
@@ -444,7 +444,7 @@ function NewRunForm({ nextId, onSaved, onCancel }: { nextId: string; onSaved: (r
               <span className="sr-only">(required)</span>
             </>
           }
-          subtitle="Choose deliberately — the objective drives every recommendation in this run."
+          subtitle="Choose deliberately: the objective drives every recommendation in this run."
         >
           {/* Compact radio pills (same pattern as bulk update); the chosen objective's purpose shows below. */}
           <RadioPills<Objective>
@@ -519,14 +519,14 @@ function NewRunForm({ nextId, onSaved, onCancel }: { nextId: string; onSaved: (r
                 ))}
               </select>
             </Field>
-            <Field label="Elasticity model" hint="Calculated — uses the active model">
+            <Field label="Elasticity model" hint="Calculated from the active model">
               <input value="elast-gbm-3.2 (active)" readOnly className={`${inputCls} bg-muted border-transparent`} />
             </Field>
           </div>
         </Card>
 
         <Card title="Demand inputs" subtitle="Each input can be toggled. Missing inputs reduce confidence rather than failing the run.">
-          {/* Plain toggles in a tight grid — no box per option; one warning line below covers every input that is off. */}
+          {/* Plain toggles in a tight grid, no box per option; one warning line below covers every input that is off. */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-1">
             {DEMAND_INPUTS.map((d) => (
               <div key={d} className="flex items-center min-h-10 min-w-0">
@@ -548,7 +548,7 @@ function NewRunForm({ nextId, onSaved, onCancel }: { nextId: string; onSaved: (r
       <div className="space-y-6">
         <Card title="Hard constraints">
           <InfoBanner tone="danger" title="Guardrails cannot be violated">
-            No objective can produce a recommendation outside active guardrails — e.g. the {MARGIN_FLOOR}% margin floor (G-001) holds
+            No objective can produce a recommendation outside active guardrails. For example, the {MARGIN_FLOOR}% margin floor (G-001) holds
             even when maximising volume.
           </InfoBanner>
           <ul className="text-sm space-y-2">

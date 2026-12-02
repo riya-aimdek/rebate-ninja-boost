@@ -56,7 +56,7 @@ const plusDays = (iso: string, d: number) => {
   return x.toISOString().slice(0, 10);
 };
 
-/** What the portal API returns for a quote — field-level security strips cost, margin and internal data (US-CQ-05 AC#6). */
+/** What the portal API returns for a quote. Field-level security strips cost, margin and internal data (US-CQ-05 AC#6). */
 function partnerView(q: Quote) {
   const p = priceQuote(q);
   const task = taskById(q.approvalTaskId);
@@ -269,7 +269,7 @@ function Portal() {
                   <div>
                     <h3 className="text-lg lg:text-xl leading-[1.2] font-semibold mb-2 break-words">GET /partner/quotes/{v.id}</h3>
                     <pre className="text-sm bg-muted rounded-lg p-4 overflow-x-auto overflow-y-hidden">{JSON.stringify(v, null, 2)}</pre>
-                    <p className="text-base text-muted-foreground mt-2">No cost, margin, internal comments, competitor data or other partners' prices — removed by field-level security on the server.</p>
+                    <p className="text-base text-muted-foreground mt-2">No cost, margin, internal comments, competitor data or other partners' prices. Field-level security removes them on the server.</p>
                   </div>
                 )}
               </>
@@ -331,7 +331,7 @@ function RequestModal({ open, onClose, partnerId, limit, onDone }: { open: boole
     window.setTimeout(() => {
       const q: Quote = {
         id: nextQuoteId(),
-        name: `${customerById(partnerId)?.name.split(" ")[0]} portal request — ${preview.productName}`,
+        name: `${customerById(partnerId)?.name.split(" ")[0]} portal request · ${preview.productName}`,
         customerId: partnerId,
         partnerId,
         ownerId: user.id,
@@ -445,7 +445,7 @@ function RequestModal({ open, onClose, partnerId, limit, onDone }: { open: boole
               <span>
                 Your price <b className="tabular-nums">{money(preview.netPrice)}</b> / {preview.uom} · total <b className="tabular-nums">{money(preview.extended)}</b> · {pct(-preview.discountPct)} off list
               </span>
-              {over ? <Flag tone="info">Needs approval — above your {limit}% limit</Flag> : <Flag tone="success">Approved straight away</Flag>}
+              {over ? <Flag tone="info">Needs approval: above your {limit}% limit</Flag> : <Flag tone="success">Approved straight away</Flag>}
             </div>
           ) : (
             <span className="text-destructive">{preview.error.message}</span>

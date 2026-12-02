@@ -118,7 +118,7 @@ export function trace(ctx: Ctx) {
     const takeover = RULES.find((s) => s.status === "SCHEDULED" && s.name === r.name && s.version > r.version && ctx.date >= s.effectiveFrom);
     if (r.status === "SCHEDULED" && !inDate) {
       matched = false;
-      reason = `Scheduled — starts ${r.effectiveFrom}`;
+      reason = `Scheduled: starts ${r.effectiveFrom}`;
     } else if (r.status === "ACTIVE" && takeover) {
       matched = false;
       reason = `Superseded by v${takeover.version} from ${takeover.effectiveFrom}`;

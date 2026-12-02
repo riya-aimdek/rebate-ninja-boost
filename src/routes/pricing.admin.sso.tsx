@@ -214,7 +214,7 @@ function IdpForm({ config, onSave }: { config: IdpConfig; onSave: (c: IdpConfig)
             required={f.enabled && !f.secretRef}
             error={fe("idp-secret")}
             className="md:col-span-2"
-            hint={f.secretRef ? `Stored in ${f.secretRef} · updated ${f.secretUpdatedAt}. Enter a new value only to replace it — saved values are never shown.` : "Stored in the secrets vault on save and never shown again."}
+            hint={f.secretRef ? `Stored in ${f.secretRef} · updated ${f.secretUpdatedAt}. Enter a new value only to replace it. Saved values are never shown.` : "Stored in the secrets vault on save and never shown again."}
           >
             <input id="idp-secret" type="password" autoComplete="new-password" className={inputCls} value={f.newSecret} onChange={(e) => setF({ ...f, newSecret: e.target.value })} placeholder={f.secretRef ? "•••••••• (stored)" : ""} />
           </Field>
@@ -283,10 +283,10 @@ function GroupMapping({
     const groups = simGroups.split(",").map((s) => s.trim()).filter(Boolean);
     const hit = mappings.find((m) => groups.includes(m.group));
     const result = hit
-      ? { ok: true, text: `Allowed — ${simEmail} is provisioned just in time as ${ROLE_LABEL[hit.role]} (group ${hit.group}).` }
-      : { ok: false, text: `Access denied — none of ${simEmail}'s groups (${groups.join(", ") || "none"}) is mapped to a role. Deny by default.` };
+      ? { ok: true, text: `Allowed: ${simEmail} is provisioned just in time as ${ROLE_LABEL[hit.role]} (group ${hit.group}).` }
+      : { ok: false, text: `Access denied: none of ${simEmail}'s groups (${groups.join(", ") || "none"}) is mapped to a role. Deny by default.` };
     setSim(result);
-    onSimulate({ at: NOW, user: simEmail, groups: groups.join(", ") || "—", result: hit ? "ALLOWED" : "DENIED", detail: hit ? `Role: ${ROLE_LABEL[hit.role]} · simulated sign-in` : "No mapped IdP group — access denied (simulated)" });
+    onSimulate({ at: NOW, user: simEmail, groups: groups.join(", ") || "—", result: hit ? "ALLOWED" : "DENIED", detail: hit ? `Role: ${ROLE_LABEL[hit.role]} · simulated sign-in` : "No mapped IdP group, so access denied (simulated)" });
   };
 
   return (

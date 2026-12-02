@@ -1,212 +1,222 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { SearchX, X } from "lucide-react";
-import { toast } from "sonner";
-import { ReportShell, FilterBar, FilterResult, Field, fmtDate, inputCls, usd } from "@/components/ReportShell";
-import { Btn, DataTable, EmptyState, notifySuccess, type Column } from "@/components/pricing/kit";
-import { TODAY, downloadCsv } from "@/lib/pricing/csv";
+import { Segmented, StatusPill } from "@/components/pricing/kit";
+import { SpecReport, type FilterState, type ReportColumn, type ReportFilter } from "@/components/reports/SpecReport";
+import { CUSTOMERS, PROGRAMS, SUPPLIERS, fmtDateTime, gbp, type ProgramType } from "@/lib/reports/data";
 
 export const Route = createFileRoute("/reports/accrual-summary")({
   head: () => ({
     meta: [
       { title: "Accrual summary by period · Rebate Ninja" },
-      { name: "description", content: "Revenue, eligible revenue, accrual amount and rate % per payout period and program." },
+      { name: "description", content: "Rebate accrued per financial period: customer liability, supplier receivable, net position and GL posting status." },
     ],
   }),
   component: AccrualSummaryPage,
 });
 
-type Row = {
-  /** Payout period start/end (ISO); null when the program has no period. */
-  from: string | null;
-  to: string | null;
-  program: string;
-  last: string;
-  revenue: number;
-  eligible: number;
-  accrual: number;
-  rate: number;
-  accounts: number;
+type PeriodType = "Monthly" | "Quarterly" | "Annual";
+
+/** One accrual line: a program's accrual in one month. Period rows are built from these. */
+type Line = { month: number; programId: string; counterparty: string; type: ProgramType; liability: number; receivable: number; exceptions: number };
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const YEAR = 2026;
+/** Months of 2026 with accrual runs so far (to October). */
+const MONTHS = Array.from({ length: 10 }, (_, i) => i + 1);
+const pad = (n: number) => String(n).padStart(2, "0");
+const lastDay = (m: number) => new Date(Date.UTC(YEAR, m, 0)).getUTCDate();
+
+/** Open exceptions from the latest runs, by month → program. */
+const OPEN_EXCEPTIONS: Record<number, Record<string, number>> = {
+  10: { "PRG-2026-00412": 1, "PRG-2026-00244": 1 },
 };
-const ROWS: Row[] = [
-  { from: "2026-07-16", to: "2026-10-15", program: "Rebate Program 2026", last: "2026-07-17", revenue: 0, eligible: 0, accrual: 0, rate: 0, accounts: 7 },
-  { from: "2026-07-01", to: "2026-09-30", program: "Electronic Rebate", last: "2026-07-20", revenue: 61855.5, eligible: 54150, accrual: 1992.5, rate: 3.68, accounts: 21 },
-  { from: "2026-07-01", to: "2026-09-30", program: "FY 26 Rebate Program", last: "2026-07-17", revenue: 0, eligible: 0, accrual: 0, rate: 0, accounts: 4 },
-  { from: "2026-06-14", to: "2026-09-13", program: "Distributor Rebate 26", last: "2026-07-17", revenue: 0, eligible: 0, accrual: 0, rate: 0, accounts: 3 },
-  { from: "2026-04-16", to: "2026-07-15", program: "Rebate Program 2026", last: "2026-07-15", revenue: 456235.16, eligible: 365464, accrual: 10609.52, rate: 2.9, accounts: 8 },
-  { from: "2026-04-01", to: "2026-06-30", program: "Electronic Rebate", last: "2026-07-10", revenue: 0, eligible: 60861.2, accrual: 510.5, rate: 0.84, accounts: 21 },
-  { from: "2026-03-14", to: "2026-06-13", program: "Distributor Rebate 26", last: "2026-06-10", revenue: 0, eligible: 0, accrual: 0, rate: 0, accounts: 3 },
-  { from: "2026-01-16", to: "2026-04-15", program: "Rebate Program 2026", last: "2026-07-15", revenue: 110676.3, eligible: 94865.4, accrual: 2986.39, rate: 3.15, accounts: 7 },
-  { from: "2026-01-01", to: "2026-03-31", program: "Electronic Rebate", last: "2026-07-10", revenue: 0, eligible: 0, accrual: 0, rate: 0, accounts: 21 },
-  { from: "2025-12-31", to: "2026-12-30", program: "Growth Rebate 2026", last: "2026-07-17", revenue: 135246.78, eligible: 135246.78, accrual: 0, rate: 0, accounts: 19 },
-  { from: null, to: null, program: "FY 26 Rebate Program", last: "2026-06-17", revenue: 0, eligible: 0, accrual: 0, rate: 0, accounts: 4 },
+
+const LINES: Line[] = MONTHS.flatMap((m) => {
+  const from = `${YEAR}-${pad(m)}-01`;
+  const to = `${YEAR}-${pad(m)}-${pad(lastDay(m))}`;
+  return PROGRAMS.filter((d) => d.accrued > 0 && d.start <= to && d.expiry >= from).map((d, i) => {
+    // Deterministic spread of the program's accrual over its months (±10 %).
+    const amount = Math.round((d.accrued / 12) * (1 + (((i * 7 + m * 3) % 5) - 2) * 0.05));
+    return {
+      month: m,
+      programId: d.id,
+      counterparty: d.counterparty,
+      type: d.type,
+      liability: d.direction === "Customer" ? amount : 0,
+      receivable: d.direction === "Supplier" ? amount : 0,
+      exceptions: OPEN_EXCEPTIONS[m]?.[d.id] ?? 0,
+    };
+  });
+});
+
+/** Accrual runs per month (month-end run plus any re-runs). */
+const RUNS: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 1, 5: 1, 6: 3, 7: 1, 8: 2, 9: 1, 10: 3 };
+/** Last run timestamp for a month: the 1st of the next month at 02:14, or this month's latest run if not yet closed. */
+const lastRun = (m: number) => (m === 10 ? `${YEAR}-10-26T02:14` : m === 12 ? `${YEAR + 1}-01-01T02:14` : `${YEAR}-${pad(m + 1)}-01T02:14`);
+const runId = (iso: string) => `RUN-${iso.slice(0, 10).replace(/-/g, "")}-001`;
+
+type Row = {
+  key: string;
+  periodType: PeriodType;
+  name: string;
+  /** First month of the period, for chronological sort. */
+  order: number;
+  runs: number;
+  liability: number;
+  receivable: number;
+  net: number;
+  programs: number;
+  lastRun: string;
+  runId: string;
+  exceptions: number;
+  glPosted: boolean;
+};
+
+const PERIODS: Array<{ type: PeriodType; name: string; months: number[] }> = [
+  ...MONTHS.map((m) => ({ type: "Monthly" as const, name: `${MONTH_NAMES[m - 1]} ${YEAR}`, months: [m] })),
+  { type: "Quarterly", name: `Q1 ${YEAR} (Jan–Mar)`, months: [1, 2, 3] },
+  { type: "Quarterly", name: `Q2 ${YEAR} (Apr–Jun)`, months: [4, 5, 6] },
+  { type: "Quarterly", name: `Q3 ${YEAR} (Jul–Sep)`, months: [7, 8, 9] },
+  { type: "Quarterly", name: `Q4 ${YEAR} (Oct–Dec, to date)`, months: [10] },
+  { type: "Annual", name: `FY ${YEAR} (to date)`, months: MONTHS },
 ];
 
-const periodLabel = (r: Row) => (r.from && r.to ? `${fmtDate(r.from)} – ${fmtDate(r.to)}` : "No period");
+function buildRows(lines: Line[]): Row[] {
+  return PERIODS.map((p) => {
+    const ls = lines.filter((l) => p.months.includes(l.month));
+    const allInPeriod = LINES.filter((l) => p.months.includes(l.month));
+    const liability = ls.reduce((n, l) => n + l.liability, 0);
+    const receivable = ls.reduce((n, l) => n + l.receivable, 0);
+    const last = lastRun(Math.max(...p.months));
+    return {
+      key: `${p.type}|${p.name}`,
+      periodType: p.type,
+      name: p.name,
+      order: p.months[0],
+      runs: p.months.reduce((n, m) => n + RUNS[m], 0),
+      liability,
+      receivable,
+      net: receivable - liability,
+      programs: new Set(ls.map((l) => l.programId)).size,
+      lastRun: last,
+      runId: runId(last),
+      exceptions: ls.reduce((n, l) => n + l.exceptions, 0),
+      // Journals post for the whole period only once every exception in it is resolved.
+      glPosted: allInPeriod.every((l) => l.exceptions === 0),
+    };
+  });
+}
+
+const COUNTERPARTIES = [...CUSTOMERS, ...SUPPLIERS].sort();
+const PROGRAM_TYPES: ProgramType[] = ["Fixed", "Growth", "Tiered", "Targeted", "MDF"];
 
 function AccrualSummaryPage() {
-  const [program, setProgram] = useState("all");
-  const [statusF, setStatusF] = useState("all");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const filtered = useMemo(
-    () =>
-      ROWS.filter((r) => {
-        if (program !== "all" && r.program !== program) return false;
-        if (statusF !== "all" && !(statusF === "active" ? r.accrual > 0 : r.accrual === 0)) return false;
-        if (from || to) {
-          // Keep periods that overlap the selected date range.
-          if (!r.from || !r.to) return false;
-          if (from && r.to < from) return false;
-          if (to && r.from > to) return false;
-        }
-        return true;
-      }),
-    [program, statusF, from, to],
+  // Period type is a required choice outside the filters: mixing months, quarters and the year would double-count totals.
+  const [periodType, setPeriodType] = useState<PeriodType>("Monthly");
+  const [state, setState] = useState<FilterState>({});
+  const cp = (state.counterparty as string | undefined) ?? "all";
+  const type = (state.type as string | undefined) ?? "all";
+
+  // Counterparty and program type narrow the accrual lines first; period rows are then re-totalled.
+  const rows = useMemo(
+    () => buildRows(LINES.filter((l) => (cp === "all" || l.counterparty === cp) && (type === "all" || l.type === type))).filter((r) => r.periodType === periodType),
+    [cp, type, periodType],
   );
-  const totals = filtered.reduce(
-    (a, r) => ({ revenue: a.revenue + r.revenue, eligible: a.eligible + r.eligible, accrual: a.accrual + r.accrual }),
-    { revenue: 0, eligible: 0, accrual: 0 },
-  );
-  const rate = totals.eligible ? (totals.accrual / totals.eligible) * 100 : 0;
-  const fmt = (n: number) => usd(n);
-  const programs = Array.from(new Set(ROWS.map((r) => r.program)));
-  const dateError = from && to && from > to ? "End date must be on or after the start date" : undefined;
 
-  const activeCount = [program !== "all", statusF !== "all", from !== "", to !== ""].filter(Boolean).length;
-  const clearFilters = () => {
-    setProgram("all");
-    setStatusF("all");
-    setFrom("");
-    setTo("");
-  };
-
-  const exportCsv = () => {
-    if (filtered.length === 0) {
-      toast.error("Nothing to export", { description: "No periods match the current filters. Clear filters and try again." });
-      return;
-    }
-    downloadCsv(
-      `accrual-summary-${TODAY}.csv`,
-      filtered.map((r) => ({
-        Period: periodLabel(r),
-        Program: r.program,
-        "Last accrual": r.last,
-        "Total revenue": r.revenue,
-        "Eligible revenue": r.eligible,
-        "Accrual amount": r.accrual,
-        "Rate %": r.rate,
-        Accounts: r.accounts,
-      })),
-    );
-    notifySuccess("CSV exported", `${filtered.length} ${filtered.length === 1 ? "period" : "periods"} downloaded`);
-  };
-
-  const columns: Column<Row>[] = [
-    { key: "period", header: "Period", className: "font-medium whitespace-nowrap", cell: (r) => periodLabel(r) },
+  const filters: ReportFilter<Row>[] = [
     {
-      key: "program",
-      header: "Program",
-      cell: (r) => (
-        <button
-          type="button"
-          onClick={() => setProgram(r.program)}
-          className="hit text-brand-strong font-semibold hover:underline text-left"
-          aria-label={`Filter by program ${r.program}`}
-          title="Filter by this program"
-        >
-          {r.program}
-        </button>
-      ),
+      kind: "select",
+      key: "period",
+      label: "Financial period",
+      get: (r) => r.name,
+      all: "All periods",
+      options: PERIODS.filter((p) => p.type === periodType).map((p) => p.name),
     },
-    { key: "last", header: "Last accrual", className: "text-muted-foreground whitespace-nowrap", cell: (r) => fmtDate(r.last) },
-    { key: "revenue", header: "Total revenue", align: "right", className: "tabular-nums", cell: (r) => fmt(r.revenue) },
-    { key: "eligible", header: "Eligible revenue", align: "right", className: "tabular-nums", cell: (r) => fmt(r.eligible) },
+    // Applied to the accrual lines above, so every period row matches.
+    { kind: "select", key: "counterparty", label: "Counterparty", get: () => cp, all: "All counterparties", options: COUNTERPARTIES },
+    { kind: "select", key: "type", label: "Program type", get: () => type, all: "All program types", options: PROGRAM_TYPES },
+  ];
+
+  const columns: ReportColumn<Row>[] = [
+    { key: "period", header: "Financial period", className: "font-medium whitespace-nowrap", sort: (r) => r.order, csv: (r) => r.name, cell: (r) => r.name },
+    { key: "runs", header: "Accrual runs", align: "right", className: "tabular-nums", sort: (r) => r.runs, csv: (r) => r.runs, cell: (r) => r.runs },
+    { key: "liability", header: "Customer liability accrued", align: "right", className: "tabular-nums", sort: (r) => r.liability, csv: (r) => r.liability, cell: (r) => gbp(r.liability) },
+    { key: "receivable", header: "Supplier receivable accrued", align: "right", className: "tabular-nums", sort: (r) => r.receivable, csv: (r) => r.receivable, cell: (r) => gbp(r.receivable) },
     {
-      key: "accrual",
-      header: "Accrual amount",
+      key: "net",
+      header: "Net position",
       align: "right",
-      cell: (r) => <span className={`tabular-nums font-semibold ${r.accrual > 0 ? "text-success" : "text-muted-foreground"}`}>{fmt(r.accrual)}</span>,
+      sort: (r) => r.net,
+      csv: (r) => r.net,
+      cell: (r) => <span className={`tabular-nums font-semibold ${r.net < 0 ? "text-destructive" : "text-success"}`}>{gbp(r.net)}</span>,
+    },
+    { key: "total", label: "Total accrual", header: "Total accrual", align: "right", className: "tabular-nums font-semibold", sort: (r) => r.liability + r.receivable, csv: (r) => r.liability + r.receivable, cell: (r) => gbp(r.liability + r.receivable) },
+    { key: "programs", header: "Programs processed", align: "right", className: "tabular-nums", sort: (r) => r.programs, csv: (r) => r.programs, cell: (r) => r.programs },
+    { key: "lastRun", header: "Last accrual run", className: "whitespace-nowrap text-muted-foreground", sort: (r) => r.lastRun, csv: (r) => r.lastRun, cell: (r) => fmtDateTime(r.lastRun) },
+    { key: "runId", header: "Run ID", className: "font-mono whitespace-nowrap", sort: (r) => r.runId, csv: (r) => r.runId, cell: (r) => r.runId },
+    {
+      key: "exceptions",
+      header: "Unresolved exceptions",
+      align: "right",
+      sort: (r) => r.exceptions,
+      csv: (r) => r.exceptions,
+      cell: (r) => <span className={`tabular-nums ${r.exceptions > 0 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{r.exceptions}</span>,
     },
     {
-      key: "rate",
-      header: "Rate %",
-      align: "right",
-      cell: (r) => (
-        <span className={`tabular-nums ${r.rate > 0 ? "font-semibold" : "text-muted-foreground"}`}>{r.rate.toFixed(2)}%</span>
-      ),
+      key: "gl",
+      header: "GL posted",
+      sort: (r) => (r.glPosted ? 1 : 0),
+      csv: (r) => (r.glPosted ? "Yes" : "No"),
+      cell: (r) => <StatusPill status={r.glPosted ? "Yes" : "No"} tone={r.glPosted ? "success" : "warning"} />,
     },
-    { key: "accounts", header: "Accounts", align: "right", className: "tabular-nums", cell: (r) => r.accounts },
   ];
 
   return (
-    <ReportShell
+    <SpecReport
       title="Accrual summary by period"
-      subtitle="Revenue, eligible revenue, accrual amount and rate per payout period and program."
-      onExport={exportCsv}
-      exportCount={filtered.length}
-      kpis={[
-        { label: "Periods", value: `${filtered.length}` },
-        { label: "Total revenue", value: fmt(totals.revenue) },
-        { label: "Eligible revenue", value: fmt(totals.eligible) },
-        { label: "Total accrual", value: fmt(totals.accrual), hint: `Blended rate ${rate.toFixed(2)}%`, tone: "success" },
-      ]}
-    >
-      <FilterBar>
-        <Field label="Program">
-          <select value={program} onChange={(e) => setProgram(e.target.value)} className={inputCls}>
-            <option value="all">All programs</option>
-            {programs.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-        </Field>
-        <Field label="Period status">
-          <select value={statusF} onChange={(e) => setStatusF(e.target.value)} className={inputCls}>
-            <option value="all">All statuses</option>
-            <option value="active">With accrual</option>
-            <option value="empty">Zero accrual</option>
-          </select>
-        </Field>
-        <Field label="From">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
-        </Field>
-        <Field label="To" error={dateError}>
-          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={inputCls} />
-        </Field>
-        <FilterResult shown={filtered.length} total={ROWS.length} noun="periods" activeCount={activeCount} onClear={clearFilters} />
-      </FilterBar>
-
-      <DataTable
-        caption="Accrual summary by period"
-        columns={columns}
-        rows={filtered}
-        rowKey={(r) => `${r.from ?? "none"}|${r.program}`}
-        numbered={false}
-        empty={
-          <EmptyState
-            icon={SearchX}
-            title="No periods match these filters"
-            action={
-              <Btn variant="subtle" icon={X} onClick={clearFilters}>
-                Clear filters
-              </Btn>
-            }
-          >
-            Try a different program, status or date range.
-          </EmptyState>
-        }
-        footer={
-          filtered.length > 0 ? (
-            <tr>
-              <th scope="row" colSpan={3} className="px-4 py-3.5 text-left">Total</th>
-              <td className="px-4 py-3.5 text-right tabular-nums">{fmt(totals.revenue)}</td>
-              <td className="px-4 py-3.5 text-right tabular-nums">{fmt(totals.eligible)}</td>
-              <td className="px-4 py-3.5 text-right tabular-nums text-success">{fmt(totals.accrual)}</td>
-              <td className="px-4 py-3.5 text-right tabular-nums">{rate.toFixed(2)}%</td>
-              <td className="px-4 py-3.5 text-right tabular-nums">—</td>
-            </tr>
-          ) : undefined
-        }
-      />
-    </ReportShell>
+      subtitle="Rebate set aside each period: what we owe customers, what suppliers owe us, and whether journals have posted."
+      rows={rows}
+      rowKey={(r) => r.key}
+      noun="periods"
+      columns={columns}
+      filters={filters}
+      filterState={state}
+      onFilterState={setState}
+      actions={
+        <Segmented<PeriodType>
+          value={periodType}
+          onChange={(k) => {
+            setPeriodType(k);
+            // The selected period belongs to the old period type.
+            setState({ ...state, period: "all" });
+          }}
+          options={[
+            { key: "Monthly", label: "Monthly" },
+            { key: "Quarterly", label: "Quarterly" },
+            { key: "Annual", label: "Annual" },
+          ]}
+        />
+      }
+      defaultSort={{ key: "period", dir: "asc" }}
+      csvName="accrual-summary"
+      kpis={(shown) => {
+        const liability = shown.reduce((n, r) => n + r.liability, 0);
+        const receivable = shown.reduce((n, r) => n + r.receivable, 0);
+        const exceptions = shown.reduce((n, r) => n + r.exceptions, 0);
+        return [
+          { label: "Customer liability accrued", value: gbp(liability), tone: "danger" },
+          { label: "Supplier receivable accrued", value: gbp(receivable), tone: "success" },
+          { label: "Net position", value: gbp(receivable - liability), tone: "navy" },
+          {
+            label: "Unresolved exceptions",
+            value: `${exceptions}`,
+            tone: exceptions > 0 ? "danger" : "success",
+            hint: exceptions > 0 ? "Journals wait until these are resolved" : "All journals can post",
+            to: "/reports/accrual-exceptions",
+            linkLabel: "View exceptions",
+          },
+        ];
+      }}
+    />
   );
 }

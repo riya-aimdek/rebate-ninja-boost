@@ -32,7 +32,7 @@ export const Route = createFileRoute("/profile")({
       {
         name: "description",
         content:
-          "Manage your Rebate Ninja profile — personal details, account access, notification preferences and security settings.",
+          "Manage your Rebate Ninja profile: personal details, account access, notification preferences and security settings.",
       },
       { property: "og:title", content: "My profile · Rebate Ninja" },
       {
@@ -235,7 +235,7 @@ function ProfilePage() {
         <div className="grid gap-4 sm:grid-cols-3 mt-6 pt-6 border-t border-border">
           <Fact icon={Mail} label="Email" value={saved.email} />
           <Fact icon={Phone} label="Phone" value={saved.phone || "—"} />
-          <Fact icon={MapPin} label="Region" value="North — Harrogate" />
+          <Fact icon={MapPin} label="Region" value="North · Harrogate" />
         </div>
       </section>
 
@@ -384,7 +384,7 @@ function AccountTab() {
         <DetailGrid
           items={[
             { label: "Company", value: "EnviroVent Ltd" },
-            { label: "Primary account", value: "AWEBB — A. Webb & Sons" },
+            { label: "Primary account", value: "AWEBB · A. Webb & Sons" },
             { label: "Account level", value: "National" },
           ]}
         />
@@ -473,8 +473,8 @@ function SecurityTab() {
           columns={1}
           items={[
             { label: "Method", value: "Corporate SSO · Azure AD (OIDC)" },
-            { label: "Multi-factor authentication", value: <StatusPill status="ACTIVE" tone="success" label="Required — enforced by your identity provider" /> },
-            { label: "Password", value: "Managed by your identity provider — change it in your company account, not here." },
+            { label: "Multi-factor authentication", value: <StatusPill status="ACTIVE" tone="success" label="Required, enforced by your identity provider" /> },
+            { label: "Password", value: "Managed by your identity provider. Change it in your company account, not here." },
           ]}
         />
       </Card>

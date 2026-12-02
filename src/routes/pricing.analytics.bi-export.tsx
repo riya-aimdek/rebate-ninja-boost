@@ -144,7 +144,7 @@ function Page() {
       // Every export is an audit event (US-AN-05 AC#2, US-AD-04).
       AUDIT_LOG.unshift({ id: `AU-${78000 + log.length}`, at: NOW, actor: user.name, entity: "Data Export", record: dataset, action: "DATA_EXPORT", after: `${rows.length} rows · ${format}`, reasonText: entry.filters, correlationId: `c-${shortHash(entry.id + NOW)}` });
       setBusy(false);
-      if (format === "PARQUET") toast.success(`${DATASET_LABEL[dataset]} Parquet file is being built`, { description: `${rows.length} rows. Parquet is produced server-side — your BI tool picks it up from the API link. Export recorded in the audit log.` });
+      if (format === "PARQUET") toast.success(`${DATASET_LABEL[dataset]} Parquet file is being built`, { description: `${rows.length} rows. Parquet is produced server-side, and your BI tool picks it up from the API link. Export recorded in the audit log.` });
       else notifySuccess(`${rows.length.toLocaleString("en-GB")} rows exported`, "Export recorded in the audit log.");
     }, 500);
   };
@@ -154,7 +154,7 @@ function Page() {
       await navigator.clipboard.writeText(endpoint);
       notifySuccess("Request URL copied");
     } catch {
-      toast.error("Couldn't copy — select the URL and copy it manually.");
+      toast.error("Couldn't copy. Select the URL and copy it manually.");
     }
   };
 
@@ -163,7 +163,7 @@ function Page() {
 
   return (
     <PricingLayout crumbs={[{ label: "Pricing", to: "/pricing" }, { label: "Analytics & reporting" }, { label: "BI export" }]}>
-      <DetailTitle title="BI export" subtitle="Governed pricing datasets for Power BI, Tableau and the data warehouse — incremental, secured and logged." actions={<Freshness />} />
+      <DetailTitle title="BI export" subtitle="Governed pricing datasets for Power BI, Tableau and the data warehouse. Incremental, secured and logged." actions={<Freshness />} />
       {note && <InfoBanner title="Row-level security">{note} Exports contain the same rows you can see.</InfoBanner>}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] mb-6">
@@ -248,7 +248,7 @@ function Page() {
             </div>
             <p className="mt-4 text-base" role="status">
               <strong className="tabular-nums">{changed.length.toLocaleString("en-GB")}</strong> of {all.length.toLocaleString("en-GB")} rows {sinceIso ? "changed since then" : "in the dataset"}.
-              {sinceIso && changed.length === 0 && latestChange && <span className="text-muted-foreground"> Latest change was {latestChange} UTC — pick an earlier time or clear the field.</span>}
+              {sinceIso && changed.length === 0 && latestChange && <span className="text-muted-foreground"> Latest change was {latestChange} UTC. Pick an earlier time or clear the field.</span>}
             </p>
             {dropped.length > 0 && (
               <p className="mt-2 text-base">
@@ -275,7 +275,7 @@ function Page() {
         </Card>
       </div>
 
-      <TableSection title="Export log" subtitle="Every export — by a person or a service — is recorded here and in the audit log.">
+      <TableSection title="Export log" subtitle="Every export, by a person or a service, is recorded here and in the audit log.">
         <DataTable<ExportEntry>
           caption="Export log"
           rows={log}

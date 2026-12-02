@@ -158,7 +158,7 @@ function Page() {
     }
     if (!PRODUCTS.some((p) => p.sku === draft.sku.trim())) {
       setFieldErr({ sku: `No product with SKU ${draft.sku.trim()}. Check the SKU in Products, e.g. A-100.` });
-      setError({ errorClass: "VALIDATION", code: "PRODUCT_NOT_FOUND", message: `Payload rejected — SKU "${draft.sku.trim()}" is not in the product master. No record was created.`, field: "sku" });
+      setError({ errorClass: "VALIDATION", code: "PRODUCT_NOT_FOUND", message: `Payload rejected: SKU "${draft.sku.trim()}" is not in the product master. No record was created.`, field: "sku" });
       document.getElementById(fid("sku"))?.focus();
       return;
     }
@@ -377,7 +377,7 @@ function Page() {
         <div className="space-y-6">
         <Card
           title="Timeline"
-          subtitle="Jan 2026 – Dec 2027. Each bar is one cost record; records of the same type never overlap."
+          subtitle="Jan 2026 to Dec 2027. Each bar is one cost record; records of the same type never overlap."
           actions={
             <>
               <label htmlFor="timeline-sku" className="sr-only">
@@ -392,7 +392,7 @@ function Page() {
                 {skus.map((s) => (
                   <option key={s} value={s}>
                     {s}
-                    {productName(s) ? ` — ${productName(s)}` : ""}
+                    {productName(s) ? ` · ${productName(s)}` : ""}
                   </option>
                 ))}
               </select>
@@ -407,10 +407,10 @@ function Page() {
           {typesForSku.length === 0 ? (
             <p className="text-base text-muted-foreground">No cost records received for {timelineSku}. Choose another product above.</p>
           ) : (
-          /* Fits the card at every width — no horizontal scroll. */
+          /* Fits the card at every width, with no horizontal scroll. */
           <div role="region" aria-label={`Cost timeline for ${timelineSku}`}>
           <div>
-            {/* Axis — ticks sit at their real dates, on the same track as the bars. */}
+            {/* Axis: ticks sit at their real dates, on the same track as the bars. */}
             <div className="flex gap-4">
               <div className="w-28 sm:w-32 shrink-0" />
               <div className="relative flex-1 h-11" aria-hidden>
@@ -533,7 +533,7 @@ function Page() {
         <div className="grid xl:grid-cols-2 gap-6">
           <Card
             title="Margin cost definition"
-            subtitle="Tenant setting — which cost types add up to “cost” for margin"
+            subtitle="Tenant setting: which cost types add up to “cost” for margin"
             actions={
               <>
                 <MissingHint id={marginHintId} missing={missingFields([["At least one cost type", marginDef]])} />
@@ -620,7 +620,7 @@ function Page() {
         dismissible={!draftDirty && !importing}
         size="lg"
         title="Import cost record"
-        subtitle="Simulates a payload from an integration — validation runs exactly as the API would."
+        subtitle="Simulates a payload from an integration. Validation runs exactly as the API would."
         footer={
           <>
             {(draftDirty || importMissing.length > 0) && (

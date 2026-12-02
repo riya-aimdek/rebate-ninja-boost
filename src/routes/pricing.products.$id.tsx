@@ -99,7 +99,7 @@ function Page() {
     const mom = Number(draft.minOrderMultiple);
     if (!draft.minOrderMultiple || !Number.isInteger(mom) || mom < 1) e.minOrderMultiple = "Enter a whole number of 1 or more.";
     // A manual segment change is an override and needs a reason (US-ST-02 AC#7).
-    if (segmentChanged && !draft.reason.trim()) e.reason = "Explain why the segment is changing — it's kept as an override in the audit log.";
+    if (segmentChanged && !draft.reason.trim()) e.reason = "Explain why the segment is changing. It's kept as an override in the audit log.";
     setErrors(e);
     if (e.segment || e.minOrderMultiple || e.reason) {
       // Focus the first invalid field so keyboard and screen-reader users land on the fix.
@@ -347,7 +347,7 @@ function Page() {
           </Field>
           {segmentChanged && (
             <Field label="Reason for segment change" required error={errors.reason} hint={`${segment} → ${draft.segment}. Saved as a manual override.`}>
-              <textarea id="pa-reason" rows={2} className={`${inputCls} h-auto py-2`} value={draft.reason} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} placeholder="e.g. Discontinued by supplier — moving to End-of-Life pricing" />
+              <textarea id="pa-reason" rows={2} className={`${inputCls} h-auto py-2`} value={draft.reason} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} placeholder="e.g. Discontinued by supplier, moving to End-of-Life pricing" />
             </Field>
           )}
         </form>

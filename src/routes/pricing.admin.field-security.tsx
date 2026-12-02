@@ -37,7 +37,7 @@ export const Route = createFileRoute("/pricing/admin/field-security")({
   ),
 });
 
-/** Fields that exist in the pricing data model — a policy for anything else is rejected (UNKNOWN_FIELD). */
+/** Fields that exist in the pricing data model. A policy for anything else is rejected (UNKNOWN_FIELD). */
 const KNOWN_FIELDS = ["costPrice", "marginAmount", "marginPct", "priceFloor", "priceCeiling", "competitorPrice", "rebateRate", "dealValue", "listPrice", "netPrice", "discountPct", "accrualAmount"];
 const CLASS_TONE: Record<string, Tone> = { PUBLIC: "neutral", INTERNAL: "info", CONFIDENTIAL: "warning", RESTRICTED: "danger" };
 const CLASS_RANK: Record<string, number> = { PUBLIC: 0, INTERNAL: 1, CONFIDENTIAL: 2, RESTRICTED: 3 };
@@ -124,7 +124,7 @@ function Page() {
         count={policies.length}
         noun="policy"
         nounPlural="policies"
-        subtitle="Hide, mask or round sensitive fields for roles that shouldn't see them — everywhere the data goes."
+        subtitle="Hide, mask or round sensitive fields for roles that shouldn't see them, everywhere the data goes."
         actions={
           <Btn icon={Plus} onClick={() => open()}>
             Create policy

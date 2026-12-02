@@ -66,10 +66,10 @@ type Tab = "new" | "mine" | "log";
 
 const JUST_HINT: Record<Justification, string> = {
   COMPETITIVE_PRESSURE: "Routes to the Regional VP. Add the competitor's price as evidence.",
-  VOLUME_COMMITMENT: "Routes to the deal desk or sales manager — either can approve.",
+  VOLUME_COMMITMENT: "Routes to the deal desk or sales manager. Either can approve.",
   STRATEGIC_ACCOUNT: "Routes to the CCO delegate.",
-  END_OF_LIFE: "Routes to the deal desk or sales manager — either can approve.",
-  OTHER: "Routes to the deal desk or sales manager — either can approve.",
+  END_OF_LIFE: "Routes to the deal desk or sales manager. Either can approve.",
+  OTHER: "Routes to the deal desk or sales manager. Either can approve.",
 };
 
 type Form = {
@@ -149,15 +149,15 @@ function Page() {
   if (req === undefined || Number.isNaN(req)) errs["ex-req"] = "Enter the price you need.";
   else if (req <= 0) errs["ex-req"] = "Enter a price above 0.";
   else if (autoOk && req >= autoOk.current) errs["ex-req"] = `The current price is ${money(autoOk.current)}. An exception is only needed for a lower price.`;
-  if (!form.justification) errs["ex-just"] = "Choose a justification — it decides who approves.";
+  if (!form.justification) errs["ex-just"] = "Choose a justification. It decides who approves.";
   if (!form.reason.trim()) errs["ex-reason"] = "Explain why this deal needs a price outside policy.";
   if (form.competitorPrice && !(Number(form.competitorPrice) > 0)) errs["ex-comp-price"] = "Enter the competitor's price, or leave it blank.";
   if (!form.expiryDate) errs["ex-expiry"] = "Choose when the exception price ends.";
   else if (form.expiryDate <= TODAY_ISO) errs["ex-expiry"] = "Choose a date after today.";
-  else if (form.expiryDate > MAX_EXPIRY) errs["ex-expiry"] = `Exceptions can last up to ${MAX_EXCEPTION_MONTHS} months — choose ${MAX_EXPIRY} or earlier.`;
+  else if (form.expiryDate > MAX_EXPIRY) errs["ex-expiry"] = `Exceptions can last up to ${MAX_EXCEPTION_MONTHS} months. Choose ${MAX_EXPIRY} or earlier.`;
   const fe = (k: string) => (submitted ? errs[k] : undefined);
   const dirty = JSON.stringify(form) !== origin;
-  /* Empty required fields — Submit (all of them) and Save draft (customer + product) stay disabled. */
+  /* Empty required fields: Submit (all of them) and Save draft (customer + product) stay disabled. */
   const missingSubmit = missingFields([
     ["Customer", form.customerId],
     ["Product", form.sku],
@@ -258,7 +258,7 @@ function Page() {
       setSubmitted(false);
       setTab("mine");
       toast.success(`${rec.id} submitted for approval`, {
-        description: task ? `Routed to ${task.steps[0].approvers.map((a) => userName(a.userId)).join(" or ")}.` : "No approval rule matched — check the approval matrix.",
+        description: task ? `Routed to ${task.steps[0].approvers.map((a) => userName(a.userId)).join(" or ")}.` : "No approval rule matched. Check the approval matrix.",
       });
     }, 500);
   };
@@ -411,7 +411,7 @@ function Page() {
                 {sees("marginPct") && (
                   <Field label="Resulting margin" hint="Visible to roles allowed to see margin.">
                     <div className={`min-h-10 py-2 px-3 rounded-lg bg-muted flex items-center tabular-nums text-base ${margin !== undefined && margin < 20 ? "text-destructive font-semibold" : ""}`}>
-                      {margin !== undefined && Number.isFinite(margin) ? `${margin.toFixed(1)}%${margin < 20 ? " — below the 20% global floor" : ""}` : "—"}
+                      {margin !== undefined && Number.isFinite(margin) ? `${margin.toFixed(1)}%${margin < 20 ? " (below the 20% global floor)" : ""}` : "—"}
                     </div>
                   </Field>
                 )}
@@ -471,7 +471,7 @@ function Page() {
             {!routing ? (
               <p className="text-base text-muted-foreground">Choose a customer, product, requested price and justification to see the route.</p>
             ) : routing.steps.length === 0 ? (
-              <InfoBanner tone="warning" className="">No approval rule matches. Submitting will be blocked — ask a pricing administrator to check the approval matrix.</InfoBanner>
+              <InfoBanner tone="warning" className="">No approval rule matches. Submitting will be blocked. Ask a pricing administrator to check the approval matrix.</InfoBanner>
             ) : (
               <ol className="space-y-3 text-sm">
                 {routing.steps.map((s) => (
@@ -485,7 +485,7 @@ function Page() {
                 ))}
                 {routing.conflicts.map((c, i) => (
                   <li key={i}>
-                    <Flag tone="info">You can't approve your own request — routed to {userName(c.replacedWith)}</Flag>
+                    <Flag tone="info">You can't approve your own request, so it was routed to {userName(c.replacedWith)}</Flag>
                   </li>
                 ))}
               </ol>

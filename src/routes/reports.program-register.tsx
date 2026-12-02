@@ -1,231 +1,385 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { SearchX, X } from "lucide-react";
+import { useState } from "react";
+import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { ReportShell, FilterBar, FilterResult, Field, fmtDate, inputCls, usd } from "@/components/ReportShell";
-import { Btn, DataTable, EmptyState, StatusPill, notifySuccess, type Column } from "@/components/pricing/kit";
-import { TODAY, downloadCsv } from "@/lib/pricing/csv";
+import { Btn, StatusPill, Tag } from "@/components/pricing/kit";
+import { fmtDate } from "@/components/ReportShell";
+import { ProgramLink } from "@/components/reports/ProgramLink";
+import {
+  FootCell,
+  FootLabel,
+  SpecReport,
+  type FilterState,
+  type ReportColumn,
+  type ReportFilter,
+} from "@/components/reports/SpecReport";
+import { PROGRAMS, TODAY, fmtDateTime, gbp, type Program } from "@/lib/reports/data";
+import { printReport } from "@/lib/reports/print";
 
 export const Route = createFileRoute("/reports/program-register")({
   head: () => ({
     meta: [
       { title: "Program register · Rebate Ninja" },
-      { name: "description", content: "Program-level KPIs with revenue, accrued rebate, claim rebate, and outstanding settlement." },
+      {
+        name: "description",
+        content:
+          "Every rebate program (active, draft and expired) with members, revenue and rebate from accrued to paid.",
+      },
     ],
   }),
   component: ProgramRegisterPage,
 });
 
-type Prog = {
-  id: string;
-  name: string;
-  freq: string;
-  from: string;
-  to: string;
-  types: number | null;
-  members: number | null;
-  status: "Active" | "Inactive";
-  revenue: number;
-  accrued: number;
-  claim: number;
-  paid: number;
-};
+const outstanding = (d: Program) => Math.round((d.claimed - d.paid) * 100) / 100;
+const period = (d: Program) => `${fmtDate(d.start)} to ${fmtDate(d.expiry)}`;
+const sum = (rows: Program[], f: (d: Program) => number) => rows.reduce((n, d) => n + f(d), 0);
+const plural = (n: number) => `${n} ${n === 1 ? "program" : "programs"}`;
 
-const PROGRAMS: Prog[] = [
-  { id: "827204", name: "AWEB-YESS", freq: "Yearly", from: "2026-06-30", to: "2027-06-25", types: 1, members: 1, status: "Inactive", revenue: 0, accrued: 0, claim: 0, paid: 0 },
-  { id: "134386", name: "Orthopaedics Growth Incentive", freq: "Monthly", from: "2026-05-01", to: "2026-08-31", types: null, members: null, status: "Inactive", revenue: 0, accrued: 0, claim: 0, paid: 0 },
-  { id: "163138", name: "Rebate Program 2026", freq: "Quarterly", from: "2026-01-16", to: "2026-12-15", types: 6, members: 8, status: "Active", revenue: 86241.76, accrued: 11785.72, claim: 11830.79, paid: 0 },
-  { id: "138446", name: "FY 26 Rebate Program", freq: "Quarterly", from: "2026-01-01", to: "2026-12-31", types: 4, members: 4, status: "Active", revenue: 0, accrued: 0, claim: 0, paid: 0 },
-  { id: "172218", name: "Distributor Rebate 26", freq: "Quarterly", from: "2026-03-14", to: "2027-03-14", types: 1, members: 4, status: "Active", revenue: 0, accrued: 0, claim: 0, paid: 0 },
-  { id: "209538", name: "Electronic Rebate", freq: "Quarterly", from: "2026-01-01", to: "2026-12-31", types: 2, members: 21, status: "Active", revenue: 41930.5, accrued: 1506.75, claim: 6636.5, paid: 0 },
-  { id: "635048", name: "AWEB", freq: "Yearly", from: "2026-06-18", to: "2027-06-18", types: 3, members: 2, status: "Inactive", revenue: 0, accrued: 0, claim: 0, paid: 0 },
-  { id: "125091", name: "FY26 Summer Program", freq: "Monthly", from: "2026-04-09", to: "2026-07-31", types: null, members: null, status: "Active", revenue: 0, accrued: 0, claim: 0, paid: 0 },
+const FILTERS: ReportFilter<Program>[] = [
+  {
+    kind: "text",
+    key: "q",
+    label: "Program",
+    get: (d) => `${d.name} ${d.id}`,
+    placeholder: "Name or ID",
+  },
+  { kind: "select", key: "status", label: "Status", get: (d) => d.status, all: "All statuses" },
+  {
+    kind: "dateRange",
+    key: "period",
+    label: "Program period",
+    get: (d) => d.start,
+    span: (d) => [d.start, d.expiry],
+  },
+  {
+    kind: "select",
+    key: "frequency",
+    label: "Frequency",
+    get: (d) => d.period,
+    all: "All frequencies",
+    options: ["Monthly", "Quarterly", "Annual"],
+  },
+  {
+    kind: "select",
+    key: "type",
+    label: "Program type",
+    get: (d) => d.type,
+    all: "All types",
+    options: ["Fixed", "Growth", "Tiered", "Targeted", "MDF"],
+  },
+  { kind: "select", key: "owner", label: "Program owner", get: (d) => d.owner, all: "All owners" },
+  { kind: "select", key: "buyer", label: "Buyer entity", get: (d) => d.buyer, all: "All buyers" },
+  {
+    kind: "select",
+    key: "seller",
+    label: "Seller entity",
+    get: (d) => d.seller,
+    all: "All sellers",
+  },
+  {
+    kind: "select",
+    key: "approval",
+    label: "Approval status",
+    get: (d) => d.approval,
+    all: "All",
+    options: ["Approved", "Pending", "Rejected"],
+  },
+  { kind: "dateRange", key: "expiry", label: "Expiry date", get: (d) => d.expiry },
 ];
 
+const money = (
+  key: string,
+  header: string,
+  get: (d: Program) => number,
+  strong = false,
+): ReportColumn<Program> => ({
+  key,
+  header,
+  align: "right",
+  className: `tabular-nums whitespace-nowrap ${strong ? "font-semibold" : ""}`,
+  sort: get,
+  csv: (d) => get(d).toFixed(2),
+  cell: (d) => gbp(get(d), 2),
+});
+
+const COLUMNS: ReportColumn<Program>[] = [
+  {
+    key: "id",
+    header: "Program ID",
+    sort: (d) => d.id,
+    csv: (d) => d.id,
+    cell: (d) => <ProgramLink id={d.id} />,
+  },
+  {
+    key: "name",
+    header: "Program name",
+    className: "min-w-56 font-medium",
+    sort: (d) => d.name,
+    csv: (d) => d.name,
+    cell: (d) => d.name,
+  },
+  {
+    key: "type",
+    header: "Program type",
+    sort: (d) => d.type,
+    csv: (d) => d.type,
+    cell: (d) => <Tag>{d.type}</Tag>,
+  },
+  {
+    key: "frequency",
+    header: "Frequency",
+    sort: (d) => d.period,
+    csv: (d) => d.period,
+    cell: (d) => d.period,
+  },
+  {
+    key: "buyer",
+    header: "Buyer entity",
+    className: "whitespace-nowrap",
+    sort: (d) => d.buyer,
+    csv: (d) => d.buyer,
+    cell: (d) => d.buyer,
+  },
+  {
+    key: "seller",
+    header: "Seller entity",
+    className: "whitespace-nowrap",
+    sort: (d) => d.seller,
+    csv: (d) => d.seller,
+    cell: (d) => d.seller,
+  },
+  {
+    key: "owner",
+    header: "Program owner",
+    className: "whitespace-nowrap",
+    sort: (d) => d.owner,
+    csv: (d) => d.owner,
+    cell: (d) => d.owner,
+  },
+  {
+    key: "status",
+    header: "Status",
+    sort: (d) => d.status,
+    csv: (d) => d.status,
+    cell: (d) => <StatusPill status={d.status} />,
+  },
+  {
+    key: "approval",
+    header: "Approval status",
+    sort: (d) => d.approval,
+    csv: (d) => d.approval,
+    cell: (d) => <StatusPill status={d.approval} />,
+  },
+  {
+    key: "start",
+    header: "Effective start",
+    className: "whitespace-nowrap",
+    sort: (d) => d.start,
+    csv: (d) => d.start,
+    cell: (d) => fmtDate(d.start),
+  },
+  {
+    key: "expiry",
+    header: "Expiry date",
+    className: "whitespace-nowrap",
+    sort: (d) => d.expiry,
+    csv: (d) => d.expiry,
+    cell: (d) => fmtDate(d.expiry),
+  },
+  {
+    key: "autoRenew",
+    header: "Auto-renewal",
+    sort: (d) => (d.autoRenew ? 1 : 0),
+    csv: (d) => (d.autoRenew ? "Yes" : "No"),
+    cell: (d) => (d.autoRenew ? "Yes" : "No"),
+  },
+  {
+    key: "currency",
+    header: "Currency",
+    sort: (d) => d.currency,
+    csv: (d) => d.currency,
+    cell: (d) => d.currency,
+  },
+  {
+    key: "created",
+    header: "Created",
+    className: "whitespace-nowrap text-muted-foreground",
+    sort: (d) => d.created,
+    csv: (d) => d.created,
+    cell: (d) => fmtDateTime(d.created),
+  },
+  {
+    key: "modified",
+    header: "Last modified",
+    className: "whitespace-nowrap text-muted-foreground",
+    sort: (d) => d.modified,
+    csv: (d) => d.modified,
+    cell: (d) => fmtDateTime(d.modified),
+  },
+  {
+    key: "members",
+    header: "Members",
+    align: "right",
+    className: "tabular-nums",
+    sort: (d) => d.members,
+    csv: (d) => d.members,
+    cell: (d) => d.members.toLocaleString("en-GB"),
+  },
+  money("revenue", "Total revenue", (d) => d.revenue),
+  money("accrued", "Accrued rebate", (d) => d.accrued, true),
+  money("claimed", "Claimed rebate", (d) => d.claimed),
+  money("paid", "Paid rebate", (d) => d.paid),
+  {
+    ...money("outstanding", "Outstanding", outstanding),
+    cell: (d) =>
+      outstanding(d) > 0 ? (
+        <span className="font-semibold text-warning-foreground">{gbp(outstanding(d), 2)}</span>
+      ) : (
+        gbp(0, 2)
+      ),
+  },
+];
+/** Columns before Members, spanned by the Totals label. */
+const LABEL_SPAN = COLUMNS.findIndex((c) => c.key === "members");
+
+function exportPdf(rows: Program[]) {
+  if (rows.length === 0) {
+    toast.error("Nothing to export", {
+      description: "No programs match the current filters. Clear filters and try again.",
+    });
+    return;
+  }
+  printReport({
+    title: "Program register",
+    subtitle: `${plural(rows.length)} · exported ${fmtDate(TODAY)}`,
+    fileName: `program-register-${TODAY}`,
+    columns: [
+      { label: "Program ID" },
+      { label: "Program name" },
+      { label: "Type" },
+      { label: "Frequency" },
+      { label: "Period" },
+      { label: "Status" },
+      { label: "Members", right: true },
+      { label: "Total revenue", right: true },
+      { label: "Accrued", right: true },
+      { label: "Claimed", right: true },
+      { label: "Paid", right: true },
+      { label: "Outstanding", right: true },
+    ],
+    rows: rows.map((d) => [
+      d.id,
+      d.name,
+      d.type,
+      d.period,
+      period(d),
+      d.status,
+      d.members.toLocaleString("en-GB"),
+      gbp(d.revenue, 2),
+      gbp(d.accrued, 2),
+      gbp(d.claimed, 2),
+      gbp(d.paid, 2),
+      gbp(outstanding(d), 2),
+    ]),
+    foot: {
+      label: `Totals (${plural(rows.length)})`,
+      span: 6,
+      cells: [
+        sum(rows, (d) => d.members).toLocaleString("en-GB"),
+        gbp(
+          sum(rows, (d) => d.revenue),
+          2,
+        ),
+        gbp(
+          sum(rows, (d) => d.accrued),
+          2,
+        ),
+        gbp(
+          sum(rows, (d) => d.claimed),
+          2,
+        ),
+        gbp(
+          sum(rows, (d) => d.paid),
+          2,
+        ),
+        gbp(sum(rows, outstanding), 2),
+      ],
+    },
+  });
+}
+
 function ProgramRegisterPage() {
-  const [status, setStatus] = useState("all");
-  const [freq, setFreq] = useState("all");
-  const [q, setQ] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-
-  const filtered = useMemo(
-    () =>
-      PROGRAMS.filter(
-        (p) =>
-          (status === "all" || p.status.toLowerCase() === status) &&
-          (freq === "all" || p.freq.toLowerCase() === freq) &&
-          (!q || p.name.toLowerCase().includes(q.toLowerCase()) || p.id.includes(q)) &&
-          // Keep programs whose period overlaps the selected range.
-          (!from || p.to >= from) &&
-          (!to || p.from <= to),
-      ),
-    [status, freq, q, from, to],
-  );
-  const totals = filtered.reduce(
-    (a, p) => ({
-      revenue: a.revenue + p.revenue,
-      accrued: a.accrued + p.accrued,
-      claim: a.claim + p.claim,
-      paid: a.paid + p.paid,
-    }),
-    { revenue: 0, accrued: 0, claim: 0, paid: 0 },
-  );
-  // KPIs follow the filters, like every other report.
-  const active = filtered.filter((p) => p.status === "Active").length;
-  const outstanding = totals.claim - totals.paid;
-
-  const fmt = (n: number) => usd(n);
-  const dateError = from && to && from > to ? "End date must be on or after the start date" : undefined;
-
-  const activeCount = [status !== "all", freq !== "all", q.trim() !== "", from !== "", to !== ""].filter(Boolean).length;
-  const clearFilters = () => {
-    setStatus("all");
-    setFreq("all");
-    setQ("");
-    setFrom("");
-    setTo("");
-  };
-
-  const exportCsv = () => {
-    if (filtered.length === 0) {
-      toast.error("Nothing to export", { description: "No programs match the current filters. Clear filters and try again." });
-      return;
-    }
-    downloadCsv(
-      `program-register-${TODAY}.csv`,
-      filtered.map((p) => ({
-        "Program ID": p.id,
-        "Program name": p.name,
-        Frequency: p.freq,
-        From: p.from,
-        To: p.to,
-        Types: p.types ?? "",
-        Members: p.members ?? "",
-        Status: p.status,
-        Revenue: p.revenue,
-        Accrued: p.accrued,
-        Claim: p.claim,
-        Paid: p.paid,
-      })),
-    );
-    notifySuccess("CSV exported", `${filtered.length} ${filtered.length === 1 ? "program" : "programs"} downloaded`);
-  };
-
-  const none = <span className="text-muted-foreground" aria-label="Not set">—</span>;
-  const columns: Column<Prog>[] = [
-    {
-      key: "name",
-      header: "Program",
-      className: "min-w-[11rem]",
-      cell: (p) => (
-        <>
-          <span className="block font-semibold">{p.name}</span>
-          <span className="block font-mono text-xs text-muted-foreground mt-0.5">
-            <span className="sr-only">Program ID </span>
-            {p.id}
-          </span>
-        </>
-      ),
-    },
-    { key: "freq", header: "Frequency", cell: (p) => p.freq },
-    {
-      key: "period",
-      header: "Period",
-      className: "text-muted-foreground whitespace-nowrap",
-      cell: (p) => `${fmtDate(p.from)} – ${fmtDate(p.to)}`,
-    },
-    { key: "types", header: "Types", align: "right", className: "tabular-nums", cell: (p) => p.types ?? none },
-    { key: "members", header: "Members", align: "right", className: "tabular-nums", cell: (p) => p.members ?? none },
-    { key: "status", header: "Status", cell: (p) => <StatusPill status={p.status} /> },
-    { key: "revenue", header: "Revenue", align: "right", className: "tabular-nums", cell: (p) => fmt(p.revenue) },
-    { key: "accrued", header: "Accrued", align: "right", className: "tabular-nums font-semibold", cell: (p) => fmt(p.accrued) },
-    { key: "claim", header: "Claim", align: "right", className: "tabular-nums", cell: (p) => fmt(p.claim) },
-    { key: "paid", header: "Paid", align: "right", className: "tabular-nums", cell: (p) => fmt(p.paid) },
-  ];
+  const [filters, setFilters] = useState<FilterState>({});
 
   return (
-    <ReportShell
+    <SpecReport
       title="Program register"
-      subtitle="Revenue, accrued rebate, claim rebate and outstanding settlement for every rebate program."
-      onExport={exportCsv}
-      exportCount={filtered.length}
-      kpis={[
-        { label: "Programs", value: `${filtered.length}` },
-        { label: "Active programs", value: `${active}`, tone: "success" },
-        { label: "Total accrued", value: fmt(totals.accrued) },
-        { label: "Outstanding", value: fmt(outstanding), tone: "warning", hint: "Claimed but not yet paid" },
+      subtitle="Every rebate program (active, draft and expired) with its members, revenue and rebate from accrued to paid."
+      rows={PROGRAMS}
+      rowKey={(d) => d.id}
+      noun="programs"
+      columns={COLUMNS}
+      filters={FILTERS}
+      filterState={filters}
+      onFilterState={setFilters}
+      defaultSort={{ key: "revenue", dir: "desc" }}
+      csvName="program-register"
+      actions={(shown) => (
+        <Btn
+          variant="subtle"
+          icon={FileDown}
+          onClick={() => exportPdf(shown)}
+          disabled={shown.length === 0}
+        >
+          Export PDF
+        </Btn>
+      )}
+      kpis={(rows) => [
+        { label: "Programs", value: `${rows.length}` },
+        {
+          label: "Active programs",
+          value: `${rows.filter((d) => d.status === "Active").length}`,
+          tone: "success",
+        },
+        { label: "Total accrued", value: gbp(sum(rows, (d) => d.accrued)), tone: "navy" },
+        {
+          label: "Outstanding",
+          value: gbp(sum(rows, outstanding)),
+          tone: "warning",
+          hint: "Claimed but not yet paid",
+        },
       ]}
-    >
-      <FilterBar>
-        <Field label="Search">
-          <input
-            type="search"
-            data-page-search
-            aria-keyshortcuts="/"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Program name or ID"
-            className={inputCls}
-          />
-        </Field>
-        <Field label="Status">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </Field>
-        <Field label="Frequency">
-          <select value={freq} onChange={(e) => setFreq(e.target.value)} className={inputCls}>
-            <option value="all">All frequencies</option>
-            <option value="monthly">Monthly</option>
-            <option value="quarterly">Quarterly</option>
-            <option value="yearly">Yearly</option>
-          </select>
-        </Field>
-        <Field label="Active from">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
-        </Field>
-        <Field label="Active to" error={dateError}>
-          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={inputCls} />
-        </Field>
-        <FilterResult shown={filtered.length} total={PROGRAMS.length} noun="programs" activeCount={activeCount} onClear={clearFilters} />
-      </FilterBar>
-
-      <DataTable
-        caption="Program register"
-        columns={columns}
-        rows={filtered}
-        rowKey={(p) => p.id}
-        numbered={false}
-        empty={
-          <EmptyState
-            icon={SearchX}
-            title="No programs match these filters"
-            action={
-              <Btn variant="subtle" icon={X} onClick={clearFilters}>
-                Clear filters
-              </Btn>
-            }
-          >
-            Try a different status, frequency, name or date range.
-          </EmptyState>
-        }
-        footer={
-          filtered.length > 0 ? (
-            <tr>
-              <th scope="row" colSpan={6} className="px-4 py-3.5 text-left">
-                Totals ({filtered.length} {filtered.length === 1 ? "program" : "programs"})
-              </th>
-              <td className="px-4 py-3.5 text-right tabular-nums whitespace-nowrap">{fmt(totals.revenue)}</td>
-              <td className="px-4 py-3.5 text-right tabular-nums whitespace-nowrap">{fmt(totals.accrued)}</td>
-              <td className="px-4 py-3.5 text-right tabular-nums whitespace-nowrap">{fmt(totals.claim)}</td>
-              <td className="px-4 py-3.5 text-right tabular-nums whitespace-nowrap">{fmt(totals.paid)}</td>
-            </tr>
-          ) : undefined
-        }
-      />
-    </ReportShell>
+      footer={(rows) => (
+        <tr>
+          <FootLabel colSpan={LABEL_SPAN}>Totals ({plural(rows.length)})</FootLabel>
+          <FootCell>{sum(rows, (d) => d.members).toLocaleString("en-GB")}</FootCell>
+          <FootCell>
+            {gbp(
+              sum(rows, (d) => d.revenue),
+              2,
+            )}
+          </FootCell>
+          <FootCell>
+            {gbp(
+              sum(rows, (d) => d.accrued),
+              2,
+            )}
+          </FootCell>
+          <FootCell>
+            {gbp(
+              sum(rows, (d) => d.claimed),
+              2,
+            )}
+          </FootCell>
+          <FootCell>
+            {gbp(
+              sum(rows, (d) => d.paid),
+              2,
+            )}
+          </FootCell>
+          <FootCell>{gbp(sum(rows, outstanding), 2)}</FootCell>
+        </tr>
+      )}
+    />
   );
 }

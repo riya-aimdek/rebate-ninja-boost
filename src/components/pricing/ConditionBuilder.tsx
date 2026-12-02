@@ -69,7 +69,7 @@ function convertValue(c: Condition, nextOp: string): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* Validation and summary — used by the rule page as well.             */
+/* Validation and summary: used by the rule page as well.              */
 /* ------------------------------------------------------------------ */
 
 /** Blocking problem with a condition, phrased as what to do next. */
@@ -123,7 +123,7 @@ const one = (c: Condition) => `${c.attribute} ${opLabel(c)} ${valueText(c)}`;
 
 /** Plain-English "applies when" sentence: AND conditions, then each OR group in brackets. */
 export function friendlySummary(conds: Condition[]): string {
-  if (conds.length === 0) return "No conditions yet — the rule will not apply to anything.";
+  if (conds.length === 0) return "No conditions yet. The rule will not apply to anything.";
   const plain = conds.filter((c) => !c.group).map(one);
   const groups = new Map<number, Condition[]>();
   conds.forEach((c) => c.group && groups.set(c.group, [...(groups.get(c.group) ?? []), c]));
@@ -379,7 +379,7 @@ export function ConditionBuilder({
               <p id={`rule-cond-${i}-blocked`} className="text-xs text-warning-foreground mt-1.5 flex items-start gap-1">
                 <AlertTriangle className="size-3.5 mt-0.5 shrink-0" aria-hidden />
                 <span>
-                  {blocked.join(", ")} {blocked.length === 1 ? "is" : "are"} blocked in the ERP — price list lines for {blocked.length === 1 ? "it" : "them"} are rejected (PRODUCT_BLOCKED).
+                  {blocked.join(", ")} {blocked.length === 1 ? "is" : "are"} blocked in the ERP, so price list lines for {blocked.length === 1 ? "it" : "them"} are rejected (PRODUCT_BLOCKED).
                 </span>
               </p>
             )}
@@ -420,7 +420,7 @@ export function ConditionBuilder({
               )}
             </div>
             <div className="space-y-3">{members.map((m, k) => row(m.i, k === 0 ? "Either" : "Or", `OR group ${n} option ${k + 1}`))}</div>
-            {members.length < 2 && <p className="text-xs text-muted-foreground mt-2">Add another option — with one option this group works like an AND condition.</p>}
+            {members.length < 2 && <p className="text-xs text-muted-foreground mt-2">Add another option. With one option this group works like an AND condition.</p>}
             {!readOnly && (
               <Btn variant="ghost" size="sm" icon={Plus} className="mt-3 -ml-3" onClick={() => add(g)}>
                 Add option

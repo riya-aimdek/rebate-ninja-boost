@@ -1,5 +1,5 @@
 /* Mock data for the Pricing Management module.
- * Enumerations mirror "User Stories – Pricing Management" (Oct 26, 2026) exactly.
+ * Enumerations mirror "User Stories: Pricing Management" (Oct 26, 2026) exactly.
  * Example values reuse the ones given in the acceptance criteria (A-100, Widget, Acme, EU Base 2026 …). */
 
 /* ---------------- Enumerations ---------------- */
@@ -199,7 +199,7 @@ export const SEGMENT_HISTORY: SegmentAssignment[] = [
   { customerId: "C-004", segment: "SMB", from: "2024-01-01", to: "2026-06-14", method: "VOLUME" },
   { customerId: "C-004", segment: "Mid-Market", from: "2026-06-15", method: "VOLUME", reason: "Rolling 12-month volume reached 1,050,000 (threshold 1,000,000)" },
   { customerId: "C-1", segment: "Mid-Market", from: "2025-01-01", to: "2026-03-31", method: "ATTRIBUTE" },
-  { customerId: "C-1", segment: "Distributor", from: "2026-04-01", method: "ATTRIBUTE", reason: "Matched Mid-Market (priority 20) and Distributor (priority 10) — lower number wins" },
+  { customerId: "C-1", segment: "Distributor", from: "2026-04-01", method: "ATTRIBUTE", reason: "Matched Mid-Market (priority 20) and Distributor (priority 10); lower number wins" },
 ];
 
 /** Rolling-volume changes received from the ERP since the last segment evaluation (US-ST-02 AC#4). */
@@ -244,7 +244,7 @@ export const APPROVED_COST_SOURCES = [
 
 export const REJECTED_COST_PAYLOADS = [
   { at: "2026-10-27 22:41", source: "ftp-legacy-costs", reason: "Source not registered as approved (no service account mapping)", records: 1240 },
-  { at: "2026-10-26 03:05", source: "LANDED via Landed Cost Engine", reason: "COST_PERIOD_OVERLAP — A-100 LANDED 2026-06-01…2027-06-01 overlaps 2026-01-01…2026-12-31", records: 1 },
+  { at: "2026-10-26 03:05", source: "LANDED via Landed Cost Engine", reason: "COST_PERIOD_OVERLAP: A-100 LANDED 2026-06-01…2027-06-01 overlaps 2026-01-01…2026-12-31", records: 1 },
 ];
 
 export const MARGIN_COST_DEFINITION: CostType[] = ["LANDED", "FREIGHT"];
@@ -449,9 +449,9 @@ export type PricingRule = {
 };
 
 export const RULES: PricingRule[] = [
-  { id: "R-101", name: "Customer A — Widget", type: "CUSTOMER_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 1, priority: 10, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Customer A" }, { attribute: "Product", operator: "Equal To", value: "Widget" }], action: { type: "SET_PRICE", value: "95.00" }, effectiveFrom: "2026-01-01", owner: "Neel Kamat", lastUpdated: "2026-01-02 10:00" },
-  { id: "R-102", name: "Customer B — Widget", type: "CUSTOMER_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 1, priority: 10, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Customer B" }, { attribute: "Product", operator: "Equal To", value: "Widget" }], action: { type: "SET_PRICE", value: "92.00" }, effectiveFrom: "2026-01-01", owner: "Neel Kamat", lastUpdated: "2026-01-02 10:00" },
-  { id: "R-103", name: "Customer C — Widget", type: "CUSTOMER_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 1, priority: 10, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Customer C" }, { attribute: "Product", operator: "Equal To", value: "Widget" }], action: { type: "SET_PRICE", value: "88.00" }, effectiveFrom: "2026-01-01", owner: "Neel Kamat", lastUpdated: "2026-01-02 10:00" },
+  { id: "R-101", name: "Customer A · Widget", type: "CUSTOMER_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 1, priority: 10, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Customer A" }, { attribute: "Product", operator: "Equal To", value: "Widget" }], action: { type: "SET_PRICE", value: "95.00" }, effectiveFrom: "2026-01-01", owner: "Neel Kamat", lastUpdated: "2026-01-02 10:00" },
+  { id: "R-102", name: "Customer B · Widget", type: "CUSTOMER_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 1, priority: 10, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Customer B" }, { attribute: "Product", operator: "Equal To", value: "Widget" }], action: { type: "SET_PRICE", value: "92.00" }, effectiveFrom: "2026-01-01", owner: "Neel Kamat", lastUpdated: "2026-01-02 10:00" },
+  { id: "R-103", name: "Customer C · Widget", type: "CUSTOMER_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 1, priority: 10, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Customer C" }, { attribute: "Product", operator: "Equal To", value: "Widget" }], action: { type: "SET_PRICE", value: "88.00" }, effectiveFrom: "2026-01-01", owner: "Neel Kamat", lastUpdated: "2026-01-02 10:00" },
   { id: "R-110", name: "SMB Discount", type: "DISCOUNT", strategy: "ATTRIBUTE_BASED", status: "ACTIVE", version: 3, priority: 30, conditions: [{ attribute: "Customer Segment", operator: "Equal To", value: "SMB" }], action: { type: "DISCOUNT_PCT", value: "4" }, effectiveFrom: "2026-01-01", owner: "Priya Nair", lastUpdated: "2026-04-11 13:20" },
   { id: "R-110v4", name: "SMB Discount", type: "DISCOUNT", strategy: "ATTRIBUTE_BASED", status: "DRAFT", version: 4, priority: 30, conditions: [{ attribute: "Customer Segment", operator: "Equal To", value: "SMB" }], action: { type: "DISCOUNT_PCT", value: "3" }, effectiveFrom: "2027-01-01", owner: "Priya Nair", lastUpdated: "2026-10-28 16:00", reasonCode: "ANNUAL_PRICE_INCREASE" },
   { id: "R-120", name: "Acme Combination Q4", type: "CONTRACT_PRICE", strategy: "VALUE_BASED", status: "ACTIVE", version: 2, priority: 5, conditions: [{ attribute: "Customer", operator: "Equal To", value: "Acme Global" }, { attribute: "Product", operator: "Equal To", value: "Widget" }, { attribute: "Quantity", operator: "Greater Than Equal To", value: "500" }, { attribute: "Date", operator: "Between", value: "2026-10-01 … 2026-12-31" }], action: { type: "SET_PRICE", value: "89.00" }, effectiveFrom: "2026-10-01", effectiveTo: "2026-12-31", owner: "Neel Kamat", lastUpdated: "2026-09-25 09:00" },
@@ -491,7 +491,7 @@ export const SEGMENTS: Segment[] = [
   { id: "SG-03", name: "Mid-Market", kind: "CUSTOMER", method: "VOLUME", definition: "Rolling 12-month REVENUE ≥ 1,000,000", priority: 20, members: 188, status: "ACTIVE", priceStructure: "UK Base 2026", volumeMetric: "REVENUE", trailingMonths: 12, threshold: 1_000_000, lastEvaluated: "2026-10-29 01:30" },
   { id: "SG-04", name: "SMB", kind: "CUSTOMER", method: "VOLUME", definition: "Rolling 12-month REVENUE < 1,000,000", priority: 30, members: 1_204, status: "ACTIVE", priceStructure: "UK Base 2026 + SMB Discount", volumeMetric: "REVENUE", trailingMonths: 12, threshold: 0, lastEvaluated: "2026-10-29 01:30" },
   { id: "SG-05", name: "Distributor", kind: "CUSTOMER", method: "ATTRIBUTE", definition: "Channel = Distributor", priority: 10, members: 37, status: "ACTIVE", priceStructure: "UK Distributor 2026", lastEvaluated: "2026-10-29 01:30" },
-  { id: "SG-06", name: "Retailer", kind: "CUSTOMER", method: "AI_DERIVED", definition: "Cluster #4 — high frequency, low basket", priority: 40, members: 311, status: "ACTIVE", modelVersion: "seg-km-2026.09", confidence: 0.82, lastEvaluated: "2026-10-29 01:30" },
+  { id: "SG-06", name: "Retailer", kind: "CUSTOMER", method: "AI_DERIVED", definition: "Cluster #4: high frequency, low basket", priority: 40, members: 311, status: "ACTIVE", modelVersion: "seg-km-2026.09", confidence: 0.82, lastEvaluated: "2026-10-29 01:30" },
   { id: "SG-11", name: "Premium", kind: "PRODUCT", method: "ATTRIBUTE", definition: "Margin ≥ 40% AND Brand In (AirFlow, Warmly)", priority: 10, members: 86, status: "ACTIVE", lastEvaluated: "2026-10-29 01:35" },
   { id: "SG-12", name: "Standard", kind: "PRODUCT", method: "ATTRIBUTE", definition: "Default product segment", priority: 50, members: 2_410, status: "ACTIVE", lastEvaluated: "2026-10-29 01:35" },
   { id: "SG-13", name: "Commodity", kind: "PRODUCT", method: "ATTRIBUTE", definition: "Category In (Cable, Fasteners) AND price elasticity > 1.5", priority: 20, members: 640, status: "ACTIVE", lastEvaluated: "2026-10-29 01:35" },
@@ -509,7 +509,7 @@ export type PrecedenceVersion = {
   by: string;
   at: string;
   status: "PENDING_APPROVAL" | "SCHEDULED" | "ACTIVE" | "SUPERSEDED" | "REJECTED" | "WITHDRAWN";
-  /** Approval decision (approve / reject) — approver must differ from `by`. */
+  /** Approval decision (approve / reject). The approver must differ from `by`. */
   decidedBy?: string;
   decidedAt?: string;
   comment?: string;
@@ -630,9 +630,9 @@ export type Proposal = {
 export const PROPOSALS: Proposal[] = [
   { id: "PCP-501", sku: "A-100", ruleId: "RP-01", trigger: "COST_CHANGE · STANDARD 70 → 78.40 (+12%)", eventId: "EVT-77", currentPrice: 110, proposedPrice: 118.8, uncappedPrice: 123.2, flags: ["Capped at maxIncreasePct 8%"], status: "PENDING_APPROVAL", createdAt: "2026-10-29 12:10" },
   { id: "PCP-502", sku: "A-100", ruleId: "RP-01", trigger: "COST_CHANGE · FREIGHT 5 → 5.40", eventId: "EVT-79", currentPrice: 110, proposedPrice: 110, uncappedPrice: 110.6, flags: [], status: "SUPPRESSED", createdAt: "2026-10-29 14:10", note: "Suppressed by cooldown (24h; last proposal 2h ago)" },
-  { id: "PCP-503", sku: "LT-PNL-60", ruleId: "RP-03", trigger: "COMPETITOR_PRICE_CHANGE · VoltDirect 31.99 → 22.49", eventId: "EVT-81", currentPrice: 34.5, proposedPrice: 23.33, uncappedPrice: 22.49, flags: ["Capped by guardrail — 22% margin floor"], status: "PENDING_APPROVAL", createdAt: "2026-10-29 09:42" },
+  { id: "PCP-503", sku: "LT-PNL-60", ruleId: "RP-03", trigger: "COMPETITOR_PRICE_CHANGE · VoltDirect 31.99 → 22.49", eventId: "EVT-81", currentPrice: 34.5, proposedPrice: 23.33, uncappedPrice: 22.49, flags: ["Capped by guardrail: 22% margin floor"], status: "PENDING_APPROVAL", createdAt: "2026-10-29 09:42" },
   { id: "PCP-504", sku: "CB-2.5", ruleId: "RP-02", trigger: "INDEX_CHANGE · Copper 60 → 66", eventId: "EVT-74", currentPrice: 90, proposedPrice: 96, uncappedPrice: 96, flags: [], status: "APPROVED", createdAt: "2026-10-28 08:00", note: "Auto-approved (inside policy)" },
-  { id: "PCP-505", sku: "LT-DWN-10", ruleId: "RP-03", trigger: "COMPETITOR_PRICE_CHANGE · BrightCo 82.00", eventId: "EVT-83", currentPrice: 79, proposedPrice: 79, uncappedPrice: 79, flags: ["Competitor data stale — ignored"], status: "SUPPRESSED", createdAt: "2026-10-29 10:05", note: "competitor data stale" },
+  { id: "PCP-505", sku: "LT-DWN-10", ruleId: "RP-03", trigger: "COMPETITOR_PRICE_CHANGE · BrightCo 82.00", eventId: "EVT-83", currentPrice: 79, proposedPrice: 79, uncappedPrice: 79, flags: ["Competitor data stale, ignored"], status: "SUPPRESSED", createdAt: "2026-10-29 10:05", note: "competitor data stale" },
 ];
 
 /* ---------------- Optimization ---------------- */
@@ -670,7 +670,7 @@ export const RECOMMENDATIONS: Recommendation[] = [
     factors: [{ name: "Competitor index (0.88)", direction: "down", contribution: 41 }, { name: "Win rate at price point (38%)", direction: "down", contribution: 24 }, { name: "Elasticity (−1.9, elastic)", direction: "down", contribution: 17 }, { name: "Inventory (overstock 14 wks)", direction: "down", contribution: 11 }, { name: "Cost change (0%)", direction: "up", contribution: 7 }] },
   { id: "REC-9004", sku: "SW-RCD-63", product: "RCD 63A Type A", customer: "Rashi Electronics Group", currentPrice: 38, suggestedPrice: 40.1, currency: "GBP", uom: "EA", marginImpact: 2_310, confidence: 0.52, method: "ML", runId: "RUN-32", objective: "PROTECT_SHARE", expiresAt: "2026-11-05", expired: false, status: "OPEN", missingInputs: ["Inventory"],
     factors: [{ name: "Cost change (+3.1%)", direction: "up", contribution: 33 }, { name: "Segment target margin", direction: "up", contribution: 25 }, { name: "Elasticity (−0.8)", direction: "up", contribution: 18 }, { name: "Win rate at price point (55%)", direction: "down", contribution: 14 }, { name: "Competitor index (1.00)", direction: "up", contribution: 10 }] },
-  { id: "REC-9005", sku: "EW-3110", product: "MVHR Unit 310 Plus", customer: "Acme UK", currentPrice: 780, suggestedPrice: 747, currency: "GBP", uom: "EA", marginImpact: 0, confidence: 0.4, method: "RULE_BASED", coldStartReason: "Only 7 observations (minimum 50) — new product launched 2026-10-01", runId: "RUN-31", objective: "MAX_MARGIN", expiresAt: "2026-11-12", expired: false, status: "OPEN",
+  { id: "REC-9005", sku: "EW-3110", product: "MVHR Unit 310 Plus", customer: "Acme UK", currentPrice: 780, suggestedPrice: 747, currency: "GBP", uom: "EA", marginImpact: 0, confidence: 0.4, method: "RULE_BASED", coldStartReason: "Only 7 observations (minimum 50). New product launched 2026-10-01", runId: "RUN-31", objective: "MAX_MARGIN", expiresAt: "2026-11-12", expired: false, status: "OPEN",
     factors: [{ name: "Cost-plus default (LANDED + 50%)", direction: "up", contribution: 100 }] },
   { id: "REC-8890", sku: "HT-ELE-2K", product: "Electric Panel Heater 2kW", customer: "Arrow Electronics India Group", currentPrice: 149, suggestedPrice: 156, currency: "GBP", uom: "EA", marginImpact: 3_480, confidence: 0.79, method: "ML", runId: "RUN-29", objective: "MAX_REVENUE", expiresAt: "2026-10-20", expired: true, status: "EXPIRED",
     factors: [{ name: "Seasonality (winter)", direction: "up", contribution: 38 }, { name: "Elasticity (−0.5)", direction: "up", contribution: 22 }, { name: "Win rate", direction: "up", contribution: 16 }, { name: "Competitor index", direction: "up", contribution: 14 }, { name: "Cost change", direction: "up", contribution: 10 }] },
@@ -694,7 +694,7 @@ export type OptRun = {
   note?: string;
 };
 export const OPT_RUNS: OptRun[] = [
-  { id: "RUN-32", name: "Lighting share defence", objective: "PROTECT_SHARE", scope: "Lighting · UK · Retail", inputs: ["Historical demand", "Seasonality", "Customer segment", "Product", "Geography"], status: "COMPLETED", recommendations: 412, avgConfidence: 0.63, modelVersion: "elast-gbm-3.2", createdBy: "Riya Shah", createdAt: "2026-10-28 20:00", note: "Inventory data unavailable — confidence reduced" },
+  { id: "RUN-32", name: "Lighting share defence", objective: "PROTECT_SHARE", scope: "Lighting · UK · Retail", inputs: ["Historical demand", "Seasonality", "Customer segment", "Product", "Geography"], status: "COMPLETED", recommendations: 412, avgConfidence: 0.63, modelVersion: "elast-gbm-3.2", createdBy: "Riya Shah", createdAt: "2026-10-28 20:00", note: "Inventory data unavailable, so confidence reduced" },
   { id: "RUN-31", name: "Q4 margin capture", objective: "MAX_MARGIN", scope: "All · UK · Distributor", inputs: [...DEMAND_INPUTS], status: "COMPLETED", recommendations: 1_288, avgConfidence: 0.77, modelVersion: "elast-gbm-3.2", createdBy: "Priya Nair", createdAt: "2026-10-27 20:00" },
   { id: "RUN-33", name: "Volume push Q1", objective: "MAX_VOLUME", scope: "Cable · UK", inputs: [...DEMAND_INPUTS], status: "RUNNING", recommendations: 0, modelVersion: "elast-gbm-3.2", createdBy: "Tom Hale", createdAt: "2026-10-29 13:40" },
   { id: "RUN-34", name: "Enterprise target margin", objective: "TARGET_MARGIN", targetMarginPct: 28, scope: "Enterprise · All regions", inputs: ["Historical demand", "Customer segment", "Product"], status: "DRAFT", recommendations: 0, modelVersion: "elast-gbm-3.2", createdBy: "Priya Nair", createdAt: "2026-10-29 10:00" },
@@ -720,7 +720,7 @@ export type Simulation = {
 };
 export const SIMULATION_BASELINE = { revenue: 84_000_000, volume: 1_920_000, margin: 21_400_000 };
 export const SIMULATIONS: Simulation[] = [
-  { id: "SIM-14", name: "FY27 list increase options", baseline: "Historical: Oct 2025 – Sep 2026", horizonMonths: 12, elasticitySource: "MODEL", modelVersion: "elast-gbm-3.2", createdBy: "Priya Nair", createdAt: "2026-10-27 16:00",
+  { id: "SIM-14", name: "FY27 list increase options", baseline: "Historical: Oct 2025 to Sep 2026", horizonMonths: 12, elasticitySource: "MODEL", modelVersion: "elast-gbm-3.2", createdBy: "Priya Nair", createdAt: "2026-10-27 16:00",
     scenarios: [{ name: "A +3%", change: "PERCENT +3", revenue: 2_500_000, volumePct: -1, margin: 1_100_000 }, { name: "B +5%", change: "PERCENT +5", revenue: 3_200_000, volumePct: -3, margin: 1_400_000 }] },
 ];
 
@@ -768,7 +768,7 @@ export const DQ_LOG: DqEntry[] = [
   { id: "DQ-1005", entity: "Customer", sourceSystem: "SAP", sourceId: "KUN-155777", code: "VALIDATION_REQUIRED", message: "Mandatory field missing: geography.", firstSeen: "2026-10-22 01:04", lastSeen: "2026-10-22 01:04", occurrenceCount: 1, status: "REPROCESSED", owner: "Riya Shah", job: "SYNC-CUST-1022", resolutionNote: "Country added in SAP; reprocessed OK" },
   { id: "DQ-1006", entity: "Cost", sourceSystem: "Landed Cost Engine", sourceId: "LC-A-100-2026H2", code: "COST_PERIOD_OVERLAP", message: "LANDED cost for A-100 2026-06-01…2027-06-01 overlaps existing 2026-01-01…2026-12-31.", firstSeen: "2026-10-26 03:05", lastSeen: "2026-10-26 03:05", occurrenceCount: 1, status: "OPEN", owner: "Tom Hale", job: "COST-ING-1026" },
   { id: "DQ-1007", entity: "Competitor Price", sourceSystem: "PriceSpider feed", sourceId: "row 418", code: "UNMAPPED_COMPETITOR_SKU", message: "Competitor SKU LH-DL10-W is not mapped to any product.", firstSeen: "2026-10-29 06:00", lastSeen: "2026-10-29 06:00", occurrenceCount: 1, status: "OPEN", owner: "Riya Shah", job: "COMP-FEED-1029" },
-  { id: "DQ-1008", entity: "Product", sourceSystem: "SAP", sourceId: "MAT-430", code: "MISSING_UOM", message: "Unit of Measure is required.", firstSeen: "2026-09-02 02:10", lastSeen: "2026-09-02 02:10", occurrenceCount: 1, status: "IGNORED", owner: "Priya Nair", job: "SYNC-PROD-0902", resolutionNote: "Discontinued service material — not priced" },
+  { id: "DQ-1008", entity: "Product", sourceSystem: "SAP", sourceId: "MAT-430", code: "MISSING_UOM", message: "Unit of Measure is required.", firstSeen: "2026-09-02 02:10", lastSeen: "2026-09-02 02:10", occurrenceCount: 1, status: "IGNORED", owner: "Priya Nair", job: "SYNC-PROD-0902", resolutionNote: "Discontinued service material, not priced" },
 ];
 
 export const SYNC_JOBS = [

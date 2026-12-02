@@ -75,7 +75,7 @@ const ENTITY_ICON: Record<string, LucideIcon> = { Product: Package, Customer: Us
 
 const ENTITIES = ["Product", "Customer", "Cost", "Competitor Price"] as const;
 
-/** Allowed next statuses — OPEN → ACKNOWLEDGED → FIXED_AT_SOURCE → REPROCESSED, or IGNORED. */
+/** Allowed next statuses: OPEN → ACKNOWLEDGED → FIXED_AT_SOURCE → REPROCESSED, or IGNORED. */
 const NEXT: Record<DqStatus, DqStatus[]> = {
   OPEN: ["ACKNOWLEDGED", "IGNORED"],
   ACKNOWLEDGED: ["FIXED_AT_SOURCE", "IGNORED"],
@@ -93,7 +93,7 @@ function SourceRecordLink({ d }: { d: DqEntry }) {
         {p.name} ({p.sku})
       </RecordLink>
     ) : (
-      <RecordLink to="/pricing/products">Not yet in Products — open list</RecordLink>
+      <RecordLink to="/pricing/products">Not yet in Products. Open list</RecordLink>
     );
   }
   if (d.entity === "Customer") {
@@ -103,7 +103,7 @@ function SourceRecordLink({ d }: { d: DqEntry }) {
         {c.name}
       </RecordLink>
     ) : (
-      <RecordLink to="/pricing/customers">Not yet in Customers — open list</RecordLink>
+      <RecordLink to="/pricing/customers">Not yet in Customers. Open list</RecordLink>
     );
   }
   if (d.entity === "Cost") return <RecordLink to="/pricing/costs">Open cost data</RecordLink>;
@@ -195,7 +195,7 @@ function Page() {
 
   const confirmBulkIgnore = () => {
     if (!bulkNote.trim()) {
-      setBulkNoteErr("Add a resolution note — it is stored on every ignored record.");
+      setBulkNoteErr("Add a resolution note. It is stored on every ignored record.");
       return;
     }
     const snap = [...canIgnore];
@@ -243,7 +243,7 @@ function Page() {
     setTimeout(() => {
       update(id, {
         status: "REPROCESSED",
-        resolutionNote: note.trim() || "Re-submitted stored payload — accepted",
+        resolutionNote: note.trim() || "Re-submitted stored payload: accepted",
         lastSeen: `${TODAY} 14:22`,
       });
       setReprocessing(false);
@@ -423,7 +423,7 @@ function Page() {
         }
       />
 
-      {/* Latest job results — created, updated and failed counts; partial success stated (US-MD-01 AC#2). */}
+      {/* Latest job results: created, updated and failed counts; partial success stated (US-MD-01 AC#2). */}
       <section aria-labelledby="dq-jobs-h" className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3">
           <h2 id="dq-jobs-h" className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">
@@ -639,7 +639,7 @@ function Page() {
               setBulkNote(e.target.value);
               setBulkNoteErr(undefined);
             }}
-            placeholder="e.g. Discontinued material — not priced"
+            placeholder="e.g. Discontinued material, not priced"
           />
         </Field>
       </ConfirmDialog>

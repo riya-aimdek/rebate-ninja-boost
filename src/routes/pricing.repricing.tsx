@@ -81,7 +81,7 @@ const EVENTS: EventRow[] = [
     trigger: "COST_CHANGE",
     sku: "A-100",
     rule: "RP-01",
-    outcome: "Duplicate delivery ignored — EVT-77 already produced PCP-501 (no second proposal)",
+    outcome: "Duplicate delivery ignored. EVT-77 already produced PCP-501 (no second proposal)",
     tone: "neutral",
   },
   {
@@ -99,7 +99,7 @@ const EVENTS: EventRow[] = [
     trigger: "COMPETITOR_PRICE_CHANGE",
     sku: "LT-DWN-10",
     rule: "RP-03",
-    outcome: "competitor data stale — price ignored, no change",
+    outcome: "Competitor data stale. Price ignored, no change",
     tone: "neutral",
   },
   {
@@ -117,7 +117,7 @@ const EVENTS: EventRow[] = [
     trigger: "COST_CHANGE",
     sku: "CB-6.0",
     rule: "RP-02",
-    outcome: "Below minimum change threshold (0.3% < 0.5%) — no proposal",
+    outcome: "Below minimum change threshold (0.3% < 0.5%), no proposal",
     tone: "neutral",
   },
   {
@@ -708,7 +708,7 @@ function RepricingPage() {
       {editing && (
         <RuleModal
           rule={editing === "new" ? null : editing}
-          // Next free id from live state — the seed array never grows, so it would reuse ids and overwrite.
+          // Next free id from live state. The seed array never grows, so it would reuse ids and overwrite.
           nextId={`RP-${String(Math.max(0, ...rules.map((x) => Number(x.id.replace(/\D/g, "")) || 0)) + 1).padStart(2, "0")}`}
           onClose={() => setEditing(null)}
           onSave={(r) => {
@@ -739,7 +739,7 @@ function WorkedExample({ rule, proposal, onOpenProposal }: { rule?: RepricingRul
   const cost0 = price0 * (1 - target / 100); // the starting price sits exactly on the target margin
   const rise = 12;
   const cost1 = cost0 * (1 + rise / 100);
-  // Margins are levels, not changes — no +/− sign.
+  // Margins are levels, not changes, so no +/− sign.
   const margin = (price: number, cost: number) => `${(((price - cost) / price) * 100).toFixed(1)}%`;
   const uncapped = cost1 / (1 - target / 100);
   const capped = Math.min(uncapped, price0 * (1 + cap / 100));
@@ -747,7 +747,7 @@ function WorkedExample({ rule, proposal, onOpenProposal }: { rule?: RepricingRul
   const steps: Array<{ label: string; value: string; detail: React.ReactNode; tone?: "warn" | "result" }> = [
     { label: "Starting point", value: money(price0), detail: <>Cost {money(cost0)} → margin <b>{margin(price0, cost0)}</b>, on the {target}% target</> },
     { label: "Cost event", value: `+${rise}%`, detail: <>Cost {money(cost0)} → {money(cost1)}. At the old price, margin drops to <b>{margin(price0, cost1)}</b></>, tone: "warn" },
-    { label: `Price for ${target}% margin`, value: money(uncapped), detail: <>{pct(((uncapped - price0) / price0) * 100)} on the current price{wasCapped ? ` — above the +${cap}% automatic limit` : ""}</> },
+    { label: `Price for ${target}% margin`, value: money(uncapped), detail: <>{pct(((uncapped - price0) / price0) * 100)} on the current price{wasCapped ? `, above the +${cap}% automatic limit` : ""}</> },
     {
       label: "Proposal",
       value: money(capped),
@@ -762,7 +762,7 @@ function WorkedExample({ rule, proposal, onOpenProposal }: { rule?: RepricingRul
   ];
   return (
     <Card
-      title={`Worked example — ${rule.id} ${rule.name}`}
+      title={`Worked example: ${rule.id} ${rule.name}`}
       subtitle={`How a cost rise becomes a capped price proposal, using the rule's current settings: ${target}% target margin, +${cap}% maximum automatic increase.`}
       actions={
         proposal && (
@@ -831,7 +831,7 @@ function validateRule(r: RepricingRule): RuleErrors {
   if (Number.isNaN(r.maxDecreasePct) || !inRange(r.maxDecreasePct, 0, 100))
     e.maxDecreasePct = "Enter a percentage between 0 and 100.";
   if (!e.minChangePct && !e.maxIncreasePct && r.minChangePct > r.maxIncreasePct)
-    e.minChangePct = `The minimum change can't exceed the max increase (${r.maxIncreasePct}%) — no proposal could ever be created.`;
+    e.minChangePct = `The minimum change can't exceed the max increase (${r.maxIncreasePct}%), or no proposal could ever be created.`;
   if (
     Number.isNaN(r.cooldownHours) ||
     !inRange(r.cooldownHours, 0, 720) ||
@@ -991,7 +991,7 @@ function RuleModal({
           </Field>
           <Field
             label="Target margin (%)"
-            hint="Optional — maintain this margin on cost change"
+            hint="Optional. Maintain this margin on cost change"
             error={show("targetMarginPct")}
           >
             <input

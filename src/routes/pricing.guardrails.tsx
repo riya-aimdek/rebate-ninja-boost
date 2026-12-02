@@ -94,9 +94,9 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 const ENFORCEMENT_HINT: Record<string, string> = {
-  HARD_BLOCK: "Hard block — prices outside the limit can't be submitted",
-  REQUIRE_APPROVAL: "Require approval — routes to the approval matrix",
-  WARN: "Warn — shows a warning but allows the price",
+  HARD_BLOCK: "Hard block: prices outside the limit can't be submitted",
+  REQUIRE_APPROVAL: "Require approval: routes to the approval matrix",
+  WARN: "Warn: shows a warning but allows the price",
 };
 
 type HistoryRow = Guardrail & { changedFields: string };
@@ -128,11 +128,11 @@ function validateForm(f: Form, all: Guardrail[], editingId?: string): Record<str
   if (maxNA !== undefined && (Number.isNaN(maxNA) || maxNA < 0 || maxNA > 100)) e["gr-maxdisc-na"] = "Enter a discount between 0 and 100%.";
   else if (maxNA !== undefined && maxD !== undefined && maxNA > maxD) e["gr-maxdisc-na"] = `Can't exceed the maximum discount (${f.maxDiscountPct}%).`;
   if ([f.priceFloor, f.priceCeiling, f.minMarginPct, f.maxDiscountPct, f.maxDiscountNoApprovalPct].every((x) => x.trim() === ""))
-    e["gr-floor"] = e["gr-floor"] ?? "Set at least one limit — a floor, ceiling, margin or discount.";
+    e["gr-floor"] = e["gr-floor"] ?? "Set at least one limit: a floor, ceiling, margin or discount.";
   if (!f.effectiveFrom) e["gr-from"] = "Choose the date this guardrail starts.";
   else if (f.effectiveFrom < TODAY) e["gr-from"] = "Choose today or a future date.";
   if (f.effectiveTo && f.effectiveFrom && f.effectiveTo < f.effectiveFrom) e["gr-to"] = "The end date must be on or after the start date.";
-  if (!f.reasonCode) e["gr-reason"] = "Select why this guardrail is changing — it is kept in the history.";
+  if (!f.reasonCode) e["gr-reason"] = "Select why this guardrail is changing. It is kept in the history.";
   else if (f.reasonCode === "OTHER" && !f.reasonText.trim()) e["gr-reason-text"] = "Describe the reason for this change.";
   return e;
 }
@@ -424,7 +424,7 @@ function Page() {
         onClose={() => setEditing(null)}
         dismissible={!dirty && !saving}
         size="lg"
-        title={editing === "new" ? "Create guardrail" : `Edit ${editing?.id} — creates version ${(editing?.version ?? 0) + 1}`}
+        title={editing === "new" ? "Create guardrail" : `Edit ${editing?.id} (creates version ${(editing?.version ?? 0) + 1})`}
         subtitle={dirty ? "Unsaved changes · limits are effective-dated and versioned." : "Limits are effective-dated and versioned. History is retained."}
         footer={
           <>

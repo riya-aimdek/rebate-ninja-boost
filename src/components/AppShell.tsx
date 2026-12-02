@@ -72,7 +72,7 @@ import { markRead } from "@/lib/pricing/deals";
 import { ROLE_LABEL, USERS, can, setPersona, useSession, type Module, type Role } from "@/lib/pricing/session";
 
 /* ------------------------------------------------------------------ */
-/* Navigation — single source of truth for every routed page          */
+/* Navigation: single source of truth for every routed page           */
 /* ------------------------------------------------------------------ */
 
 export type NavLink = {
@@ -195,7 +195,7 @@ export const REBATE_NAV: NavSection[] = [
     title: "",
     items: [
       { icon: Calculator, label: "Rebate modelling", to: "/rebate-modeling", keywords: "rebate program model tiers accrual calculator", exclude: PARTNER },
-      { icon: FileBarChart, label: "Rebate reports", to: "/reports", keywords: "payout accrual settlement eligibility program register", exclude: PARTNER },
+      { icon: FileBarChart, label: "Rebate reports", to: "/reports", keywords: "program register accrual settlement liability ageing claim variance tier forecast mdf gl journal period close renewal roi", exclude: PARTNER },
     ],
   },
 ];
@@ -231,7 +231,7 @@ function useVisibleNav() {
   return visibleSections(appByKey(useCurrentApp()).nav, role);
 }
 
-/** Modules on the product roadmap that have no screen yet — shown disabled so nothing is a dead click.
+/** Modules on the product roadmap that have no screen yet, shown disabled so nothing is a dead click.
  *  Empty: the former entries were Rebate Ninja modules, outside the pricing scope. */
 export const COMING_SOON: string[] = [];
 
@@ -262,7 +262,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
   const home = appByKey(useCurrentApp()).home;
   return (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    <Link to={home as any} className="flex items-center gap-3 rounded-md" aria-label="Rebate Ninja — go to this app's home page">
+    <Link to={home as any} className="flex items-center gap-3 rounded-md" aria-label="Rebate Ninja: go to this app's home page">
       <span className="size-10 rounded-md bg-white grid place-items-center shrink-0" aria-hidden>
         <svg viewBox="0 0 24 24" className="size-7 text-brand" fill="none" stroke="currentColor" strokeWidth={2.4}>
           <path d="M3 17l6-6 4 4 7-8" strokeLinecap="round" strokeLinejoin="round" />
@@ -508,7 +508,7 @@ function AppSwitcher({ collapsed = false, onNavigate }: { collapsed?: boolean; o
   const trigger = (
     <button
       type="button"
-      aria-label={`Switch app — current: ${current.label}`}
+      aria-label={`Switch app (current: ${current.label})`}
       aria-expanded={open}
       className={`flex items-center gap-3 w-full rounded-lg text-white bg-white/5 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
         collapsed ? "justify-center h-10" : "min-h-12 py-2 px-2.5"
@@ -542,7 +542,13 @@ function AppSwitcher({ collapsed = false, onNavigate }: { collapsed?: boolean; o
         ) : (
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
         )}
-        <PopoverContent side={collapsed ? "right" : "top"} align="start" sideOffset={8} className="w-60 max-w-[calc(100vw-2rem)] p-0">
+        {/* Expanded: exactly as wide as the switcher button, so menu and button line up. Rail: a fixed width. */}
+        <PopoverContent
+          side={collapsed ? "right" : "top"}
+          align="start"
+          sideOffset={8}
+          className={`${collapsed ? "w-60" : "w-[var(--radix-popover-trigger-width)]"} max-w-[calc(100vw-2rem)] p-0`}
+        >
           <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground" id="app-switch-label">
             Switch app
           </p>
@@ -974,7 +980,7 @@ function AccountMenu() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Account — ${user.name}, ${ROLE_LABEL[user.role]}`}
+          aria-label={`Account: ${user.name}, ${ROLE_LABEL[user.role]}`}
           className="size-10 shrink-0 rounded-full bg-brand-strong text-brand-foreground grid place-items-center font-semibold text-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         >
           {initials}

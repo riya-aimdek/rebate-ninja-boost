@@ -51,7 +51,7 @@ export const Route = createFileRoute("/pricing/admin/integrations")({
   ),
 });
 
-const VIEW_ONLY = "View only — running, replaying or switching integrations needs System Admin full access.";
+const VIEW_ONLY = "View only: running, replaying or switching integrations needs System Admin full access.";
 
 type TabKey = "integrations" | "events" | "errors" | "api";
 const STATUS_TONE: Record<IntegrationStatus, Tone> = { HEALTHY: "success", DEGRADED: "warning", FAILED: "danger", DISABLED: "neutral" };
@@ -269,7 +269,7 @@ function EventsTab({ events, setEvents, editable }: { events: BusEvent[]; setEve
     window.setTimeout(() => {
       setReplaying(null);
       setEvents(events.map((e) => (e.id === ev.id ? { ...e, status: "PROCESSED", attempts: e.attempts + 1, latencyMs: 730, error: undefined } : e)));
-      toast.success(`${ev.id} replayed`, { description: "Processed once — consumers are idempotent, so a replay never duplicates data." });
+      toast.success(`${ev.id} replayed`, { description: "Processed once. Consumers are idempotent, so a replay never duplicates data." });
     }, 800);
   };
   const simulate = () => {

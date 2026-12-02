@@ -121,7 +121,7 @@ function Page() {
     <PricingLayout crumbs={[{ label: "Pricing", to: "/pricing" }, { label: "Price execution" }, { label: "Publications" }]}>
       <ListHeader
         title="Publications"
-        subtitle="Send approved, effective prices to the ERP, CRM and other systems — and track, retry or reverse every attempt."
+        subtitle="Send approved, effective prices to the ERP, CRM and other systems, and track, retry or reverse every attempt."
         actions={
           operator ? (
             <Btn icon={Send} onClick={() => setPublishOpen(true)}>
@@ -210,7 +210,7 @@ function PublishModal({ onClose, pubs, save, dests, userId, onKey, onDone }: { o
     // Same list version to the same destination for the same run date is the same request, whatever key it was sent with.
     const dup = pubs.find((p) => p.kind === "PUBLICATION" && p.listId === list.id && p.listVersion === `v${list.version}` && p.destinationId === dest.id && p.runDate === runDate);
     if (dup) {
-      toast.info(`Already processed — ${dup.id} returned`, { description: "Same list version, destination and date. No duplicate prices were sent (idempotency key reused)." });
+      toast.info(`Already processed: ${dup.id} returned`, { description: "Same list version, destination and date. No duplicate prices were sent (idempotency key reused)." });
       onClose();
       return;
     }
@@ -263,7 +263,7 @@ function PublishModal({ onClose, pubs, save, dests, userId, onKey, onDone }: { o
       const heldNote = held.length ? ` ${held.length} held until ${held[0].effectiveFrom}.` : "";
       if (status === "SUCCEEDED") notifySuccess(`${pub.id} published`, `${sent.length} records sent to ${dest.name}.${heldNote}`);
       else {
-        toast.error(status === "FAILED" ? `${pub.id} failed — nothing was sent` : `${pub.id} partly succeeded`, { description: `${rejected.length} record${rejected.length === 1 ? "" : "s"} rejected at the gate and logged.${heldNote}` });
+        toast.error(status === "FAILED" ? `${pub.id} failed, nothing was sent` : `${pub.id} partly succeeded`, { description: `${rejected.length} record${rejected.length === 1 ? "" : "s"} rejected at the gate and logged.${heldNote}` });
         pushNotification({ event: "PUBLICATION_FAILURE", recipientId: userId, at: NOW, title: `Publication ${pub.id} ${status === "FAILED" ? "failed" : "partly failed"}`, body: `${rejected.length} of ${records.length} records rejected for ${dest.name}.`, link: { to: "/pricing/publications" }, deliveries: [{ channel: "IN_APP", status: "DELIVERED", attempts: 1 }, { channel: "EMAIL", status: "DELIVERED", attempts: 1 }] });
       }
     }, 800);
@@ -367,7 +367,7 @@ function PublishModal({ onClose, pubs, save, dests, userId, onKey, onDone }: { o
               )}
             </pre>
             <p className="text-xs text-muted-foreground mt-1">
-              Idempotency key <code>{key}</code> — publishing the same version to the same destination on the same date again returns the original result.
+              Idempotency key <code>{key}</code>. Publishing the same version to the same destination on the same date again returns the original result.
             </p>
           </details>
         )}
@@ -549,7 +549,7 @@ function PublicationDrawer({ pub, all, onClose, update, save, operator, userId, 
       {pub.awaitingApprovalBy && (
         <InfoBanner tone="warning" title="Waiting for approval">
           The original change went through the approval matrix, so this {humanize(pub.kind).toLowerCase()} does too.{" "}
-          {isApprover ? "You're the approver — review it and send it when it's right." : `${userName(pub.awaitingApprovalBy)} approves it before it is sent${selfRequested ? "; you requested it, so you can't approve it yourself" : ""}.`}
+          {isApprover ? "You're the approver. Review it and send it when it's right." : `${userName(pub.awaitingApprovalBy)} approves it before it is sent${selfRequested ? "; you requested it, so you can't approve it yourself" : ""}.`}
         </InfoBanner>
       )}
       <section className="bg-card border border-border rounded-xl px-5">
@@ -617,7 +617,7 @@ function PublicationDrawer({ pub, all, onClose, update, save, operator, userId, 
         </div>
         <ErrorBanner error={error} onClose={() => setError(null)} note="Nothing was resent." />
         {problems.length === 0 ? (
-          <p className="text-base text-muted-foreground">No failures — every record was delivered.</p>
+          <p className="text-base text-muted-foreground">No failures. Every record was delivered.</p>
         ) : (
           <ul className="space-y-2">
             {problems.map((r) => (
@@ -639,7 +639,7 @@ function PublicationDrawer({ pub, all, onClose, update, save, operator, userId, 
                     <Flag tone={r.error?.retryable ? "warning" : "danger"}>{r.error?.retryable ? "Retry eligible" : "Not retry eligible"}</Flag>
                   </div>
                   <p className="mt-1">
-                    <code className="text-sm">{r.error?.code}</code> — {r.error?.message}
+                    <code className="text-sm">{r.error?.code}</code>: {r.error?.message}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">Attempts: {r.attempts}</p>
                 </div>
@@ -759,7 +759,7 @@ function RollbackModal({ pub, dest, pending, userId, onClose, onCreate, nextId }
         pushNotification({ event: "DECISION_MADE", recipientId: pub.triggeredBy, at: NOW, title: `${pub.id} is being reversed`, body: `${userName(userId)} requested a ${humanize(mode).toLowerCase()}: ${comments.trim()}`, link: { to: "/pricing/publications" }, deliveries: [{ channel: "IN_APP", status: "DELIVERED", attempts: 1 }, { channel: "EMAIL", status: "DELIVERED", attempts: 1 }] });
       setBusy(false);
       setConfirm(false);
-      toast.success(`${created.id} created — waiting for approval`, {
+      toast.success(`${created.id} created and waiting for approval`, {
         description: `${mode === "COMPENSATING_CHANGE" ? `${dest.name} can't roll back, so a compensating change restores the previous prices. ` : ""}${userName(approver)}, the requester and affected account owners were notified. ${pub.id} stays in the history.`,
       });
     }, 600);
@@ -773,7 +773,7 @@ function RollbackModal({ pub, dest, pending, userId, onClose, onCreate, nextId }
         onClose={onClose}
         dismissible={!comments && !reasonCode}
         title={`Roll back ${pub.id}`}
-        subtitle={`${pub.listName} ${pub.listVersion} on ${dest.name}. Nothing is deleted — the original, the request and the correction all stay in the audit history.`}
+        subtitle={`${pub.listName} ${pub.listVersion} on ${dest.name}. Nothing is deleted: the original, the request and the correction all stay in the audit history.`}
         footer={
           <>
             <MissingHint id={rollbackHintId} missing={missingRollback} />
@@ -940,7 +940,7 @@ function DestinationForm({ dest, onClose, onSave }: { dest: Destination; onClose
   const dirty = JSON.stringify(f) !== JSON.stringify(dest) || !!secret;
   const errs: Record<string, string> = {};
   if (!f.name.trim()) errs["d-name"] = "Enter a name people will recognise.";
-  if (!/^(https|sftp|snowflake):\/\//.test(f.endpoint)) errs["d-endpoint"] = "Use an https://, sftp:// or snowflake:// address — plain http isn't allowed (TLS 1.2+).";
+  if (!/^(https|sftp|snowflake):\/\//.test(f.endpoint)) errs["d-endpoint"] = "Use an https://, sftp:// or snowflake:// address. Plain http isn't allowed (TLS 1.2+).";
   if (!(f.batchSize >= 1 && f.batchSize <= 50_000)) errs["d-batch"] = "Enter a batch size from 1 to 50,000.";
   if (f.authorizedRegions.length === 0) errs["d-regions"] = "Authorize at least one region.";
   if (f.authorizedListTypes.length === 0) errs["d-types"] = "Authorize at least one list type.";
@@ -1014,7 +1014,7 @@ function DestinationForm({ dest, onClose, onSave }: { dest: Destination; onClose
           <select className={inputCls} value={f.rollback} onChange={(e) => setF({ ...f, rollback: e.target.value as Destination["rollback"] })}>
             {ROLLBACK_CAPABILITIES.map((r) => (
               <option key={r} value={r}>
-                {r === "NONE" ? "None — compensating changes" : humanize(r)}
+                {r === "NONE" ? "None (compensating changes)" : humanize(r)}
               </option>
             ))}
           </select>
@@ -1091,7 +1091,7 @@ function ReadApiTab() {
     }, 350);
   };
   return (
-    <Card title="Price read API" subtitle="Synchronous lookup for downstream systems. Returns the approved price effective on the requested date — never a draft." actions={<Tag tone="info">Rate limit 600 req/min · headers X-RateLimit-*</Tag>}>
+    <Card title="Price read API" subtitle="Synchronous lookup for downstream systems. Returns the approved price effective on the requested date, never a draft." actions={<Tag tone="info">Rate limit 600 req/min · headers X-RateLimit-*</Tag>}>
       <form onSubmit={send} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
         <Field label="Product">
           <select className={inputCls} value={sku} onChange={(e) => setSku(e.target.value)}>
@@ -1166,15 +1166,15 @@ function IdempotencyTab({ keys, setKeys: saveKeys }: { keys: IdemKey[]; setKeys:
     setResp({ status, note, body: { errorCode, errorClass, message, retryable, correlationId: corr(), timestamp: NOW } });
 
   const process = (k: string, b: string, msg: string, concurrent = false) => {
-    if (!k.trim()) return err(422, "VALIDATION_REQUIRED", "VALIDATION", "The Idempotency-Key header is required on every state-changing request.", false, "Rejected — nothing processed.");
+    if (!k.trim()) return err(422, "VALIDATION_REQUIRED", "VALIDATION", "The Idempotency-Key header is required on every state-changing request.", false, "Rejected, nothing processed.");
     const h = bodyHash(b);
     // An expired key is forgotten: the request is treated as new.
     const existing = keys.find((x) => x.key === k.trim() && !keyExpired(x));
     if (existing) {
-      if (existing.bodyHash !== h) return err(409, "IDEMPOTENCY_KEY_REUSED", "CONFLICT", `Key ${k} was first used with a different request body. Use a new key for a different request.`, false, "Rejected — the original result is unchanged.");
+      if (existing.bodyHash !== h) return err(409, "IDEMPOTENCY_KEY_REUSED", "CONFLICT", `Key ${k} was first used with a different request body. Use a new key for a different request.`, false, "Rejected. The original result is unchanged.");
       if (existing.state === "IN_PROGRESS") return err(409, "REQUEST_IN_PROGRESS", "TRANSIENT_TECHNICAL", `A request with key ${k} is still being processed. Retry after it completes.`, true, "Not processed twice.");
       setKeys(keys.map((x) => (x.key === existing.key ? { ...x, replays: x.replays + 1, lastSeen: NOW } : x)));
-      return setResp({ status: 200, note: "Already processed — original result returned, no duplicate active price created.", body: { alreadyProcessed: true, originalResult: existing.result, firstSeen: existing.firstSeen, messageId: existing.messageId ?? null } });
+      return setResp({ status: 200, note: "Already processed. Original result returned, no duplicate active price created.", body: { alreadyProcessed: true, originalResult: existing.result, firstSeen: existing.firstSeen, messageId: existing.messageId ?? null } });
     }
     const dupMsg = msg && keys.find((x) => x.messageId === msg.trim() && x.state === "COMPLETED" && !keyExpired(x));
     if (dupMsg) {
@@ -1236,7 +1236,7 @@ function IdempotencyTab({ keys, setKeys: saveKeys }: { keys: IdemKey[]; setKeys:
           <Field label="Idempotency-Key header">
             <input className={inputCls} value={key} onChange={(e) => setKey(e.target.value)} placeholder="e.g. pub-bl001-v4-20261029" />
           </Field>
-          <Field label="Message ID" hint="Optional — event consumers dedupe on this too.">
+          <Field label="Message ID" hint="Optional. Event consumers dedupe on this too.">
             <input className={inputCls} value={messageId} onChange={(e) => setMessageId(e.target.value)} placeholder="e.g. MSG-1001" />
           </Field>
           <Field label="Body (JSON)" className="md:col-span-3">

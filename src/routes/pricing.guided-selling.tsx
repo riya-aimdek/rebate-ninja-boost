@@ -148,7 +148,7 @@ function Flows() {
         }
       />
       <InfoBanner title="Where the price range comes from">
-        The minimum, recommended and maximum price a rep sees comes from guardrails and segment guidance for that customer — never from the flow author. Flows are versioned and activated like pricing rules.
+        The minimum, recommended and maximum price a rep sees comes from guardrails and segment guidance for that customer, never from the flow author. Flows are versioned and activated like pricing rules.
       </InfoBanner>
       {!canEdit && <InfoBanner tone="neutral">You can view and test flows. Pricing administrators and the deal desk can change them.</InfoBanner>}
       <FilterPills<Status> label="Status" selected={statuses} onChange={setStatuses} options={STATUSES.map((s) => ({ key: s, label: humanize(s), count: rows.filter((f) => f.status === s).length }))} />
@@ -218,7 +218,7 @@ function Flows() {
         onClose={() => setEditing(null)}
         dismissible={!dirty && !saving}
         size="lg"
-        title={editing?.version && editing.version > 1 ? `${editing.name} — version ${editing.version} (draft)` : "Create flow"}
+        title={editing?.version && editing.version > 1 ? `${editing.name} · version ${editing.version} (draft)` : "Create flow"}
         subtitle={dirty ? "Unsaved changes" : "Questions, branching and outcomes. Saving keeps it in draft."}
         footer={
           <>
@@ -464,7 +464,7 @@ function TestDrawer({ flow, onClose }: { flow: GuidedFlow | null; onClose: () =>
           <div className="space-y-3">
             <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
               {outcome.label} <Tag tone="brand">{outcome.tier} tier</Tag>
-              {fallback && <Tag tone="neutral">Fallback — no specific match</Tag>}
+              {fallback && <Tag tone="neutral">Fallback: no specific match</Tag>}
             </p>
             <ul className="divide-y divide-border rounded-lg border border-border">
               {outcome.products.map((sku) => (

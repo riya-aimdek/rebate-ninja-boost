@@ -189,7 +189,7 @@ function RebateModeling() {
   const [marketingRebate, setMarketingRebate] = useState(0.5);
   const [settlementDiscount, setSettlementDiscount] = useState(29858);
 
-  // Baseline (Sage actuals — locked, derived from selected account)
+  // Baseline (Sage actuals: locked, derived from selected account)
   const [account, setAccount] = useState("AWEBB");
   const [includeYesss, setIncludeYesss] = useState(false);
 
@@ -436,7 +436,7 @@ function RebateModeling() {
     }, 350);
   };
 
-  // Upload Excel — validates the file; parsing into inputs is not connected yet.
+  // Upload Excel: validates the file; parsing into inputs is not connected yet.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleUploadExcel = () => fileInputRef.current?.click();
   const onFileChosen = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -511,7 +511,7 @@ function RebateModeling() {
       setDirty(wasDirty);
     };
     if (wasDirty) notifyUndo(`Loaded "${s.name}"`, restore, "Your unsaved changes were replaced. Undo to get them back.");
-    else notifySuccess(`Loaded "${s.name}"`, "Read-only — edit any field to create a working copy.");
+    else notifySuccess(`Loaded "${s.name}"`, "Read-only. Edit any field to create a working copy.");
   };
   const deleteSaved = (id: string) => {
     const idx = savedScenarios.findIndex((s) => s.id === id);
@@ -589,7 +589,7 @@ function RebateModeling() {
           <Bookmark className="size-4 shrink-0 text-warning-foreground" aria-hidden />
           <div className="flex-1 min-w-0">
             <span className="font-semibold text-warning-foreground">Viewing saved scenario: {loadedScenarioName}</span>
-            <span className="ml-2 text-foreground">Read-only — edit any field to create a new working copy.</span>
+            <span className="ml-2 text-foreground">Read-only. Edit any field to create a new working copy.</span>
           </div>
           <button
             type="button"
@@ -843,7 +843,7 @@ function PageHeader(props: {
 
   return (
     <header>
-      {/* Row 1 — Page title, status + actions (primary right-most), same layout as every other page header */}
+      {/* Row 1: page title, status + actions (primary right-most), same layout as every other page header */}
       <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <div className="flex items-start gap-3 min-w-0">
           <div className="min-w-0">
@@ -944,7 +944,7 @@ function PageHeader(props: {
         </div>
       </div>
 
-      {/* Row 2 — Context selectors + level qualification status */}
+      {/* Row 2: context selectors + level qualification status */}
       <div className="flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 py-4 bg-card border border-border rounded-xl shadow-sm">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -955,7 +955,7 @@ function PageHeader(props: {
               onChange={(e) => props.setAccount(e.target.value)}
               className={`${selectCls} font-semibold text-brand-strong`}
             >
-              {Object.keys(ACCOUNTS).map((k) => <option key={k} value={k}>{k} — {ACCOUNTS[k].full}</option>)}
+              {Object.keys(ACCOUNTS).map((k) => <option key={k} value={k}>{k} · {ACCOUNTS[k].full}</option>)}
             </select>
             <Tag tone="brand">{acc.code}</Tag>
           </div>
@@ -970,7 +970,7 @@ function PageHeader(props: {
                 onChange={(k) => props.setIncludeYesss(k === "combined")}
               />
               <span className="text-xs text-muted-foreground">
-                {props.includeYesss ? `Includes ${props.account}/YESSS combined EW turnover` : "Standalone — choose “+ YESSS” to include YESSS turnover"}
+                {props.includeYesss ? `Includes ${props.account}/YESSS combined EW turnover` : "Standalone. Choose “+ YESSS” to include YESSS turnover."}
               </span>
             </div>
           )}
@@ -1051,7 +1051,7 @@ function NumInput({
         aria-describedby={describedBy}
         aria-invalid={invalid}
         aria-required={required}
-        title={ro ? (locked ? "Locked — prior-year actual from Sage" : undefined) : rangeHint}
+        title={ro ? (locked ? "Locked: prior-year actual from Sage" : undefined) : rangeHint}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onChange={(e) => {
           if (ro) return;
@@ -1093,7 +1093,7 @@ function RebateRateConfig(props: {
     <Card title="Rebate rate configuration" subtitle="Set the percentage and £ rates used across all scenarios" className="h-full">
       <div className="space-y-6">
         <div>
-          <SubHeading><Abbr title="Electrical Wholesale">EW</Abbr> — Electrical Wholesale</SubHeading>
+          <SubHeading><Abbr title="Electrical Wholesale">EW</Abbr> (Electrical Wholesale)</SubHeading>
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 2xl:grid-cols-3 gap-4">
             <Field label="Fixed EW (%)"><NumInput value={props.fixedEW} onChange={props.setFixedEW} suffix="%" {...PCT} /></Field>
             <Field label="Target EW (%)" hint="Applies only if EW turnover reaches the threshold"><NumInput value={props.targetEW} onChange={props.setTargetEW} suffix="%" {...PCT} /></Field>
@@ -1106,8 +1106,8 @@ function RebateRateConfig(props: {
             <Abbr title="New Build Units">NBU</Abbr> and <Abbr title="Standing Order Contract">SOC</Abbr>
           </SubHeading>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="NBU rebate (%)" hint="NBU — New Build Units"><NumInput value={props.nbuRebate} onChange={props.setNbuRebate} suffix="%" {...PCT} /></Field>
-            <Field label="SOC rebate (%)" hint="SOC — Standing Order Contract"><NumInput value={props.socRebate} onChange={props.setSocRebate} suffix="%" {...PCT} /></Field>
+            <Field label="NBU rebate (%)" hint="NBU: New Build Units"><NumInput value={props.nbuRebate} onChange={props.setNbuRebate} suffix="%" {...PCT} /></Field>
+            <Field label="SOC rebate (%)" hint="SOC: Standing Order Contract"><NumInput value={props.socRebate} onChange={props.setSocRebate} suffix="%" {...PCT} /></Field>
           </div>
         </div>
 
@@ -1165,7 +1165,7 @@ function BaselineInputs(props: {
         {/* EW with MVHR split */}
         <div>
           <SubHeading aside={gpAside(props.ewTurnover, props.ewCost)}>
-            <span className="text-brand-strong"><Abbr title="Electrical Wholesale">EW</Abbr></span> — Electrical Wholesale
+            <span className="text-brand-strong"><Abbr title="Electrical Wholesale">EW</Abbr></span> (Electrical Wholesale)
           </SubHeading>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
             <Field label="Total EW turnover (£)"><NumInput value={props.ewTurnover} prefix="£" locked /></Field>
@@ -1182,7 +1182,7 @@ function BaselineInputs(props: {
         {/* SOC */}
         <div>
           <SubHeading aside={gpAside(props.socTurnover, props.socCost)}>
-            <span className="text-brand-strong"><Abbr title="Standing Order Contract">SOC</Abbr></span> — Standing Order Contract
+            <span className="text-brand-strong"><Abbr title="Standing Order Contract">SOC</Abbr></span> (Standing Order Contract)
           </SubHeading>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
             <Field label="SOC turnover (£)"><NumInput value={props.socTurnover} prefix="£" locked /></Field>
@@ -1193,7 +1193,7 @@ function BaselineInputs(props: {
         {/* NBU */}
         <div>
           <SubHeading aside={gpAside(props.nbuTurnover, props.nbuCost)}>
-            <span className="text-brand-strong"><Abbr title="New Build Units">NBU</Abbr></span> — New Build Units
+            <span className="text-brand-strong"><Abbr title="New Build Units">NBU</Abbr></span> (New Build Units)
           </SubHeading>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
             <Field label="NBU turnover (£)"><NumInput value={props.nbuTurnover} prefix="£" locked /></Field>
@@ -1301,7 +1301,7 @@ function GrowthConfig({
                       value={actual[r.field] as number}
                       onChange={(n) => setActual({ ...actual, [r.field]: n })}
                       suffix={r.suffix} prefix={r.prefix}
-                      label={`${r.label} — Actual`}
+                      label={`${r.label}, actual`}
                       {...rangeFor(r.field)}
                     />
                   ) : null}
@@ -1312,7 +1312,7 @@ function GrowthConfig({
                       value={s[r.field] as number}
                       onChange={(n) => updateScenario(i, { [r.field]: n } as Partial<Scenario>)}
                       suffix={r.suffix} prefix={r.prefix}
-                      label={`${r.label} — ${s.name}`}
+                      label={`${r.label}, ${s.name}`}
                       {...rangeFor(r.field)}
                     />
                   </td>
@@ -1422,7 +1422,7 @@ function ResultsArea({
   const gpPctDir = gpPctDelta >= 0 ? "increased" : "decreased";
   const conj = gpPctDelta < 0 ? "even though" : "and";
   const tail = gpDelta > 0 && gpPctDelta < 0
-    ? " — the expected effect of higher rebate payouts on a larger turnover base."
+    ? ". This is the expected effect of higher rebate payouts on a larger turnover base."
     : ".";
   const insightNode =
     activeIdx === 0 ? null : (
@@ -1441,7 +1441,7 @@ function ResultsArea({
         </Btn>
       </div>
 
-      {/* Scenario selector — drives the KPIs, insight and highlighted table column */}
+      {/* Scenario selector: drives the KPIs, insight and highlighted table column */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground mb-2">Show KPIs for</p>
         <PillTabs
@@ -1487,7 +1487,7 @@ function ResultsArea({
         <div><strong>GP (£)</strong> = Turnover − Cost − Total rebate (total rebate includes the settlement discount)</div>
         <div><strong>GP %</strong> = GP (£) ÷ Turnover</div>
         <div><strong>MVHR rebate</strong> = MVHR turnover × MVHR rate (not applied to full EW)</div>
-        <div><strong>National growth rebate</strong>: retrospective — if projected EW turnover ≥ the target threshold then rate × full turnover (not just the increment), else £0</div>
+        <div><strong>National growth rebate</strong>: retrospective. If projected EW turnover ≥ the target threshold then rate × full turnover (not just the increment), else £0</div>
         <div>Models are isolated per account. No cross-account data.</div>
       </div>
     </section>
@@ -1600,7 +1600,7 @@ function ResultsTable({
               if (isNatGrowth) {
                 elems.push(
                   <tr key={`${k}-qual`} className="border-b border-border/60">
-                    <th scope="row" className="py-2 px-6 pl-12 text-left font-normal text-muted-foreground text-sm">National growth — qualification</th>
+                    <th scope="row" className="py-2 px-6 pl-12 text-left font-normal text-muted-foreground text-sm">National growth qualification</th>
                     {result.cols.map((c, i) => (
                       <td key={i} className={`text-right py-2 px-6 border-l-4 ${i === activeIdx ? "border-l-success" : "border-l-transparent"} ${isBestCol(i) ? "bg-success-soft/25" : ""}`}>
                         {c.qualified ? (
@@ -1945,7 +1945,7 @@ function VarianceAnalysis({
                           onChange={(n) => setField(r.key, n)}
                           prefix={r.key === "gpPct" ? undefined : "£"}
                           suffix={r.key === "gpPct" ? "%" : undefined}
-                          label={`${r.label} — proposed agreement (£)`}
+                          label={`${r.label}, proposed agreement (£)`}
                           {...GBP}
                         />
                       ) : (

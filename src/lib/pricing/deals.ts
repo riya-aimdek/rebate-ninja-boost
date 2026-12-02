@@ -7,7 +7,7 @@ import { CUSTOMERS, GUARDRAILS, PRODUCTS, customerById, productBySku, type Guard
 import { TIER_LABEL, guardrailCheck, trace } from "@/lib/pricing/engine";
 import { PARTNER_TIERS, USERS, userById, userByTitle, type Role } from "@/lib/pricing/session";
 
-/** Prototype clock — every SLA, expiry and "as of" is measured from here. */
+/** Prototype clock: every SLA, expiry and "as of" is measured from here. */
 export const NOW = "2026-10-29 14:30";
 export const TODAY_ISO = NOW.slice(0, 10);
 
@@ -20,7 +20,7 @@ export const addMonths = (iso: string, m: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** Short hash used for document integrity and idempotency keys (not cryptographic — prototype only). */
+/** Short hash used for document integrity and idempotency keys (not cryptographic; prototype only). */
 export function shortHash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -263,7 +263,7 @@ export type Quote = {
   guidedAnswers?: Record<string, string>;
   justification?: string;
   approvalTaskId?: string;
-  /** Snapshot at approval — later cost changes never rewrite it (US-AN-04 AC#4). */
+  /** Snapshot at approval; later cost changes never rewrite it (US-AN-04 AC#4). */
   expectedMarginPct?: number;
   /** From ERP billing + rebate accruals once invoiced. */
   actualMarginPct?: number;
@@ -302,7 +302,7 @@ export const QUOTES: Quote[] = [
   q({ id: "Q-10233", name: "Redington widget restock", customerId: "155010", crmOpportunityId: "OPP-3", crmAccountId: "ACC-3", ownerId: "U-16", channel: "Retail", pricingDate: "2026-11-15", status: "DRAFT", revision: 1,
     lines: [{ id: "L1", sku: "A-100", qty: 50, requestedUnitPrice: 38 }],
     paymentTerms: "Net 30", incoterms: "EXW", validUntil: "2026-12-15", createdAt: "2026-10-29 11:40", updatedAt: "2026-10-29 11:40" }),
-  q({ id: "Q-10234", name: "A. Webb portal order — widgets", customerId: "878075", partnerId: "878075", ownerId: "U-12", channel: "Partner", pricingDate: "2026-10-28", status: "APPROVED", revision: 1,
+  q({ id: "Q-10234", name: "A. Webb portal order · widgets", customerId: "878075", partnerId: "878075", ownerId: "U-12", channel: "Partner", pricingDate: "2026-10-28", status: "APPROVED", revision: 1,
     lines: [{ id: "L1", sku: "EW-3100", qty: 12, requestedDiscountPct: 12 }],
     justification: undefined, paymentTerms: "Net 30", incoterms: "DAP", validUntil: "2026-11-27", createdAt: "2026-10-28 13:40", updatedAt: "2026-10-28 13:41", expectedMarginPct: 31.2 }),
   q({ id: "Q-10235", name: "Urban Electricals panel order", customerId: "135991", partnerId: "135991", crmAccountId: "ACC-10", crmOpportunityId: "OPP-10", ownerId: "U-13", channel: "Partner", pricingDate: "2026-10-29", status: "PENDING_APPROVAL", revision: 1,
@@ -410,12 +410,12 @@ export const APPROVAL_RULES: ApprovalRule[] = [
   { id: "AR-01", name: "Discount over 10% up to 20%", appliesTo: ["QUOTE"], conditions: [{ attribute: "DISCOUNT_PCT", operator: "GT", value: "10" }, { attribute: "DISCOUNT_PCT", operator: "LTE", value: "20" }, { attribute: "CHANNEL", operator: "NEQ", value: "Partner" }], levels: [lvl([role("Sales Manager")], 24, "Sales VP")], effectiveFrom: "2026-01-01", version: 3, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
   { id: "AR-02", name: "Discount above 20%", appliesTo: ["QUOTE"], conditions: [{ attribute: "DISCOUNT_PCT", operator: "GT", value: "20" }, { attribute: "CHANNEL", operator: "NEQ", value: "Partner" }], levels: [lvl([role("Sales VP")], 24, "CFO")], effectiveFrom: "2026-01-01", version: 3, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
   { id: "AR-03", name: "Below margin floor needs VP", appliesTo: ["QUOTE"], conditions: [{ attribute: "MARGIN_PCT", operator: "LT", value: "$guardrail.minMarginPct" }], levels: [lvl([role("Sales VP")], 12, "CFO")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
-  { id: "AR-04", name: "Large deal — three levels", appliesTo: ["QUOTE"], conditions: [{ attribute: "DEAL_VALUE", operator: "GT", value: "250000" }], levels: [lvl([role("Sales Manager")], 24, "Sales VP"), lvl([role("Sales VP")], 24, "CFO"), lvl([role("CFO")], 48, "CFO")], effectiveFrom: "2026-01-01", version: 2, status: "ACTIVE", updatedBy: "U-09", updatedAt: "2026-02-01 09:00" },
+  { id: "AR-04", name: "Large deal: three levels", appliesTo: ["QUOTE"], conditions: [{ attribute: "DEAL_VALUE", operator: "GT", value: "250000" }], levels: [lvl([role("Sales Manager")], 24, "Sales VP"), lvl([role("Sales VP")], 24, "CFO"), lvl([role("CFO")], 48, "CFO")], effectiveFrom: "2026-01-01", version: 2, status: "ACTIVE", updatedBy: "U-09", updatedAt: "2026-02-01 09:00" },
   { id: "AR-05", name: "Competitive pressure exception", appliesTo: ["EXCEPTION"], conditions: [{ attribute: "EXCEPTION_TYPE", operator: "EQ", value: "COMPETITIVE_PRESSURE" }], levels: [lvl([role("Regional VP")], 48, "CFO")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
   { id: "AR-06", name: "Strategic account exception", appliesTo: ["EXCEPTION"], conditions: [{ attribute: "EXCEPTION_TYPE", operator: "EQ", value: "STRATEGIC_ACCOUNT" }], levels: [lvl([role("CCO delegate")], 48, "CFO")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
-  { id: "AR-07", name: "Other exceptions — either approver", appliesTo: ["EXCEPTION"], conditions: [{ attribute: "EXCEPTION_TYPE", operator: "IN", value: "VOLUME_COMMITMENT, END_OF_LIFE, OTHER" }], levels: [lvl([role("Deal Desk Analyst"), role("Sales Manager")], 24, "Sales VP", "PARALLEL", "ANY")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
+  { id: "AR-07", name: "Other exceptions: either approver", appliesTo: ["EXCEPTION"], conditions: [{ attribute: "EXCEPTION_TYPE", operator: "IN", value: "VOLUME_COMMITMENT, END_OF_LIFE, OTHER" }], levels: [lvl([role("Deal Desk Analyst"), role("Sales Manager")], 24, "Sales VP", "PARALLEL", "ANY")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2025-12-15 10:00" },
   { id: "AR-08", name: "Partner over tier discount limit", appliesTo: ["QUOTE"], conditions: [{ attribute: "CHANNEL", operator: "EQ", value: "Partner" }, { attribute: "DISCOUNT_PCT", operator: "GT", value: "$partner.discountLimitPct" }], levels: [lvl([role("Sales Manager")], 4, "Sales VP")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2026-03-01 09:00" },
-  { id: "AR-09", name: "Strategic customer over 15% — both approve", appliesTo: ["QUOTE"], conditions: [{ attribute: "CUSTOMER_SEGMENT", operator: "EQ", value: "Strategic" }, { attribute: "DISCOUNT_PCT", operator: "GT", value: "15" }], levels: [lvl([role("Sales VP"), role("Deal Desk Analyst")], 24, "CFO", "PARALLEL", "ALL")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2026-03-01 09:00" },
+  { id: "AR-09", name: "Strategic customer over 15%: both approve", appliesTo: ["QUOTE"], conditions: [{ attribute: "CUSTOMER_SEGMENT", operator: "EQ", value: "Strategic" }, { attribute: "DISCOUNT_PCT", operator: "GT", value: "15" }], levels: [lvl([role("Sales VP"), role("Deal Desk Analyst")], 24, "CFO", "PARALLEL", "ALL")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2026-03-01 09:00" },
   { id: "AR-10", name: "Price list publication", appliesTo: ["PRICE_LIST"], conditions: [{ attribute: "REGION", operator: "IN", value: "UK, EU, North America, India" }], levels: [lvl([role("Pricing Manager")], 48, "CFO")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-09", updatedAt: "2026-01-02 09:00" },
   { id: "AR-11", name: "Recommendation below margin floor", appliesTo: ["RECOMMENDATION"], conditions: [{ attribute: "MARGIN_PCT", operator: "LT", value: "$guardrail.minMarginPct" }], levels: [lvl([role("Pricing Manager")], 48, "CFO")], effectiveFrom: "2026-01-01", version: 1, status: "ACTIVE", updatedBy: "U-02", updatedAt: "2026-01-02 09:00" },
   { id: "AR-12", name: "EU deals over £100k (from Dec)", appliesTo: ["QUOTE"], conditions: [{ attribute: "REGION", operator: "EQ", value: "EU" }, { attribute: "DEAL_VALUE", operator: "GT", value: "100000" }], levels: [lvl([role("Sales VP")], 24, "CFO")], effectiveFrom: "2026-12-01", version: 1, status: "SCHEDULED", updatedBy: "U-02", updatedAt: "2026-10-28 15:00" },
@@ -502,7 +502,7 @@ export type SodConflict = { requesterId: string; level: number; replacedWith: st
 /**
  * All matching rules apply (US-DD-01). Level n of every matching rule merges into step n; an approver
  * already in an earlier step is dropped so nobody approves the same item twice (AC#5, APPROVER_CHAIN_DISTINCT).
- * The requester can never approve their own high-risk item (US-DD-05) — they are replaced and the conflict is returned.
+ * The requester can never approve their own high-risk item (US-DD-05). They are replaced and the conflict is returned.
  */
 export function resolveApprovals(ctx: ApprovalContext, rules: ApprovalRule[] = APPROVAL_RULES) {
   const date = ctx.date ?? TODAY_ISO;
@@ -550,7 +550,7 @@ export function resolveApprovals(ctx: ApprovalContext, rules: ApprovalRule[] = A
   return { matched, steps, conflicts, required: steps.length > 0 };
 }
 
-/** Approval context for a quote — feeds resolveApprovals. */
+/** Approval context for a quote; feeds resolveApprovals. */
 export function quoteApprovalContext(quote: Quote): ApprovalContext {
   const p = priceQuote(quote);
   const ok = p.results.filter((r): r is PricedLine => r.ok);
@@ -581,9 +581,9 @@ export const SOD_POLICY = {
   fallbackApproverId: "U-09",
 };
 export const SOD_LOG = [
-  { id: "SOD-12", at: "2026-10-28 11:31", entity: "QUOTE", ref: "Q-10198", requesterId: "U-05", assignedId: "U-05", action: "REASSIGNED", toId: "U-06", channel: "UI", note: "Maya Iyer raised the quote and was its first approver — reassigned to the Sales VP." },
-  { id: "SOD-11", at: "2026-10-24 09:02", entity: "PRICE_LIST", ref: "PR-011", requesterId: "U-01", assignedId: "U-01", action: "DENIED", toId: undefined, channel: "API", note: "The submitter tried to approve their own price list through the API — denied." },
-  { id: "SOD-10", at: "2026-10-19 16:40", entity: "EXCEPTION", ref: "EXC-698", requesterId: "U-09", assignedId: "U-09", action: "ESCALATED_FALLBACK", toId: "U-11", channel: "UI", note: "Only eligible approver was the requester — escalated to the configured fallback approver." },
+  { id: "SOD-12", at: "2026-10-28 11:31", entity: "QUOTE", ref: "Q-10198", requesterId: "U-05", assignedId: "U-05", action: "REASSIGNED", toId: "U-06", channel: "UI", note: "Maya Iyer raised the quote and was its first approver, so it was reassigned to the Sales VP." },
+  { id: "SOD-11", at: "2026-10-24 09:02", entity: "PRICE_LIST", ref: "PR-011", requesterId: "U-01", assignedId: "U-01", action: "DENIED", toId: undefined, channel: "API", note: "The submitter tried to approve their own price list through the API. Denied." },
+  { id: "SOD-10", at: "2026-10-19 16:40", entity: "EXCEPTION", ref: "EXC-698", requesterId: "U-09", assignedId: "U-09", action: "ESCALATED_FALLBACK", toId: "U-11", channel: "UI", note: "Only eligible approver was the requester, so it was escalated to the configured fallback approver." },
 ];
 
 /* ================================================================== */
@@ -643,13 +643,13 @@ const step = (level: number, approvers: Array<[string, TaskStatus, string?, stri
 
 export const APPROVAL_TASKS: ApprovalTask[] = [
   {
-    id: "APR-3001", requestType: "QUOTE", refId: "Q-10231", title: "Edmundson Q4 lighting refresh — 18% on LED panels", customerId: "878070", dealValue: 24_346, discountPct: 18, marginPct: 37.3, requesterId: "U-04", submittedAt: "2026-10-29 09:30",
+    id: "APR-3001", requestType: "QUOTE", refId: "Q-10231", title: "Edmundson Q4 lighting refresh: 18% on LED panels", customerId: "878070", dealValue: 24_346, discountPct: 18, marginPct: 37.3, requesterId: "U-04", submittedAt: "2026-10-29 09:30",
     status: "PENDING", currentLevel: 1, ruleIds: ["AR-01"], highRisk: false,
     steps: [step(1, [["U-05", "PENDING"]], 24, "2026-10-31 14:30", "Sales VP")],
     trail: [{ id: "T1", at: "2026-10-29 09:30", actorId: "U-04", action: "SUBMITTED", comment: "Competing with VoltDirect on the panel line.", newValue: "18% discount" }],
   },
   {
-    id: "APR-3002", requestType: "QUOTE", refId: "Q-10240", title: "Acme Global FY27 framework — £270k", customerId: "C-001", dealValue: 270_464, discountPct: 6, marginPct: 36.7, requesterId: "U-04", submittedAt: "2026-10-28 11:30",
+    id: "APR-3002", requestType: "QUOTE", refId: "Q-10240", title: "Acme Global FY27 framework: £270k", customerId: "C-001", dealValue: 270_464, discountPct: 6, marginPct: 36.7, requesterId: "U-04", submittedAt: "2026-10-28 11:30",
     status: "PENDING", currentLevel: 2, ruleIds: ["AR-04"], highRisk: true,
     steps: [step(1, [["U-05", "APPROVED", "2026-10-28 15:30", "Volumes confirmed with procurement."]], 24, "2026-10-29 11:30", "Sales VP"), step(2, [["U-06", "PENDING"]], 24, "2026-10-29 15:30", "CFO"), step(3, [["U-09", "PENDING"]], 48, undefined, "CFO")],
     trail: [
@@ -658,28 +658,28 @@ export const APPROVAL_TASKS: ApprovalTask[] = [
     ],
   },
   {
-    id: "APR-3003", requestType: "QUOTE", refId: "Q-10241", title: "A. Webb widget spot buy — margin below 22% floor", customerId: "878075", dealValue: 25_800, discountPct: 21.8, marginPct: 18.6, requesterId: "U-04", submittedAt: "2026-10-29 08:30",
+    id: "APR-3003", requestType: "QUOTE", refId: "Q-10241", title: "A. Webb widget spot buy: margin below 22% floor", customerId: "878075", dealValue: 25_800, discountPct: 21.8, marginPct: 18.6, requesterId: "U-04", submittedAt: "2026-10-29 08:30",
     status: "PENDING", currentLevel: 1, ruleIds: ["AR-02", "AR-03"], highRisk: true,
     steps: [step(1, [["U-06", "PENDING"]], 12, "2026-10-29 20:30", "CFO")],
     trail: [{ id: "T1", at: "2026-10-29 08:30", actorId: "U-04", action: "SUBMITTED", comment: "Spot buy to clear their backlog.", newValue: "£86.00 / EA (margin 18.6%)" }],
   },
   {
-    id: "APR-3004", requestType: "EXCEPTION", refId: "EXC-701", title: "Edmundson LED panels — competitive pressure", customerId: "878070", dealValue: 26_900, discountPct: 22, marginPct: 32.3, exceptionType: "COMPETITIVE_PRESSURE", requesterId: "U-04", submittedAt: "2026-10-29 10:00",
+    id: "APR-3004", requestType: "EXCEPTION", refId: "EXC-701", title: "Edmundson LED panels: competitive pressure", customerId: "878070", dealValue: 26_900, discountPct: 22, marginPct: 32.3, exceptionType: "COMPETITIVE_PRESSURE", requesterId: "U-04", submittedAt: "2026-10-29 10:00",
     status: "PENDING", currentLevel: 1, ruleIds: ["AR-05"], highRisk: false,
     steps: [step(1, [["U-07", "PENDING"]], 48, "2026-10-31 10:00", "CFO")],
     trail: [{ id: "T1", at: "2026-10-29 10:00", actorId: "U-04", action: "SUBMITTED", comment: "VoltDirect quoting £26.50.", newValue: "£26.90 / EA until 2027-03-31" }],
   },
   {
-    id: "APR-3005", requestType: "QUOTE", refId: "Q-10235", title: "Urban Electricals portal order — 14% (limit 10%)", customerId: "135991", dealValue: 4_747, discountPct: 14, marginPct: 38.7, requesterId: "U-13", submittedAt: "2026-10-29 08:05",
+    id: "APR-3005", requestType: "QUOTE", refId: "Q-10235", title: "Urban Electricals portal order: 14% (limit 10%)", customerId: "135991", dealValue: 4_747, discountPct: 14, marginPct: 38.7, requesterId: "U-13", submittedAt: "2026-10-29 08:05",
     status: "PENDING", currentLevel: 1, ruleIds: ["AR-08"], highRisk: false,
     steps: [step(1, [["U-05", "ESCALATED"], ["U-06", "PENDING"]], 4, "2026-10-29 12:05", "Sales VP", "ANY")],
     trail: [
       { id: "T1", at: "2026-10-29 08:05", actorId: "U-13", action: "SUBMITTED", comment: "VoltDirect is listing the same panel at £27.49.", newValue: "14% discount" },
-      { id: "T2", at: "2026-10-29 12:05", actorId: "System", action: "ESCALATED", level: 1, comment: "SLA of 4 hours breached — escalated to Sales VP." },
+      { id: "T2", at: "2026-10-29 12:05", actorId: "System", action: "ESCALATED", level: 1, comment: "SLA of 4 hours breached, so it was escalated to the Sales VP." },
     ],
   },
   {
-    id: "APR-3006", requestType: "EXCEPTION", refId: "EXC-702", title: "Acme Global MVHR — strategic account", customerId: "C-001", dealValue: 141_120, discountPct: 15, marginPct: 29.6, exceptionType: "STRATEGIC_ACCOUNT", requesterId: "U-04", submittedAt: "2026-10-10 09:00",
+    id: "APR-3006", requestType: "EXCEPTION", refId: "EXC-702", title: "Acme Global MVHR: strategic account", customerId: "C-001", dealValue: 141_120, discountPct: 15, marginPct: 29.6, exceptionType: "STRATEGIC_ACCOUNT", requesterId: "U-04", submittedAt: "2026-10-10 09:00",
     status: "APPROVED", currentLevel: 1, ruleIds: ["AR-06"], highRisk: false,
     steps: [step(1, [["U-11", "APPROVED", "2026-10-11 10:20", "Approved for FY27 framework only."]], 48, "2026-10-12 09:00", "CFO")],
     trail: [
@@ -688,23 +688,23 @@ export const APPROVAL_TASKS: ApprovalTask[] = [
     ],
   },
   {
-    id: "APR-3007", requestType: "EXCEPTION", refId: "EXC-703", title: "Rashi cable — volume commitment", customerId: "C-1", dealValue: 31_500, discountPct: 9, marginPct: 34.1, exceptionType: "VOLUME_COMMITMENT", requesterId: "U-16", submittedAt: "2026-10-20 07:00",
+    id: "APR-3007", requestType: "EXCEPTION", refId: "EXC-703", title: "Rashi cable: volume commitment", customerId: "C-1", dealValue: 31_500, discountPct: 9, marginPct: 34.1, exceptionType: "VOLUME_COMMITMENT", requesterId: "U-16", submittedAt: "2026-10-20 07:00",
     status: "APPROVED", currentLevel: 1, ruleIds: ["AR-07"], highRisk: false,
     steps: [step(1, [["U-08", "APPROVED", "2026-10-20 11:45", "12-month volume letter attached."], ["U-05", "SKIPPED"]], 24, "2026-10-21 07:00", "Sales VP", "ANY")],
     trail: [
       { id: "T1", at: "2026-10-20 07:00", actorId: "U-16", action: "SUBMITTED", newValue: "£0.95 / M until 2027-06-30" },
       { id: "T2", at: "2026-10-20 11:45", actorId: "U-08", action: "APPROVED", level: 1, comment: "12-month volume letter attached.", previousValue: "£1.05", newValue: "£0.95" },
-      { id: "T3", at: "2026-10-20 11:45", actorId: "System", action: "SKIPPED", level: 1, comment: "Parallel rule ANY satisfied — Maya Iyer's task skipped." },
+      { id: "T3", at: "2026-10-20 11:45", actorId: "System", action: "SKIPPED", level: 1, comment: "Parallel rule ANY satisfied, so Maya Iyer's task was skipped." },
     ],
   },
   {
-    id: "APR-3008", requestType: "QUOTE", refId: "Q-10239", title: "A. Webb widget order — 24% on MVHR", customerId: "878075", dealValue: 8_380, discountPct: 24, marginPct: 22.4, requesterId: "U-04", submittedAt: "2026-10-26 10:10",
+    id: "APR-3008", requestType: "QUOTE", refId: "Q-10239", title: "A. Webb widget order: 24% on MVHR", customerId: "878075", dealValue: 8_380, discountPct: 24, marginPct: 22.4, requesterId: "U-04", submittedAt: "2026-10-26 10:10",
     status: "REJECTED", currentLevel: 1, ruleIds: ["AR-02"], highRisk: false,
     steps: [step(1, [["U-06", "REJECTED", "2026-10-27 09:12", "Above our distributor band. Re-quote at 15% with volume tiers."]], 24, "2026-10-27 10:10", "CFO")],
     trail: [
       { id: "T1", at: "2026-10-26 10:10", actorId: "U-04", action: "SUBMITTED", newValue: "24% discount" },
       { id: "T2", at: "2026-10-27 09:12", actorId: "U-06", action: "REJECTED", level: 1, comment: "Above our distributor band. Re-quote at 15% with volume tiers." },
-      { id: "T3", at: "2026-10-27 09:40", actorId: "U-08", action: "EDIT_DENIED", comment: "Attempt to edit trail entry T2 denied — the approval trail is immutable." },
+      { id: "T3", at: "2026-10-27 09:40", actorId: "U-08", action: "EDIT_DENIED", comment: "Attempt to edit trail entry T2 denied. The approval trail is immutable." },
     ],
   },
 ];
@@ -777,7 +777,7 @@ export const EXCEPTIONS: PricingException[] = [
   { id: "EXC-704", customerId: "135991", sku: "LT-DWN-10", qty: 80, currentPrice: 79, requestedPrice: 64, recommendedPrice: 72, justification: "END_OF_LIFE", reason: "Clearing phase-out stock before 31 Dec.", expiryDate: "2026-12-31", status: "DRAFT", requesterId: "U-04", createdAt: "2026-10-29 12:00", updatedAt: "2026-10-29 12:00" },
   { id: "EXC-705", customerId: "155010", sku: "A-100", qty: 120, currentPrice: 105.6, requestedPrice: 92, recommendedPrice: 101, justification: "OTHER", reason: "Customer asked for parity with last year's price.", expiryDate: "2027-01-31", status: "SENT_BACK", requesterId: "U-16", createdAt: "2026-10-25 10:00", updatedAt: "2026-10-26 09:30", decisionComment: "Add volume evidence or a competitor quote." },
   { id: "EXC-700", customerId: "155040", sku: "HT-ELE-2K", qty: 300, currentPrice: 149, requestedPrice: 136, recommendedPrice: 141, justification: "COMPETITIVE_PRESSURE", reason: "Local manufacturer undercut for the summer tender.", competitorName: "Havells", competitorPrice: 134, expiryDate: "2026-09-30", status: "EXPIRED", requesterId: "U-16", createdAt: "2026-06-02 08:00", updatedAt: "2026-10-01 00:00", decisionComment: "Approved until 30 Sep. Standard pricing resumed on 1 Oct." },
-  { id: "EXC-699", customerId: "878075", sku: "A-100", qty: 40, currentPrice: 106.7, requestedPrice: 96, recommendedPrice: 104.5, justification: "OTHER", reason: "Duplicate of a quote discount — withdrawn.", expiryDate: "2026-12-31", status: "WITHDRAWN", requesterId: "U-04", createdAt: "2026-10-22 13:00", updatedAt: "2026-10-22 13:20" },
+  { id: "EXC-699", customerId: "878075", sku: "A-100", qty: 40, currentPrice: 106.7, requestedPrice: 96, recommendedPrice: 104.5, justification: "OTHER", reason: "Duplicate of a quote discount, withdrawn.", expiryDate: "2026-12-31", status: "WITHDRAWN", requesterId: "U-04", createdAt: "2026-10-22 13:00", updatedAt: "2026-10-22 13:20" },
 ];
 export const exceptionById = (id?: string) => EXCEPTIONS.find((e) => e.id === id);
 export function saveException(e: PricingException) {
@@ -820,12 +820,12 @@ export const NOTIFICATIONS: AppNotification[] = [
   { id: "N-501", event: "APPROVAL_ASSIGNED", recipientId: "U-05", at: "2026-10-29 09:30", title: "Approve Q-10231 · Edmundson Electrical", body: "Discount 18% · margin 37.3% · deal value £24,346. Due in 2 days.", link: { to: "/pricing/approvals" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "TEAMS_SLACK", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-502", event: "APPROVAL_ASSIGNED", recipientId: "U-06", at: "2026-10-28 15:30", title: "Approve Q-10240 · Acme Global (level 2 of 3)", body: "Discount 6% · margin 36.7% · deal value £270,464. Due today 15:30.", link: { to: "/pricing/approvals" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "TEAMS_SLACK", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-503", event: "SLA_BREACH", recipientId: "U-13", at: "2026-10-29 12:05", title: "Q-10235 approval is overdue", body: "Your Urban Electricals panel order passed its 4-hour approval SLA and was escalated to the Sales VP.", link: { to: "/pricing/partner-portal" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
-  { id: "N-504", event: "ESCALATION", recipientId: "U-06", at: "2026-10-29 12:05", title: "Escalated to you: Q-10235 · Urban Electricals", body: "Discount 14% · margin 38.7% · deal value £4,747. Sales Manager didn't act within 4 hours.", link: { to: "/pricing/approvals" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "TEAMS_SLACK", status: "FAILED", attempts: 3, detail: "Webhook returned 410 Gone — channel archived" }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
+  { id: "N-504", event: "ESCALATION", recipientId: "U-06", at: "2026-10-29 12:05", title: "Escalated to you: Q-10235 · Urban Electricals", body: "Discount 14% · margin 38.7% · deal value £4,747. Sales Manager didn't act within 4 hours.", link: { to: "/pricing/approvals" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "TEAMS_SLACK", status: "FAILED", attempts: 3, detail: "Webhook returned 410 Gone (channel archived)" }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-505", event: "APPROVAL_ASSIGNED", recipientId: "U-07", at: "2026-10-29 10:00", title: "Approve EXC-701 · Edmundson Electrical", body: "Competitive pressure · discount 22% · margin 32.3% · deal value £26,900.", link: { to: "/pricing/approvals" }, read: true, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-506", event: "DECISION_MADE", recipientId: "U-04", at: "2026-10-27 09:12", title: "Q-10239 rejected by Daniel Brooks", body: "“Above our distributor band. Re-quote at 15% with volume tiers.”", link: { to: "/pricing/quotes/$id", params: { id: "Q-10239" } }, read: true, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-507", event: "CONTRACT_EXPIRY", recipientId: "U-04", at: "2026-10-29 06:00", title: "Contract price expires in 30 days", body: "Edmundson Customer List override on LT-PNL-60 ends 2026-11-28. Renew or let standard pricing apply.", link: { to: "/pricing/price-lists/$id", params: { id: "CL-001" } }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
-  { id: "N-508", event: "THRESHOLD_BREACH", recipientId: "U-04", at: "2026-10-28 07:00", title: "Margin drift on Q-10236 · Acme US", body: "Expected 30.0%, invoiced 26.0% — 4.0 points below (threshold 2 points).", link: { to: "/pricing/analytics/deal-profitability" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
-  { id: "N-509", event: "SYNC_FAILURE", recipientId: "U-04", at: "2026-10-22 10:06", title: "Q-10237 didn't reach the ERP", body: "CUSTOMER_NOT_IN_ERP — Acme UK North has no ERP customer number. Not retried automatically.", link: { to: "/pricing/quotes/$id", params: { id: "Q-10237" } }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
+  { id: "N-508", event: "THRESHOLD_BREACH", recipientId: "U-04", at: "2026-10-28 07:00", title: "Margin drift on Q-10236 · Acme US", body: "Expected 30.0%, invoiced 26.0%, 4.0 points below (threshold 2 points).", link: { to: "/pricing/analytics/deal-profitability" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
+  { id: "N-509", event: "SYNC_FAILURE", recipientId: "U-04", at: "2026-10-22 10:06", title: "Q-10237 didn't reach the ERP", body: "CUSTOMER_NOT_IN_ERP: Acme UK North has no ERP customer number. Not retried automatically.", link: { to: "/pricing/quotes/$id", params: { id: "Q-10237" } }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-510", event: "SYNC_FAILURE", recipientId: "U-14", at: "2026-10-22 10:06", title: "ERP order sync failed · Q-10237", body: "CUSTOMER_NOT_IN_ERP. Integration: SAP ERP orders.", link: { to: "/pricing/admin/integrations" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-511", event: "PUBLICATION_FAILURE", recipientId: "U-01", at: "2026-10-29 03:20", title: "Publication PUB-2207 partly failed", body: "15 of 2,000 records failed to reach SAP ERP (transient). Retry eligible failures.", link: { to: "/pricing/publications" }, read: false, deliveries: [{ channel: "EMAIL", status: "DELIVERED", attempts: 1 }, { channel: "IN_APP", status: "DELIVERED", attempts: 1 }] },
   { id: "N-512", event: "APPROVAL_REMINDER", recipientId: "U-06", at: "2026-10-29 13:30", title: "Reminder: Q-10241 margin approval due in 7 hours", body: "Discount 21.8% · margin 18.6% · deal value £25,800.", link: { to: "/pricing/approvals" }, read: false, deliveries: [{ channel: "IN_APP", status: "DELIVERED", attempts: 1 }, { channel: "EMAIL", status: "SUPPRESSED", attempts: 0, detail: "User chose a daily digest for reminders" }] },
@@ -850,7 +850,7 @@ export function markUnread(ids: string[]) {
   emit();
 }
 
-/** Notification body for a recipient — margin only when field security allows it (US-DD-06 AC#5). */
+/** Notification body for a recipient; margin only when field security allows it (US-DD-06 AC#5). */
 export function approvalBody(t: { customerId: string; discountPct: number; marginPct: number; dealValue: number }, recipientRole: Role, sees: (r: Role) => boolean) {
   const parts = [`Discount ${t.discountPct}%`];
   if (sees(recipientRole)) parts.push(`margin ${t.marginPct}%`);
@@ -861,7 +861,7 @@ export function approvalBody(t: { customerId: string; discountPct: number; margi
 export type NotificationTemplate = { id: string; event: NotificationEvent; channel: NotificationChannel; subject: string; body: string; version: number; updatedBy: string; updatedAt: string };
 export const NOTIFICATION_TEMPLATES: NotificationTemplate[] = [
   { id: "NT-01", event: "APPROVAL_ASSIGNED", channel: "EMAIL", subject: "Approve {{request.id}} · {{customer.name}}", body: "{{requester.name}} needs your approval.\nDiscount {{discount}} · {{#if canSeeMargin}}margin {{margin}} · {{/if}}deal value {{dealValue}}\nDue {{sla.due}}.\n{{actionLink}}", version: 4, updatedBy: "U-02", updatedAt: "2026-09-01 10:00" },
-  { id: "NT-02", event: "APPROVAL_ASSIGNED", channel: "TEAMS_SLACK", subject: "Approval needed", body: "**{{request.id}} · {{customer.name}}** — discount {{discount}}{{#if canSeeMargin}}, margin {{margin}}{{/if}}, {{dealValue}}. [Open]({{actionLink}})", version: 2, updatedBy: "U-02", updatedAt: "2026-09-01 10:00" },
+  { id: "NT-02", event: "APPROVAL_ASSIGNED", channel: "TEAMS_SLACK", subject: "Approval needed", body: "**{{request.id}} · {{customer.name}}**: discount {{discount}}{{#if canSeeMargin}}, margin {{margin}}{{/if}}, {{dealValue}}. [Open]({{actionLink}})", version: 2, updatedBy: "U-02", updatedAt: "2026-09-01 10:00" },
   { id: "NT-03", event: "SLA_BREACH", channel: "EMAIL", subject: "Overdue: {{request.id}} passed its {{sla.hours}}-hour SLA", body: "The approval for {{customer.name}} is overdue and was escalated to {{escalation.name}}.\n{{actionLink}}", version: 2, updatedBy: "U-02", updatedAt: "2026-09-01 10:00" },
   { id: "NT-04", event: "CONTRACT_EXPIRY", channel: "EMAIL", subject: "{{contract.name}} expires in {{days}} days", body: "The contract price for {{customer.name}} on {{product.sku}} ends {{contract.end}}.\n{{actionLink}}", version: 1, updatedBy: "U-01", updatedAt: "2026-05-12 09:00" },
   { id: "NT-05", event: "THRESHOLD_BREACH", channel: "EMAIL", subject: "Margin drift on {{quote.id}}", body: "Expected {{expected}}, actual {{actual}} ({{variance}} points).\n{{actionLink}}", version: 1, updatedBy: "U-01", updatedAt: "2026-05-12 09:00" },
@@ -997,7 +997,7 @@ function buildTransactions(): Transaction[] {
 }
 
 export const TRANSACTIONS: Transaction[] = buildTransactions();
-/** When the analytics facts were last loaded (dashboards must refresh within 15 minutes — NFR-20). */
+/** When the analytics facts were last loaded (dashboards must refresh within 15 minutes, NFR-20). */
 export const ANALYTICS_REFRESHED_AT = "2026-10-29 14:20";
 
 /** Units-weighted waterfall for a set of transactions; components with any missing source are flagged. */

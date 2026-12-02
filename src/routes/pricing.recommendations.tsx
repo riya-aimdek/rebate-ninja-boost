@@ -200,7 +200,7 @@ function RecommendationsPage() {
     }, 700);
   };
 
-  /** Single accept: no modal — act immediately and offer Undo. */
+  /** Single accept: no modal; act immediately and offer Undo. */
   const acceptOne = (rec: Recommendation) => {
     const prev = rec.status;
     settle(rec, "ACCEPTED", `Accepted · ${rec.currentPrice} → ${rec.suggestedPrice} · price change proposal entered approval`);
@@ -243,7 +243,7 @@ function RecommendationsPage() {
 
   const bulkReject = () => {
     if (!bulkReason) {
-      setBulkReasonErr("Choose a reason code — every rejection is logged with its reason.");
+      setBulkReasonErr("Choose a reason code. Every rejection is logged with its reason.");
       return;
     }
     const done = bulkRejectable.map((r) => ({ id: r.id, prev: r.status }));
@@ -623,7 +623,7 @@ function RecDrawer({
       }
       footer={
         <>
-          {decided && <span className="text-sm text-muted-foreground mr-auto self-center">Already decided — see the disposition log.</span>}
+          {decided && <span className="text-sm text-muted-foreground mr-auto self-center">Already decided. See the disposition log.</span>}
           <Btn variant="subtle" icon={X} disabled={decided} onClick={() => onDecide("REJECT")}>
             Reject
           </Btn>
@@ -689,11 +689,11 @@ function RecDrawer({
         </div>
         <ProgressBar value={rec.confidence * 100} tone={low ? "danger" : "success"} label={`Confidence ${rec.confidence.toFixed(2)}`} />
         <p className="text-xs text-muted-foreground mt-2">
-          Confidence band {band[0].toFixed(2)} – {band[1].toFixed(2)}
+          Confidence band {band[0].toFixed(2)} to {band[1].toFixed(2)}
         </p>
         {rec.missingInputs && rec.missingInputs.length > 0 && (
           <p className="text-base mt-3">
-            <Flag tone="warning">Missing input</Flag> <span className="ml-1">{rec.missingInputs.join(", ")} unavailable — confidence reduced.</span>
+            <Flag tone="warning">Missing input</Flag> <span className="ml-1">{rec.missingInputs.join(", ")} unavailable, so confidence is reduced.</span>
           </p>
         )}
       </Card>
@@ -770,7 +770,7 @@ function DecisionModal({
       onDone(
         "ACCEPTED",
         `Accepted · ${rec.currentPrice} → ${rec.suggestedPrice} · price change proposal entered approval`,
-        "Accepted — price change proposal created and routed to approval",
+        "Accepted. Price change proposal created and routed to approval",
       );
       return;
     }
@@ -782,7 +782,7 @@ function DecisionModal({
       onDone(
         "MODIFIED",
         `Modified · original ${rec.suggestedPrice} · modified ${modNum.toFixed(2)}${breach ? " · flagged guardrail breach → approval matrix" : ""}`,
-        breach ? `${rec.id} modified — flagged guardrail breach and routed to the approval matrix` : `${rec.id} modified — proposal entered approval`,
+        breach ? `${rec.id} modified, flagged as a guardrail breach and routed to the approval matrix` : `${rec.id} modified; proposal entered approval`,
       );
       return;
     }
@@ -791,10 +791,10 @@ function DecisionModal({
       return;
     }
     if (reason === "OTHER" && !reasonText.trim()) {
-      setErr({ errorClass: "VALIDATION", code: "VALIDATION_REQUIRED", message: "Describe the reason — “Other” needs reason text.", field: "decision.reasonText" });
+      setErr({ errorClass: "VALIDATION", code: "VALIDATION_REQUIRED", message: "Describe the reason. “Other” needs reason text.", field: "decision.reasonText" });
       return;
     }
-    onDone("REJECTED", `Rejected · ${humanize(reason)}${reasonText ? ` — ${reasonText}` : ""}`, `${rec.id} rejected`);
+    onDone("REJECTED", `Rejected · ${humanize(reason)}${reasonText ? `: ${reasonText}` : ""}`, `${rec.id} rejected`);
   };
 
   const title = { ACCEPT: "Accept recommendation", MODIFY: "Modify & accept", REJECT: "Reject recommendation" }[kind];
@@ -851,7 +851,7 @@ function DecisionModal({
           {modMargin !== undefined && (
             <div className="text-base flex flex-wrap items-center gap-2">
               Resulting margin <b className="tabular-nums">{modMargin.toFixed(1)}%</b> (floor {MARGIN_FLOOR_PCT}%)
-              {breach && <Flag tone="danger">Guardrail breach — routes to approval matrix</Flag>}
+              {breach && <Flag tone="danger">Guardrail breach: routes to approval matrix</Flag>}
             </div>
           )}
         </div>

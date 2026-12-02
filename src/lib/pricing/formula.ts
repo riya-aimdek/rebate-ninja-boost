@@ -51,7 +51,7 @@ function tokenize(src: string): Tok[] {
     if (c === "(") out.push({ t: "lp", v: c });
     else if (c === ")") out.push({ t: "rp", v: c });
     else if (c === ",") out.push({ t: "comma", v: c });
-    else throw new FormulaError("FORMULA_SYNTAX", `Unexpected character "${c}" — scripting is not allowed.`);
+    else throw new FormulaError("FORMULA_SYNTAX", `Unexpected character "${c}". Scripting is not allowed.`);
     i++;
   }
   return out;

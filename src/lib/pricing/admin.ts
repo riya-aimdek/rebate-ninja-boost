@@ -67,7 +67,7 @@ export const SESSION_POLICY: SessionPolicy = {
   lockoutAttempts: 5,
   historyCount: 12,
 };
-/** Approved local (non-SSO) accounts — break-glass only. */
+/** Approved local (non-SSO) accounts, break-glass only. */
 export const LOCAL_ACCOUNTS = [{ id: "LA-1", login: "breakglass.admin", owner: "U-14", approvedBy: "U-09", approvedAt: "2026-02-01", lastLogin: "2026-08-14 22:10" }];
 
 /** Is `ip` covered by an allowlist entry (exact IP or IPv4 CIDR)? */
@@ -95,7 +95,7 @@ export type IdpConfig = {
   /** OIDC client id or SAML entity id. */
   clientId: string;
   metadataUrl: string;
-  /** Vault reference only — the secret itself is never shown after saving. */
+  /** Vault reference only; the secret itself is never shown after saving. */
   secretRef?: string;
   secretUpdatedAt?: string;
   mfaEnforced: boolean;
@@ -122,7 +122,7 @@ export const GROUP_MAPPINGS: Array<{ group: string; role: Role }> = [
 export const TOKEN_CHECKS = ["Issuer matches the configured IdP", "Audience is this application", "Signature verified against IdP keys", "Token not expired (60 s clock skew)", "Nonce matches the sign-in request"];
 export const SIGN_IN_LOG = [
   { at: "2026-10-29 10:15", user: "sam.carter@aimdek.com", groups: "rn-sales", result: "ALLOWED", detail: "Role: Sales Representative · MFA by IdP" },
-  { at: "2026-10-29 09:58", user: "contractor.temp@aimdek.com", groups: "—", result: "DENIED", detail: "No mapped IdP group — access denied (deny by default)" },
+  { at: "2026-10-29 09:58", user: "contractor.temp@aimdek.com", groups: "—", result: "DENIED", detail: "No mapped IdP group, so access denied (deny by default)" },
   { at: "2026-10-29 08:41", user: "riya.shah@aimdek.com", groups: "rn-pricing-admin", result: "ALLOWED", detail: "Role: Pricing Administrator · MFA by IdP" },
   { at: "2026-10-28 22:03", user: "kai.morgan@urbanelectricals.co.uk", groups: "rn-partner-silver", result: "ALLOWED", detail: "Federated partner identity · Channel Partner" },
 ];
@@ -154,7 +154,7 @@ export const INTEGRATIONS: Integration[] = [
   { id: "INT-03", name: "Salesforce CRM · accounts & opportunities", type: "CRM", mode: "REALTIME", direction: "BIDIRECTIONAL", status: "HEALTHY", lastRun: "2026-10-29 14:25", processed: 3_880, failed: 0, serviceAccount: "svc-salesforce", version: "v2291", lastSyncAt: "2026-10-29 14:25", isLatest: true },
   { id: "INT-04", name: "Kafka · cost & price events", type: "EVENT_BUS", mode: "EVENT", direction: "BIDIRECTIONAL", status: "HEALTHY", lastRun: "2026-10-29 14:29", processed: 18_420, failed: 3, lastError: "1 event in dead-letter queue", serviceAccount: "svc-kafka", version: "offset 99812", lastSyncAt: "2026-10-29 14:29", isLatest: true },
   { id: "INT-05", name: "Snowflake · BI datasets", type: "BI", mode: "BATCH", direction: "OUTBOUND", status: "HEALTHY", lastRun: "2026-10-29 14:20", processed: 96_000, failed: 0, serviceAccount: "svc-bi-export", version: "2026.10.29-1420", lastSyncAt: "2026-10-29 14:20", isLatest: true },
-  { id: "INT-06", name: "Rebate Ninja · accruals & claims", type: "REBATE_NINJA", mode: "REALTIME", direction: "BIDIRECTIONAL", status: "FAILED", lastRun: "2026-10-29 11:00", processed: 0, failed: 1, lastError: "Rejected (401): credential K-RN-1 was revoked — switch to the new credential", serviceAccount: "svc-rebate-ninja", version: "v88", lastSyncAt: "2026-10-28 23:00", isLatest: false },
+  { id: "INT-06", name: "Rebate Ninja · accruals & claims", type: "REBATE_NINJA", mode: "REALTIME", direction: "BIDIRECTIONAL", status: "FAILED", lastRun: "2026-10-29 11:00", processed: 0, failed: 1, lastError: "Rejected (401): credential K-RN-1 was revoked. Switch to the new credential", serviceAccount: "svc-rebate-ninja", version: "v88", lastSyncAt: "2026-10-28 23:00", isLatest: false },
   { id: "INT-07", name: "Teams / email notifications", type: "NOTIFICATION", mode: "EVENT", direction: "OUTBOUND", status: "DEGRADED", lastRun: "2026-10-29 13:30", processed: 212, failed: 1, lastError: "Teams webhook returned 410 Gone (channel archived)", serviceAccount: "svc-notify", version: "—", lastSyncAt: "2026-10-29 13:30", isLatest: true },
   { id: "INT-08", name: "Oracle ERP (EU) · master data", type: "ERP", mode: "BATCH", direction: "INBOUND", status: "DISABLED", lastRun: "2026-06-30 02:00", processed: 0, failed: 0, serviceAccount: "svc-oracle-eu", version: "—", lastSyncAt: "2026-06-30 02:00", isLatest: false },
 ];
@@ -181,13 +181,13 @@ export const EVENTS: BusEvent[] = [
   { id: "EVT-90117", at: "2026-10-29 13:40", topic: "crm.opportunity", style: "CHANGE_NOTIFICATION", entityType: "Opportunity", changeType: "UPDATE", key: "OPP-7", status: "PROCESSED", attempts: 1, latencyMs: 820, signature: "HMAC verified", correlationId: "c-7a1e09" },
   { id: "EVT-90116", at: "2026-10-29 13:40", topic: "crm.opportunity", style: "CHANGE_NOTIFICATION", entityType: "Opportunity", changeType: "UPDATE", key: "OPP-7", status: "DUPLICATE_IGNORED", attempts: 1, signature: "HMAC verified", correlationId: "c-7a1e09" },
   { id: "EVT-90102", at: "2026-10-29 11:02", topic: "rebate.accrual", style: "DATA_MESSAGE", entityType: "Accrual", changeType: "CREATE", key: "ACR-2026-10-878070", status: "DEAD_LETTER", attempts: 5, signature: "HMAC verified", correlationId: "c-55e1d2", error: "Rejected by Rebate Ninja (401 unauthorised)" },
-  { id: "EVT-90099", at: "2026-10-29 10:48", topic: "cost.changed", style: "CHANGE_NOTIFICATION", entityType: "Cost", changeType: "UPDATE", key: "CB-2.5/UK02/LAST_PURCHASE", status: "RETRYING", attempts: 2, signature: "Kafka (mTLS)", correlationId: "c-30d9b4", error: "Cost service busy (429) — retrying in 2 min" },
+  { id: "EVT-90099", at: "2026-10-29 10:48", topic: "cost.changed", style: "CHANGE_NOTIFICATION", entityType: "Cost", changeType: "UPDATE", key: "CB-2.5/UK02/LAST_PURCHASE", status: "RETRYING", attempts: 2, signature: "Kafka (mTLS)", correlationId: "c-30d9b4", error: "Cost service busy (429). Retrying in 2 min" },
 ];
 
 /* ---------------- Error handling (US-AD-07) ---------------- */
 
 export const ERROR_CLASSES: Array<{ cls: string; retry: string; retryable: boolean | "depends"; example: string }> = [
-  { cls: "VALIDATION", retry: "No — fix the input", retryable: false, example: "VALIDATION_REQUIRED · field effectiveFrom" },
+  { cls: "VALIDATION", retry: "No, fix the input", retryable: false, example: "VALIDATION_REQUIRED · field effectiveFrom" },
   { cls: "AUTHORIZATION", retry: "No", retryable: false, example: "PERMISSION_DENIED · pricelist.update" },
   { cls: "BUSINESS_RULE", retry: "No, unless state changes", retryable: false, example: "CUSTOMER_NOT_IN_ERP" },
   { cls: "TRANSIENT_TECHNICAL", retry: "Yes, with back-off", retryable: true, example: "ERP_TIMEOUT" },
@@ -255,7 +255,7 @@ export function endpointAllowed(call: string, patterns: string[]) {
   });
 }
 
-/** Server-generated secret (prototype — not cryptographically secure). */
+/** Server-generated secret (prototype, not cryptographically secure). */
 export function generateSecret(prefix: string) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
   let s = "";

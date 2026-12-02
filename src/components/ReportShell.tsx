@@ -14,7 +14,7 @@ export type ReportKpi = {
 };
 
 /**
- * Frame for every report page — same Option C layout as the pricing list pages:
+ * Frame for every report page, with the same Option C layout as the pricing list pages:
  * breadcrumb → ListHeader (h1 + subtitle, "Data as of", actions, Export right-most) → KPI tiles → content.
  */
 export function ReportShell({
@@ -103,7 +103,7 @@ export function FilterBar({ children, onSubmit }: { children: ReactNode; onSubmi
   );
 }
 
-/** Report filter field — label, hint and error are bound to its single child control. */
+/** Report filter field: label, hint and error are bound to its single child control. */
 export function Field({
   label,
   hint,
@@ -160,7 +160,7 @@ export function FilterBarEnd({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:ml-auto sm:self-end">{children}</div>;
 }
 
-/** Standard FilterBar end: live "Showing x of y" count + "Clear filters (n)" — identical on every report. */
+/** Standard FilterBar end: live "Showing x of y" count + "Clear filters (n)", identical on every report. */
 export function FilterResult({
   shown,
   total,

@@ -130,7 +130,7 @@ function Page() {
     <>
       <ListHeader
         title="Approval matrix"
-        subtitle="Who must approve what — by discount, margin, deal value, customer, product, region and exception type."
+        subtitle="Who must approve what, by discount, margin, deal value, customer, product, region and exception type."
         eyebrow="Deal desk"
       />
       {!canEdit && <InfoBanner title="View only">Finance controllers can review the matrix but not change it.</InfoBanner>}
@@ -205,7 +205,7 @@ function RulesTab({ canEdit, onChange }: { canEdit: boolean; onChange: () => voi
   const errs: Record<string, string> = {};
   if (!form.name.trim()) errs["ar-name"] = "Name the rule so approvers know why they were asked.";
   if (!form.appliesTo.length) errs["ar-applies"] = "Choose at least one record type.";
-  if (!form.conditions.length) errs["ar-conds"] = "Add at least one condition — a rule without conditions would match everything.";
+  if (!form.conditions.length) errs["ar-conds"] = "Add at least one condition. A rule without conditions would match everything.";
   form.conditions.forEach((c, i) => {
     if (!c.value.trim()) errs[`ar-cv-${i}`] = "Enter a value.";
     else if (["DISCOUNT_PCT", "MARGIN_PCT", "DEAL_VALUE"].includes(c.attribute) && !c.value.startsWith("$") && c.operator !== "BETWEEN" && Number.isNaN(Number(c.value))) errs[`ar-cv-${i}`] = "Enter a number or a runtime variable.";
@@ -219,7 +219,7 @@ function RulesTab({ canEdit, onChange }: { canEdit: boolean; onChange: () => voi
   if (!form.effectiveFrom) errs["ar-from"] = "Choose the date this rule takes effect.";
   else if (form.effectiveFrom < TODAY_ISO) errs["ar-from"] = "Choose today or a future date.";
   if (form.effectiveTo && form.effectiveFrom && form.effectiveTo < form.effectiveFrom) errs["ar-to"] = "The end date must be on or after the start date.";
-  if (prev && !form.reasonCode) errs["ar-reason"] = "Select why the rule is changing — kept in the version history.";
+  if (prev && !form.reasonCode) errs["ar-reason"] = "Select why the rule is changing. It is kept in the version history.";
   const fe = (k: string) => (submitted || k === "ar-levels" ? errs[k] : undefined);
   const ruleHintId = useId();
   const missingRule = missingFields([
@@ -330,7 +330,7 @@ function RulesTab({ canEdit, onChange }: { canEdit: boolean; onChange: () => voi
         onClose={() => setEditing(null)}
         dismissible={!dirty && !saving}
         size="lg"
-        title={editing === "new" ? "Create approval rule" : `Edit ${prev?.id} — creates version ${(prev?.version ?? 0) + 1}`}
+        title={editing === "new" ? "Create approval rule" : `Edit ${prev?.id} (creates version ${(prev?.version ?? 0) + 1})`}
         subtitle={dirty ? "Unsaved changes" : "When a deal matches, who must approve it and in what order."}
         footer={
           <>
@@ -367,7 +367,7 @@ function RulesTab({ canEdit, onChange }: { canEdit: boolean; onChange: () => voi
           </div>
 
           <fieldset className="border-t border-border pt-4">
-            <legend className="text-base font-semibold">Conditions — all must match</legend>
+            <legend className="text-base font-semibold">Conditions (all must match)</legend>
             <p className="text-base text-muted-foreground mb-3">Values can use runtime variables: {RUNTIME_VARIABLES.join(", ")}. "Between" takes two numbers, e.g. 10..20.</p>
             {fe("ar-conds") && <p id="ar-conds" tabIndex={-1} className="text-xs text-destructive mb-2">{errs["ar-conds"]}</p>}
             <datalist id="runtime-vars">
@@ -571,7 +571,7 @@ function TestTab() {
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 items-start">
       <Card
         title="Deal to test"
-        subtitle="Nothing is saved — results update as you type."
+        subtitle="Nothing is saved. Results update as you type."
         actions={
           <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
             Load an example
@@ -691,7 +691,7 @@ function TestTab() {
         </div>
       </Card>
 
-      {/* Verdict first, then the chain in order, then why — the answer a deal desk user is looking for. */}
+      {/* Verdict first, then the chain in order, then why: the answer a deal desk user is looking for. */}
       <section aria-labelledby="test-result-h" aria-live="polite" className="lg:sticky lg:top-4 rounded-xl border border-border bg-card shadow-sm">
         <div className={`flex items-center gap-3 px-5 py-4 border-b border-border rounded-t-xl ${res.required ? "bg-warning-soft" : "bg-success-soft"}`}>
           {res.required ? <UserCheck className="size-6 text-warning-foreground shrink-0" aria-hidden /> : <CheckCircle2 className="size-6 text-success shrink-0" aria-hidden />}
@@ -717,7 +717,7 @@ function TestTab() {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {st.mode === "PARALLEL" ? (st.parallelRule === "ANY" ? "Any one of them · " : "All of them · ") : ""}within {st.slaHours} h
                     </p>
-                    {st.fromRules.length > 1 && st.approverIds.length === 1 && <p className="text-xs text-muted-foreground mt-0.5">Needed by {st.fromRules.join(" and ")} — asked once</p>}
+                    {st.fromRules.length > 1 && st.approverIds.length === 1 && <p className="text-xs text-muted-foreground mt-0.5">Needed by {st.fromRules.join(" and ")}, asked once</p>}
                   </div>
                 </li>
               ))}
@@ -725,7 +725,7 @@ function TestTab() {
           )}
           {res.conflicts.map((c, i) => (
             <InfoBanner key={i} tone="warning" title="Segregation of duties">
-              {userName(c.requesterId)} can't approve their own request at step {c.level} — {c.action === "BLOCKED" ? "blocked by policy" : c.action === "ESCALATED_FALLBACK" ? `escalated to the fallback approver ${userName(c.replacedWith)}` : `reassigned to ${userName(c.replacedWith)}`}.
+              {userName(c.requesterId)} can't approve their own request at step {c.level}: {c.action === "BLOCKED" ? "blocked by policy" : c.action === "ESCALATED_FALLBACK" ? `escalated to the fallback approver ${userName(c.replacedWith)}` : `reassigned to ${userName(c.replacedWith)}`}.
             </InfoBanner>
           ))}
           {res.matched.length > 0 && (
@@ -921,7 +921,7 @@ function DelegationsTab({ canEdit, onChange }: { canEdit: boolean; onChange: () 
   else if (f.from && f.to < f.from) errs["dl-until"] = "The end date must be on or after the start date.";
   const overlap = f.from && f.to ? DELEGATIONS.find((d) => d.fromId === f.fromId && !(f.to < d.from || f.from > d.to)) : undefined;
   if (overlap) errs["dl-from"] = `${userName(f.fromId)} already delegates to ${userName(overlap.toId)} from ${overlap.from} to ${overlap.to}.`;
-  if (!f.reason.trim()) errs["dl-reason"] = "Add a reason — it's shown in the approval trail.";
+  if (!f.reason.trim()) errs["dl-reason"] = "Add a reason. It's shown in the approval trail.";
   const fe = (k: string) => (submitted ? errs[k] : undefined);
   const dlgHintId = useId();
   const missingDlg = missingFields([

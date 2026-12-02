@@ -27,7 +27,7 @@ const REASON_LABEL: Record<ApprovalReason, string> = {
   DISCOUNT_NEEDS_APPROVAL: "Discount needs approval",
 };
 
-/** Guardrail outcome for one line — text + icon, never colour alone. */
+/** Guardrail outcome for one line: text + icon, never colour alone. */
 export function GuardrailCell({ quote, r }: { quote: Quote; r: LineResult }) {
   if (!r.ok)
     return (
@@ -50,11 +50,11 @@ export function GuardrailCell({ quote, r }: { quote: Quote; r: LineResult }) {
   return (
     <div className="space-y-1 min-w-52">
       {g.blocked ? (
-        <Flag tone="danger">Blocked — can't be submitted</Flag>
+        <Flag tone="danger">Blocked: can't be submitted</Flag>
       ) : g.approvalRequired ? (
         <Flag tone="info">Approval required{approver ? `: ${approver}` : ""}</Flag>
       ) : g.outcome === "WARN" && g.reasons.length ? (
-        <Flag tone="warning">Warning — allowed</Flag>
+        <Flag tone="warning">Warning: allowed</Flag>
       ) : (
         <Flag tone="success">Within band</Flag>
       )}
@@ -92,7 +92,7 @@ export function GuardrailCell({ quote, r }: { quote: Quote; r: LineResult }) {
 }
 
 /**
- * Quote lines with live price, discount, rule, guardrail status and — for permitted roles only — cost and margin.
+ * Quote lines with live price, discount, rule, guardrail status and (for permitted roles only) cost and margin.
  * Editable in drafts; read-only otherwise.
  */
 export function QuoteLinesTable({ quote, editable, onChange }: { quote: Quote; editable: boolean; onChange?: (lines: QuoteLineInput[]) => void }) {

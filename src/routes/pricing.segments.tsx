@@ -274,7 +274,7 @@ function Page() {
     const e: Record<string, string> = {};
     if (!d.name.trim()) e["seg-name"] = "Enter a segment name, e.g. Mid-Market.";
     const pr = Number(d.priority);
-    if (!d.priority) e["seg-priority"] = "Enter a priority — 1 is the highest.";
+    if (!d.priority) e["seg-priority"] = "Enter a priority (1 is the highest).";
     else if (!Number.isInteger(pr) || pr < 1 || pr > 999) e["seg-priority"] = "Enter a whole number between 1 and 999.";
     if (d.method === "ATTRIBUTE")
       d.conds.forEach((c, i) => {
@@ -287,7 +287,7 @@ function Page() {
       else if (Number(d.threshold) < 0) e["seg-threshold"] = "The threshold can't be negative.";
     }
     if (versioning) {
-      if (!d.reasonCode) e["seg-reason"] = "Select why this segment is changing — it is kept in the version history.";
+      if (!d.reasonCode) e["seg-reason"] = "Select why this segment is changing. It is kept in the version history.";
       else if (d.reasonCode === "OTHER" && !d.reasonText.trim()) e["seg-reason-text"] = "Describe the reason for this change.";
     }
     return e;
@@ -323,7 +323,7 @@ function Page() {
       return;
     }
     if (status === "ACTIVE" && !previewed) {
-      setError({ errorClass: "BUSINESS_RULE", code: "PREVIEW_REQUIRED", message: "Preview the members before activating this segment — use Preview below." });
+      setError({ errorClass: "BUSINESS_RULE", code: "PREVIEW_REQUIRED", message: "Preview the members before activating this segment. Use Preview below." });
       document.getElementById("seg-preview-btn")?.focus();
       return;
     }
@@ -404,7 +404,7 @@ function Page() {
   const assignErrs: Record<string, string> = {};
   if (!assign.customerId) assignErrs["assign-customer"] = "Select the customer to reassign.";
   if (!assign.segment) assignErrs["assign-segment"] = "Select the segment to assign.";
-  if (!assign.reason.trim()) assignErrs["assign-reason"] = "Enter a reason — manual overrides are audited.";
+  if (!assign.reason.trim()) assignErrs["assign-reason"] = "Enter a reason. Manual overrides are audited.";
   const ae = (id: string) => (assignSubmitted ? assignErrs[id] : undefined);
   const assignDirty = !!(assign.customerId || assign.segment || assign.reason);
   const assignHintId = useId();
@@ -468,7 +468,7 @@ function Page() {
 
   /**
    * Re-evaluates customers whose attributes changed since the last run (US-ST-02 AC#4).
-   * Only rule-based assignments move — manual overrides and AI-derived clusters are left alone.
+   * Only rule-based assignments move; manual overrides and AI-derived clusters are left alone.
    * The prior assignment is closed, so quotes priced before today keep their old segment.
    */
   const reevaluate = () => {
@@ -581,7 +581,7 @@ function Page() {
                   <RecordLink to="/pricing/customers/$id" params={{ id: u.customerId }}>
                     {CUSTOMERS.find((c) => c.id === u.customerId)?.name ?? u.customerId}
                   </RecordLink>{" "}
-                  — rolling 12-month volume <span className="tabular-nums">{u.from.toLocaleString("en-GB")} → {u.to.toLocaleString("en-GB")}</span>{" "}
+                  : rolling 12-month volume <span className="tabular-nums">{u.from.toLocaleString("en-GB")} → {u.to.toLocaleString("en-GB")}</span>{" "}
                   <span className="text-muted-foreground">
                     ({u.source}, {u.receivedAt})
                   </span>
@@ -590,7 +590,7 @@ function Page() {
             </ul>
           </div>
         ) : (
-          <div className="mt-2 text-muted-foreground">No changes waiting — all assignments are up to date.</div>
+          <div className="mt-2 text-muted-foreground">No changes waiting. All assignments are up to date.</div>
         )}
       </InfoBanner>
 
@@ -714,7 +714,7 @@ function Page() {
       </section>
 
       <Card className="mt-6" title="Segment lists" subtitle={`Names offered when creating ${tab === "CUSTOMER" ? "customer" : "product"} segments.`}>
-        {lists[tab].length === 0 && <p className="text-base text-muted-foreground">No list values yet — add the first one below.</p>}
+        {lists[tab].length === 0 && <p className="text-base text-muted-foreground">No list values yet. Add the first one below.</p>}
         <ul className="flex flex-wrap gap-2" aria-label={`${tab === "CUSTOMER" ? "Customer" : "Product"} segment list`}>
           {lists[tab].map((n) => (
             <li key={n} className="inline-flex items-center gap-1 rounded-full bg-muted pl-3 pr-1 py-1 text-sm">
@@ -927,7 +927,7 @@ function Page() {
                   <dt className="text-muted-foreground">Confidence</dt>
                   <dd className="font-medium">{segments.find((s) => s.id === draft.id)?.confidence ?? 0.82}</dd>
                 </dl>
-                <p className="text-base text-muted-foreground mt-3">Read-only — produced by a model run. Model version and confidence are stored with each assignment.</p>
+                <p className="text-base text-muted-foreground mt-3">Read-only: produced by a model run. Model version and confidence are stored with each assignment.</p>
               </Card>
             )}
             {draft.method === "MANUAL" && (
@@ -988,7 +988,7 @@ function Page() {
                           {preview.nameOf(r)} <Tag tone="danger">removed</Tag>
                         </li>
                       ))}
-                      {preview.matches.length === 0 && preview.removed.length === 0 && <li className="text-muted-foreground">No matches — loosen the conditions and preview again.</li>}
+                      {preview.matches.length === 0 && preview.removed.length === 0 && <li className="text-muted-foreground">No matches. Loosen the conditions and preview again.</li>}
                     </ul>
                   </div>
                   {preview.multi.length > 0 && (

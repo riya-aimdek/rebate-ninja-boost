@@ -76,7 +76,7 @@ type Tab = "new" | "jobs";
 type BulkSearch = { pct?: number; list?: string; scenario?: string; tab?: "jobs" };
 
 export const Route = createFileRoute("/pricing/bulk-update")({
-  // `?pct=3&scenario=A%20%2B3%25&list=BL-001` — the scenario simulator opens the preview prefilled (US-OP-03 AC#7).
+  // `?pct=3&scenario=A%20%2B3%25&list=BL-001`: the scenario simulator opens the preview prefilled (US-OP-03 AC#7).
   validateSearch: (s: Record<string, unknown>): BulkSearch => ({
     pct: typeof s.pct === "number" && Number.isFinite(s.pct) ? s.pct : undefined,
     list:
@@ -272,9 +272,9 @@ const VALUE_RULES: Record<
 };
 
 const HANDLING_LABEL: Record<string, string> = {
-  SKIP: "Skip — leave price unchanged",
-  CLAMP: "Clamp — set to the limit",
-  FAIL: "Fail — fail the record",
+  SKIP: "Skip: leave price unchanged",
+  CLAMP: "Clamp: set to the limit",
+  FAIL: "Fail: fail the record",
 };
 
 function formatAdjustment(method: string, v: number) {
@@ -338,8 +338,8 @@ function Page() {
             flag = "clamped by guardrail";
           } else if (handling === "SKIP") {
             next = s.old;
-            flag = "skipped — guardrail breach";
-          } else flag = "failed — guardrail breach";
+            flag = "skipped: guardrail breach";
+          } else flag = "failed: guardrail breach";
         }
         return { sku: s.sku, old: s.old, raw, next, flag, breach };
       }),
@@ -356,7 +356,7 @@ function Page() {
     ? breaches
     : Math.round((count * breaches) / (RULE_SAMPLE.length * 300)) || breaches;
 
-  // Inline validation for step 2 (kept as the user typed it — never cleared on error).
+  // Inline validation for step 2 (kept as the user typed it, never cleared on error).
   // Negative results are checked before the range so -120% reports ADJUSTMENT_RESULT_NEGATIVE (US-PL-02 AC#4).
   const negative = value.trim() !== "" && !Number.isNaN(v) && preview.some((p) => p.raw < 0);
   const valueError =
@@ -370,7 +370,7 @@ function Page() {
   const fileMissing = selection === "Uploaded file" && !selectionDetail;
   const reasonError = reason
     ? undefined
-    : "Select a reason code — every price change needs one for the audit trail.";
+    : "Select a reason code. Every price change needs one for the audit trail.";
   const adjustmentLabel = formatAdjustment(method, v);
   // Next/Preview stays disabled until this step's required fields are filled.
   const stepHintId = useId();
@@ -512,7 +512,7 @@ function Page() {
           };
           toast[failed ? "warning" : "success"](
             failed
-              ? `${j.id} finished with partial success — ${failed} failed records listed`
+              ? `${j.id} finished with partial success: ${failed} failed records listed`
               : `${j.id} completed`,
           );
           return done;
@@ -1478,7 +1478,7 @@ function JobDrawer({
     : job.rolledBack
       ? "Already rolled back"
       : job.status === "FAILED"
-        ? "Nothing to roll back — no records changed"
+        ? "Nothing to roll back: no records changed"
         : null;
   return (
     <>
@@ -1553,7 +1553,7 @@ function JobDrawer({
                     errorClass: "BUSINESS_RULE",
                     code: "ROLLBACK_AFTER_PUBLISH",
                     message:
-                      "The draft produced by this job has been published. Rollback is no longer allowed — create a new change instead.",
+                      "The draft produced by this job has been published. Rollback is no longer allowed. Create a new change instead.",
                   });
                   return;
                 }
@@ -1626,7 +1626,7 @@ function JobDrawer({
             />
             {job.failed > failures.length && (
               <p className="mt-2 text-base text-muted-foreground">
-                …and {(job.failed - failures.length).toLocaleString("en-GB")} more — export results
+                …and {(job.failed - failures.length).toLocaleString("en-GB")} more. Export results
                 for the full list.
               </p>
             )}

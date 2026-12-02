@@ -276,9 +276,9 @@ function Page() {
       if (!l.sku) errs[l.key] = "Choose a product for this line";
       else if (l.price === "" && !l.allowZeroPrice) errs[l.key] = "Enter a price for this line";
       else if (l.price !== "" && Number(l.price) < 0)
-        errs[l.key] = "Price can't be negative — enter 0 or more";
+        errs[l.key] = "Price can't be negative. Enter 0 or more";
       else if (l.price !== "" && Number(l.price) === 0 && !l.allowZeroPrice)
-        errs[l.key] = "Zero price not allowed — enter a price or tick Allow zero";
+        errs[l.key] = "Zero price not allowed. Enter a price or tick Allow zero";
       else if (l.maxQty && Number(l.maxQty) < Number(l.minQty))
         errs[l.key] = "Max qty must be at least the min qty";
       else if (l.effectiveFrom && l.effectiveTo && l.effectiveTo <= l.effectiveFrom)
@@ -286,7 +286,7 @@ function Page() {
       const k = `${l.sku}|${l.uom}|${l.minQty}`;
       if (l.sku && seen.has(k))
         errs[l.key] =
-          "Duplicate line — same product, UoM and min qty already on this list. Change the min qty or remove the line.";
+          "Duplicate line: same product, UoM and min qty already on this list. Change the min qty or remove the line.";
       seen.set(k, l.key);
     }
     return errs;
@@ -330,7 +330,7 @@ function Page() {
     if (s === 1 && derived) {
       const p = PRICE_LISTS.find((l) => l.id === h.parentId);
       if (p && chainDepth(p.id) >= MAX_DERIVATION_DEPTH)
-        fe.parentId = `DERIVATION_TOO_DEEP — ${p.name} is already level ${chainDepth(p.id)}; the chain allows ${MAX_DERIVATION_DEPTH} levels. Choose a higher-level parent.`;
+        fe.parentId = `DERIVATION_TOO_DEEP: ${p.name} is already level ${chainDepth(p.id)}; the chain allows ${MAX_DERIVATION_DEPTH} levels. Choose a higher-level parent.`;
       else if (p && p.currency !== h.currency)
         fe.parentId = `${p.name} is in ${p.currency}. Choose a parent in ${h.currency}, or change this list's currency to ${p.currency}.`;
     }
@@ -352,7 +352,7 @@ function Page() {
     if (s === 3) {
       if (!h.reasonCode) fe.reasonCode = "Choose a reason code.";
       if (h.reasonCode === "OTHER" && !h.reasonText.trim())
-        fe.reasonText = "Describe the reason — required when the code is Other.";
+        fe.reasonText = "Describe the reason (required when the code is Other).";
     }
     return fe;
   };
@@ -404,7 +404,7 @@ function Page() {
   };
 
   const back = () => {
-    // Going back never loses entered data — all steps share one state.
+    // Going back never loses entered data; all steps share one state.
     setStep((s) => Math.max(0, s - 1));
     window.scrollTo({ top: 0 });
   };
@@ -487,7 +487,7 @@ function Page() {
       setSaving(false);
       toast.success(`Price list "${rec.name}" created`, {
         description: Object.keys(errs).length
-          ? `Saved as draft v1. ${Object.keys(errs).length} line(s) still invalid — fix before submitting.`
+          ? `Saved as draft v1. ${Object.keys(errs).length} line(s) still invalid. Fix them before submitting.`
           : "Saved as draft v1. Ready to submit for approval.",
       });
       navigate({ to: "/pricing/price-lists/$id", params: { id } });
@@ -505,7 +505,7 @@ function Page() {
   );
   const lineCount = derived ? derivedLines.length : lines.length;
   const last = step === STEPS.length - 1;
-  // Empty required fields per step — Next (and Save as draft, which covers every step) stay disabled until filled.
+  // Empty required fields per step. Next (and Save as draft, which covers every step) stay disabled until filled.
   const missingByStep: string[][] = [
     missingFields([
       ["Name", h.name],
@@ -737,7 +737,7 @@ function Page() {
                   }}
                   disabled={h.type === "BASE"}
                 >
-                  <option value="">None — independent list</option>
+                  <option value="">None (independent list)</option>
                   {PRICE_LISTS.filter((l) => l.status === "ACTIVE").map((l) => {
                     const full = chainDepth(l.id) >= MAX_DERIVATION_DEPTH;
                     return (
@@ -913,8 +913,8 @@ function Page() {
             />
             <div className="px-5 py-3 text-xs text-muted-foreground border-t border-border">
               {h.inheritanceMode === "LIVE_LINK"
-                ? "Live link — these prices recalculate when the parent changes."
-                : "Snapshot — copied once; later parent changes don't apply."}{" "}
+                ? "Live link: these prices recalculate when the parent changes."
+                : "Snapshot: copied once; later parent changes don't apply."}{" "}
               To set a different price for one product, save the list and add an override on its
               Lines tab (reason code required).
             </div>
@@ -1036,7 +1036,7 @@ function Page() {
                           </select>
                           {p?.lifecycleStatus === "END_OF_LIFE" && (
                             <div className="mt-1">
-                              <Flag tone="warning">End-of-life product — line allowed</Flag>
+                              <Flag tone="warning">End-of-life product: line allowed</Flag>
                             </div>
                           )}
                           {err && (
@@ -1229,7 +1229,7 @@ function Page() {
                         {derived && <Tag tone="info">Derived from {parent?.name}</Tag>}
                         {!derived && Object.keys(lineErr).length > 0 && (
                           <Flag tone="warning">
-                            {Object.keys(lineErr).length} invalid — fix before submitting
+                            {Object.keys(lineErr).length} invalid. Fix before submitting
                           </Flag>
                         )}
                       </span>

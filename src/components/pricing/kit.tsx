@@ -37,7 +37,7 @@ import { toast } from "sonner";
 import { AppLayout } from "@/components/AppShell";
 
 /* ------------------------------------------------------------------ */
-/* Layout — every pricing page uses the shared app frame               */
+/* Layout: every pricing page uses the shared app frame                */
 /* ------------------------------------------------------------------ */
 
 export type Crumb = { label: string; to?: string };
@@ -416,7 +416,7 @@ export function ListHeader({
   onSearch?: (v: string) => void;
   filterCount?: number;
   onFilter?: () => void;
-  /** Whether the filter panel `onFilter` toggles is open — exposed as aria-expanded. */
+  /** Whether the filter panel `onFilter` toggles is open, exposed as aria-expanded. */
   filtersOpen?: boolean;
   actions?: ReactNode;
 }) {
@@ -550,7 +550,7 @@ export function DetailTitle({
   );
 }
 
-/** Record identifier shown in meta lines and tables — always monospace, never wrapped. */
+/** Record identifier shown in meta lines and tables: always monospace, never wrapped. */
 export function RecordId({ children }: { children: ReactNode }) {
   return <span className="font-mono text-xs text-foreground/80 whitespace-nowrap">{children}</span>;
 }
@@ -605,7 +605,7 @@ export function VersionSwitcher({ versions, className = "" }: { versions: Versio
 }
 
 /* ------------------------------------------------------------------ */
-/* Tabs — pill buttons, active navy with caret (as in Rebate Program)  */
+/* Tabs: pill buttons, active navy with caret (as in Rebate Program)   */
 /* ------------------------------------------------------------------ */
 
 export function PillTabs<T extends string>({
@@ -1141,7 +1141,7 @@ const DETAIL_COLS: Record<1 | 2 | 3, string> = {
 };
 
 /**
- * Label/value grid — the "Rebate Type Details" pattern (uppercase label above a semibold value).
+ * Label/value grid: the "Rebate Type Details" pattern (uppercase label above a semibold value).
  * Responsive to screen size: 1 column on mobile, 2 from md (768px), 3 from xl (1280px).
  * Pass `columns` for a card in a narrow column (e.g. a 1/3-width side card -> 1).
  */
@@ -1325,7 +1325,7 @@ export function KpiTile({
   );
 }
 
-/** "Data as of" timestamp — tells users how fresh the numbers are. */
+/** "Data as of" timestamp: tells users how fresh the numbers are. */
 export function DataAsOf({ onExport, at }: { onExport?: () => void; at?: Date }) {
   const [now, setNow] = useState<Date | null>(at ?? null);
   useEffect(() => {
@@ -1538,7 +1538,7 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
   );
 }
 
-/** Text + icon flag (never colour alone — WCAG 2.1 AA, US-OP-02). */
+/** Text + icon flag (never colour alone; WCAG 2.1 AA, US-OP-02). */
 export function Flag({ tone = "warning", children }: { tone?: Tone; children: ReactNode }) {
   const t = toneCls[tone];
   const Icon =
@@ -1560,7 +1560,7 @@ export function Flag({ tone = "warning", children }: { tone?: Tone; children: Re
 }
 
 /* ------------------------------------------------------------------ */
-/* Data table — navy header row, numbered rows, orange name links      */
+/* Data table: navy header row, numbered rows, orange name links       */
 /* ------------------------------------------------------------------ */
 
 export type Column<T> = {
@@ -1570,6 +1570,8 @@ export type Column<T> = {
   align?: "left" | "right" | "center";
   className?: string;
   width?: string;
+  /** Current sort of a sortable column, announced on its header cell (aria-sort). */
+  ariaSort?: "ascending" | "descending" | "none";
 };
 
 export function DataTable<T>({
@@ -1647,6 +1649,7 @@ export function DataTable<T>({
                 <th
                   key={c.key}
                   scope="col"
+                  aria-sort={c.ariaSort}
                   className={`px-2.5 first:pl-4 last:pr-4 ${cellPad} font-semibold whitespace-nowrap ${alignCls(c.align)}`}
                   style={c.width ? { width: c.width } : undefined}
                 >
@@ -1834,7 +1837,7 @@ function lockBodyScroll() {
 }
 function unlockBodyScroll() {
   scrollLocks = Math.max(0, scrollLocks - 1);
-  // Remove rather than restore a saved value — a saved value can itself be a stale "hidden".
+  // Remove rather than restore a saved value: a saved value can itself be a stale "hidden".
   if (scrollLocks === 0) document.body.style.removeProperty("overflow");
 }
 // No overlay is open when this module (re)loads, so clear any lock left behind (e.g. across hot reloads).
@@ -2057,7 +2060,7 @@ export function ConfirmDialog({
 }
 
 /* ------------------------------------------------------------------ */
-/* Required fields — the submit button stays disabled until they are   */
+/* Required fields: the submit button stays disabled until they are    */
 /* filled, and a hint beside it says which ones are missing.           */
 /* ------------------------------------------------------------------ */
 
@@ -2093,7 +2096,7 @@ export function MissingHint({ id, missing }: { id?: string; missing: string[]; c
 }
 
 /* ------------------------------------------------------------------ */
-/* Feedback helpers — one toaster lives in the root layout            */
+/* Feedback helpers: one toaster lives in the root layout             */
 /* ------------------------------------------------------------------ */
 
 /** Success feedback: "<Object> <past-tense verb>", e.g. "Price list saved". */
@@ -2111,7 +2114,7 @@ export function notifyUndo(message: string, onUndo: () => void, description?: st
 }
 
 /* ------------------------------------------------------------------ */
-/* Validation error banner — error class + code + field (FR-J-01/02)   */
+/* Validation error banner: error class + code + field (FR-J-01/02)    */
 /* ------------------------------------------------------------------ */
 
 export type ApiError = {
@@ -2129,7 +2132,7 @@ const ERROR_TITLE: Record<ApiError["errorClass"], string> = {
   BUSINESS_RULE: "This can't be done",
   AUTHORIZATION: "You don't have permission",
   CONFLICT: "Someone else changed this",
-  TRANSIENT_TECHNICAL: "Temporary problem — try again",
+  TRANSIENT_TECHNICAL: "Temporary problem. Try again.",
   PERMANENT_TECHNICAL: "Something went wrong",
   DOWNSTREAM_REJECTION: "The connected system rejected this",
 };

@@ -48,13 +48,13 @@ export function labelOf(key: string, d: Dimension): string {
   return key;
 }
 
-/** Governed metric definitions — one per metric, shown in tooltips (US-AN-02). */
+/** Governed metric definitions, one per metric, shown in tooltips (US-AN-02). */
 export const METRIC_DEFINITIONS: Record<string, string> = {
   revenue: "Invoice price × quantity, from ERP billing.",
   volume: "Units invoiced.",
   grossMargin: "Revenue minus cost (tenant margin cost definition).",
   grossMarginPct: "Gross margin divided by revenue.",
-  pocketMargin: "Pocket price minus cost, × quantity — after rebates and freight.",
+  pocketMargin: "Pocket price minus cost, × quantity, after rebates and freight.",
   priceRealization: "Pocket Price divided by List Price",
   discountPct: "List price minus invoice price, divided by list price.",
 };
