@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  ArrowLeftRight,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -33,6 +32,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type CSSProperties,
 } from "react";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/AppShell";
@@ -57,8 +57,10 @@ export function PricingLayout({ crumbs, children }: { crumbs?: Crumb[]; children
 /** "← Products" link back to the list a detail page belongs to. */
 export function BackLink({ to, label }: { to: string; label: string }) {
   return (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    <Link to={to as any} className="hit mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded">
+    <Link
+      to={to as any}
+      className="hit mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+    >
       <ChevronLeft className="size-4" aria-hidden />
       {label}
     </Link>
@@ -83,7 +85,11 @@ const btnVariants: Record<BtnVariant, string> = {
 };
 // `sm` grows to 40px below lg so it stays a comfortable touch target on phones and tablets.
 // Type scale: compact buttons 14px; default buttons 14px on phones, 16px from sm; large 16px.
-const btnSizes = { sm: "h-10 lg:h-8 px-3 text-sm", md: "h-10 px-4 sm:text-base", lg: "h-12 px-6 text-base" };
+const btnSizes = {
+  sm: "h-10 lg:h-8 px-3 text-sm",
+  md: "h-10 px-4 sm:text-base",
+  lg: "h-12 px-6 text-base",
+};
 
 export function Btn({
   variant = "primary",
@@ -141,7 +147,6 @@ export function LinkBtn({
   children: ReactNode;
 }) {
   return (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     <Link
       to={to as any}
       params={params as any}
@@ -269,7 +274,15 @@ export function SearchInput({
   );
 }
 
-export function FilterButton({ count = 0, onClick, expanded }: { count?: number; onClick?: () => void; expanded?: boolean }) {
+export function FilterButton({
+  count = 0,
+  onClick,
+  expanded,
+}: {
+  count?: number;
+  onClick?: () => void;
+  expanded?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -428,8 +441,14 @@ export function ListHeader({
     // inside its own column and never runs under the buttons. On phones the buttons drop below the text.
     <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-x-8 gap-y-3 mb-6">
       <div className="min-w-0">
-        {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{eyebrow}</p>}
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl leading-[1.2] font-bold tracking-tight">{title}</h1>
+        {eyebrow && (
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl leading-[1.2] font-bold tracking-tight">
+          {title}
+        </h1>
         {(count !== undefined || subtitle) && (
           <p className="mt-1 text-base lg:text-lg text-muted-foreground">
             {count !== undefined && (
@@ -456,7 +475,9 @@ export function ListHeader({
                 className="flex-1"
                 placeholder={`Search ${title.toLowerCase()}`}
               />
-              {onFilter !== undefined && <FilterButton count={filterCount} onClick={onFilter} expanded={filtersOpen} />}
+              {onFilter !== undefined && (
+                <FilterButton count={filterCount} onClick={onFilter} expanded={filtersOpen} />
+              )}
             </div>
           )}
           {actions}
@@ -478,7 +499,14 @@ export function RefreshBtn({ onClick }: { onClick?: () => void }) {
 export type HeaderAttribute = { label?: string; value: ReactNode; tone?: Tone; icon?: LucideIcon };
 
 /** A version a record header can switch to. `to`/`params` route to that version; omit for the current one. */
-export type VersionLink = { key: string; version: number; status: string; to?: string; params?: Record<string, string>; current?: boolean };
+export type VersionLink = {
+  key: string;
+  version: number;
+  status: string;
+  to?: string;
+  params?: Record<string, string>;
+  current?: boolean;
+};
 
 /**
  * Record header used by every detail page, in one fixed order:
@@ -510,7 +538,9 @@ export function DetailTitle({
   versions?: VersionLink[];
   actions?: ReactNode;
 }) {
-  const facts = (meta ?? []).filter((m) => m !== null && m !== undefined && m !== false && m !== "");
+  const facts = (meta ?? []).filter(
+    (m) => m !== null && m !== undefined && m !== false && m !== "",
+  );
   const hasAttrs = !!(attributes?.length || chips);
   // Two rows only: identity (title, status, versions) and details (meta facts + attribute chips).
   return (
@@ -518,16 +548,23 @@ export function DetailTitle({
     <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-start gap-x-8 gap-y-3 mb-5">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl leading-[1.2] font-bold tracking-tight">{title}</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl leading-[1.2] font-bold tracking-tight">
+            {title}
+          </h1>
           {status && <StatusPill status={status} />}
           {unsaved && <StatusPill status="PENDING" label="Unsaved changes" />}
           {versions && versions.length > 1 && <VersionSwitcher versions={versions} />}
         </div>
-        {subtitle && <div className="text-base lg:text-lg text-muted-foreground mt-1">{subtitle}</div>}
+        {subtitle && (
+          <div className="text-base lg:text-lg text-muted-foreground mt-1">{subtitle}</div>
+        )}
         {(facts.length > 0 || hasAttrs) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2 text-sm text-muted-foreground">
             {facts.length > 0 && (
-              <ul className="flex flex-wrap items-center gap-x-2 gap-y-1" aria-label="Record details">
+              <ul
+                className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                aria-label="Record details"
+              >
                 {facts.map((m, i) => (
                   <li key={i} className="inline-flex items-center gap-2">
                     {i > 0 && <span aria-hidden>·</span>}
@@ -536,10 +573,14 @@ export function DetailTitle({
                 ))}
               </ul>
             )}
-            {facts.length > 0 && hasAttrs && <span className="hidden sm:block h-4 w-px bg-border" aria-hidden />}
+            {facts.length > 0 && hasAttrs && (
+              <span className="hidden sm:block h-4 w-px bg-border" aria-hidden />
+            )}
             {hasAttrs && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {attributes?.map((a, i) => <AttributeChip key={i} {...a} />)}
+                {attributes?.map((a, i) => (
+                  <AttributeChip key={i} {...a} />
+                ))}
                 {chips}
               </div>
             )}
@@ -559,7 +600,9 @@ export function RecordId({ children }: { children: ReactNode }) {
 function AttributeChip({ label, value, tone, icon: Icon }: HeaderAttribute) {
   const t = toneCls[tone ?? "default"];
   return (
-    <span className={`inline-flex items-center gap-1 h-6 px-2 rounded-md border text-xs ${t.soft} ${t.border}`}>
+    <span
+      className={`inline-flex items-center gap-1 h-6 px-2 rounded-md border text-xs ${t.soft} ${t.border}`}
+    >
       {Icon && <Icon className={`size-3.5 ${t.text}`} aria-hidden />}
       {label && <span className="text-muted-foreground">{label}</span>}
       <span className={`font-medium ${tone ? t.text : "text-foreground"}`}>{value}</span>
@@ -571,7 +614,13 @@ function AttributeChip({ label, value, tone, icon: Icon }: HeaderAttribute) {
  * Segmented version switcher. Status is a dot + word (never colour alone); the open version is
  * filled navy and marked aria-current. Links keep Back/forward working between versions.
  */
-export function VersionSwitcher({ versions, className = "" }: { versions: VersionLink[]; className?: string }) {
+export function VersionSwitcher({
+  versions,
+  className = "",
+}: {
+  versions: VersionLink[];
+  className?: string;
+}) {
   const sorted = [...versions].sort((a, b) => b.version - a.version);
   return (
     <nav aria-label="Versions" className={`inline-flex ${className}`}>
@@ -585,8 +634,13 @@ export function VersionSwitcher({ versions, className = "" }: { versions: Versio
           const body = (
             <>
               <span className="font-semibold tabular-nums">v{v.version}</span>
-              <span className={`size-1.5 rounded-full ${v.current ? "bg-navy-foreground" : dot}`} aria-hidden />
-              <span className={`text-xs ${v.current ? "opacity-90" : "text-muted-foreground"}`}>{humanize(v.status)}</span>
+              <span
+                className={`size-1.5 rounded-full ${v.current ? "bg-navy-foreground" : dot}`}
+                aria-hidden
+              />
+              <span className={`text-xs ${v.current ? "opacity-90" : "text-muted-foreground"}`}>
+                {humanize(v.status)}
+              </span>
             </>
           );
           return v.current || !v.to ? (
@@ -704,13 +758,19 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.key)}
             aria-pressed={on}
             className={`h-10 px-4 rounded-full border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-              on ? "bg-navy text-navy-foreground border-navy" : "bg-card border-border text-muted-foreground hover:text-foreground"
+              on
+                ? "bg-navy text-navy-foreground border-navy"
+                : "bg-card border-border text-muted-foreground hover:text-foreground"
             }`}
           >
             {o.label}
             {o.count !== undefined && (
               <span className={`ml-1.5 tabular-nums ${on ? "opacity-80" : ""}`}>
-                ({o.count >= 10_000 ? `${Math.round(o.count / 1000)}k` : o.count.toLocaleString("en-GB")})
+                (
+                {o.count >= 10_000
+                  ? `${Math.round(o.count / 1000)}k`
+                  : o.count.toLocaleString("en-GB")}
+                )
               </span>
             )}
           </button>
@@ -757,14 +817,19 @@ export function FileDrop({
   const take = (f?: File | null) => {
     if (!f) return;
     const ext = `.${f.name.split(".").pop() ?? ""}`.toLowerCase();
-    if (!exts.includes(ext)) return setRejected(`${f.name} isn't a ${types} file. Choose a ${types} file.`);
-    if (f.size > maxMb * 1024 * 1024) return setRejected(`${f.name} is over ${maxMb} MB. Split it into smaller files.`);
+    if (!exts.includes(ext))
+      return setRejected(`${f.name} isn't a ${types} file. Choose a ${types} file.`);
+    if (f.size > maxMb * 1024 * 1024)
+      return setRejected(`${f.name} is over ${maxMb} MB. Split it into smaller files.`);
     setRejected(null);
     onChange(f);
   };
   const browse = () => inputRef.current?.click();
   const msg = rejected ?? error;
-  const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+  const size = (b: number) =>
+    b < 1024 * 1024
+      ? `${Math.max(1, Math.round(b / 1024))} KB`
+      : `${(b / 1024 / 1024).toFixed(1)} MB`;
   const describedBy = `${id}-label${msg ? ` ${id}-msg` : ""}`;
   return (
     <div className="flex flex-col gap-1.5">
@@ -798,7 +863,13 @@ export function FileDrop({
           <Btn id={id} variant="subtle" size="sm" onClick={browse} aria-describedby={describedBy}>
             Replace
           </Btn>
-          <Btn variant="ghost" size="sm" icon={X} onClick={() => onChange(null)} aria-label={`Remove ${file.name}`}>
+          <Btn
+            variant="ghost"
+            size="sm"
+            icon={X}
+            onClick={() => onChange(null)}
+            aria-label={`Remove ${file.name}`}
+          >
             Remove
           </Btn>
         </div>
@@ -833,7 +904,11 @@ export function FileDrop({
       {(msg || onTemplate) && (
         <div className="flex flex-wrap items-start justify-between gap-2">
           {msg ? (
-            <p id={`${id}-msg`} className="text-xs text-destructive flex items-center gap-1" role="alert">
+            <p
+              id={`${id}-msg`}
+              className="text-xs text-destructive flex items-center gap-1"
+              role="alert"
+            >
               <XCircle className="size-3.5 shrink-0" aria-hidden />
               {msg}
             </p>
@@ -841,7 +916,11 @@ export function FileDrop({
             <span />
           )}
           {onTemplate && (
-            <button type="button" className="hit text-sm text-brand-strong font-semibold hover:underline" onClick={onTemplate}>
+            <button
+              type="button"
+              className="hit text-sm text-brand-strong font-semibold hover:underline"
+              onClick={onTemplate}
+            >
               Download template
             </button>
           )}
@@ -864,7 +943,11 @@ function RadioDot({ on }: { on: boolean }) {
 }
 
 const radioKeyStep = (key: string) =>
-  key === "ArrowRight" || key === "ArrowDown" ? 1 : key === "ArrowLeft" || key === "ArrowUp" ? -1 : 0;
+  key === "ArrowRight" || key === "ArrowDown"
+    ? 1
+    : key === "ArrowLeft" || key === "ArrowUp"
+      ? -1
+      : 0;
 
 /**
  * Compact single choice: a row of pills, each with a radio mark and an optional count (WAI-ARIA
@@ -881,7 +964,11 @@ export function RadioPills<T extends string>({
 }: {
   /** Accessible name of the group (the visible legend usually says the same). */
   label: string;
-  options: Array<{ key: T; label: string; /** Right-hand extra, e.g. "4,210 SKUs". */ meta?: ReactNode }>;
+  options: Array<{
+    key: T;
+    label: string;
+    /** Right-hand extra, e.g. "4,210 SKUs". */ meta?: ReactNode;
+  }>;
   /** null = nothing chosen yet (a deliberate choice); the first pill then takes the tab stop. */
   value: T | null;
   onChange: (k: T) => void;
@@ -895,7 +982,12 @@ export function RadioPills<T extends string>({
     if (!step) return;
     e.preventDefault();
     const idx = options.findIndex((o) => o.key === value);
-    const next = idx < 0 ? (step > 0 ? 0 : options.length - 1) : (idx + step + options.length) % options.length;
+    const next =
+      idx < 0
+        ? step > 0
+          ? 0
+          : options.length - 1
+        : (idx + step + options.length) % options.length;
     onChange(options[next].key);
     e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]")[next]?.focus();
   };
@@ -920,12 +1012,18 @@ export function RadioPills<T extends string>({
             tabIndex={on || (value === null && i === 0) ? 0 : -1}
             onClick={() => onChange(o.key)}
             className={`inline-flex items-center gap-2 h-10 pl-3 pr-4 rounded-full border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
-              on ? "border-brand bg-brand-soft font-semibold text-foreground" : "border-border bg-card text-foreground hover:border-brand/50"
+              on
+                ? "border-brand bg-brand-soft font-semibold text-foreground"
+                : "border-border bg-card text-foreground hover:border-brand/50"
             }`}
           >
             <RadioDot on={on} />
             {o.label}
-            {o.meta !== undefined && <span className="text-xs font-normal text-muted-foreground tabular-nums">{o.meta}</span>}
+            {o.meta !== undefined && (
+              <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                {o.meta}
+              </span>
+            )}
           </button>
         );
       })}
@@ -1014,7 +1112,11 @@ export function ChoiceCards<T extends string>({
           })}
         </div>
         {sel && (sel.hint || sel.example) && (
-          <p id={descId} aria-live="polite" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <p
+            id={descId}
+            aria-live="polite"
+            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+          >
             {sel.hint && <span>{sel.hint}</span>}
             {sel.example && (
               <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono tabular-nums text-foreground">
@@ -1049,7 +1151,9 @@ export function ChoiceCards<T extends string>({
                 <span className="ml-auto text-xs text-muted-foreground tabular-nums">{o.meta}</span>
               )}
             </span>
-            {o.hint && <span className="block text-xs text-muted-foreground mt-1.5 pl-6">{o.hint}</span>}
+            {o.hint && (
+              <span className="block text-xs text-muted-foreground mt-1.5 pl-6">{o.hint}</span>
+            )}
           </button>
         );
       })}
@@ -1081,10 +1185,16 @@ export function Card({
       {(title || actions) && (
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-5 pt-4 pb-3 border-b border-border">
           <div className="min-w-0">
-            {title && <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">{title}</h2>}
+            {title && (
+              <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">
+                {title}
+              </h2>
+            )}
             {subtitle && <p className="text-base text-muted-foreground mt-0.5">{subtitle}</p>}
           </div>
-          {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+          )}
         </div>
       )}
       {/* flex-1 lets the body fill a stretched card (className="h-full flex flex-col"). */}
@@ -1302,7 +1412,6 @@ export function KpiTile({
       <div className="flex items-start justify-between gap-3 min-w-0">
         <div className="text-sm font-medium text-muted-foreground min-w-0">{label}</div>
         {to && (
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           <Link
             to={to as any}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1316,12 +1425,12 @@ export function KpiTile({
         )}
       </div>
       {/* The navy tone's text colour is for navy fills; on the white tile the value uses navy itself. */}
-      <div className={`text-2xl font-bold leading-none tabular-nums truncate ${tone === "navy" ? "text-navy" : toneCls[tone].text}`}>{value}</div>
-      {hint && (
-        <div className="text-xs text-muted-foreground">
-          {hint}
-        </div>
-      )}
+      <div
+        className={`text-2xl font-bold leading-none tabular-nums truncate ${tone === "navy" ? "text-navy" : toneCls[tone].text}`}
+      >
+        {value}
+      </div>
+      {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
 }
@@ -1378,13 +1487,24 @@ export function DataAsOf({ onExport, at }: { onExport?: () => void; at?: Date })
 /* Status pills                                                        */
 /* ------------------------------------------------------------------ */
 
-export type Tone = "brand" | "success" | "warning" | "danger" | "info" | "neutral" | "navy" | "default";
+export type Tone =
+  | "brand"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "neutral"
+  | "navy"
+  | "default";
 
 /**
  * Tone classes. `dot` is a non-text mark (3:1 is enough); `solid` is a filled badge WITH text and
  * always passes 4.5:1 (vivid brand/warning fills can't carry white text, so they use darker shades).
  */
-export const toneCls: Record<Tone, { text: string; soft: string; border: string; dot: string; solid: string }> = {
+export const toneCls: Record<
+  Tone,
+  { text: string; soft: string; border: string; dot: string; solid: string }
+> = {
   brand: {
     text: "text-brand-strong",
     soft: "bg-brand-soft",
@@ -1413,7 +1533,13 @@ export const toneCls: Record<Tone, { text: string; soft: string; border: string;
     dot: "bg-destructive",
     solid: "bg-destructive text-white",
   },
-  info: { text: "text-info", soft: "bg-info-soft", border: "border-info/40", dot: "bg-info", solid: "bg-info text-white" },
+  info: {
+    text: "text-info",
+    soft: "bg-info-soft",
+    border: "border-info/40",
+    dot: "bg-info",
+    solid: "bg-info text-white",
+  },
   neutral: {
     text: "text-muted-foreground",
     soft: "bg-muted",
@@ -1421,8 +1547,20 @@ export const toneCls: Record<Tone, { text: string; soft: string; border: string;
     dot: "bg-muted-foreground",
     solid: "bg-muted-foreground text-white",
   },
-  navy: { text: "text-navy-foreground", soft: "bg-navy", border: "border-navy", dot: "bg-navy", solid: "bg-navy text-white" },
-  default: { text: "text-foreground", soft: "bg-muted", border: "border-border", dot: "bg-foreground", solid: "bg-foreground text-white" },
+  navy: {
+    text: "text-navy-foreground",
+    soft: "bg-navy",
+    border: "border-navy",
+    dot: "bg-navy",
+    solid: "bg-navy text-white",
+  },
+  default: {
+    text: "text-foreground",
+    soft: "bg-muted",
+    border: "border-border",
+    dot: "bg-foreground",
+    solid: "bg-foreground text-white",
+  },
 };
 
 const STATUS_TONE: Record<string, Tone> = {
@@ -1502,8 +1640,10 @@ export function humanize(s: string) {
   return s
     .toLowerCase()
     .split(/[_\s]+/)
-    .map((w, i) =>
-      MIXED_CASE[w] ?? (ACRONYMS.has(w) ? w.toUpperCase() : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w),
+    .map(
+      (w, i) =>
+        MIXED_CASE[w] ??
+        (ACRONYMS.has(w) ? w.toUpperCase() : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w),
     )
     .join(" ");
 }
@@ -1577,7 +1717,8 @@ export type Column<T> = {
   sticky?: boolean;
 };
 
-const isSticky = (c: { key: string; sticky?: boolean }) => c.sticky ?? (c.key === "action" || c.key === "actions");
+const isSticky = (c: { key: string; sticky?: boolean }) =>
+  c.sticky ?? (c.key === "action" || c.key === "actions");
 
 export function DataTable<T>({
   columns,
@@ -1629,13 +1770,54 @@ export function DataTable<T>({
   // fade out there (instead of showing half-cut text at the border) and say it scrolls.
   const scrollRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
+  const [peek, setPeek] = useState(0);
+  const peekEdge = useRef(-1);
   const measure = () => {
     const el = scrollRef.current;
     if (!el) return;
     const left = el.scrollLeft > 2;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
     setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+    // Peek: when the table is wider than its card, make sure the first hidden column shows a
+    // readable sliver at the visible edge (beside the pinned actions, or the card edge), so it is
+    // obvious there is more to scroll to. If a column boundary lands right on that edge, widen the
+    // first column just enough to move the cut into the middle of a column.
+    const table = el.firstElementChild as HTMLElement | null;
+    const ths = table ? Array.from(table.querySelectorAll<HTMLElement>("thead tr:first-child > th")) : [];
+    if (ths.length < 2) return;
+    const sticky = ths.filter((th) => th.classList.contains("dt-sticky"));
+    const free = ths.filter((th) => !th.classList.contains("dt-sticky"));
+    const edge = el.clientWidth - sticky.reduce((n, th) => n + th.offsetWidth, 0);
+    // Measure-and-correct: widening the first column re-balances the others, so look at the real
+    // column edges each time and nudge again until the cut sits GAP px inside a column.
+    const GAP = 40;
+    const MAX = 200;
+    // Work from the widening the page is actually showing (not a pending state update), so
+    // repeated checks before the next paint never stack up.
+    const applied = parseFloat(el.style.getPropertyValue("--dt-peek")) || 0;
+    const tableWidth = free.reduce((n, th) => n + th.offsetWidth, 0);
+    let next = applied;
+    if (peekEdge.current !== edge && applied !== 0) {
+      next = 0; // card width changed: start again from the natural layout
+    } else if (tableWidth - applied <= edge + 1) {
+      next = 0; // the table fits: nothing is hidden
+    } else {
+      const bounds = free.map((th) => th.offsetLeft + th.offsetWidth);
+      const gapAt = (d: number) => Math.min(...bounds.map((b) => Math.abs(b + d - edge)));
+      if (gapAt(0) < GAP) {
+        for (let d = 4; applied + d <= MAX; d += 4) {
+          if (gapAt(d) >= GAP) {
+            next = applied + d;
+            break;
+          }
+        }
+      }
+    }
+    peekEdge.current = edge;
+    setPeek((cur) => (cur === next ? cur : next));
   };
+  // Re-measure after every render (rows, sorting, paging, late layout); state only changes when
+  // the result does, and the observer catches resizes in between.
   useEffect(() => {
     measure();
     const el = scrollRef.current;
@@ -1643,20 +1825,27 @@ export function DataTable<T>({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
-    return () => ro.disconnect();
-  }, [rows.length, columns.length, loading]);
-  const hasSticky = columns.some(isSticky);
+    // Web fonts change column widths after first paint; measure again once they are in.
+    let live = true;
+    void document.fonts?.ready.then(() => live && measure());
+    // Late styles (dev CSS injection, images) can shift columns without resizing the table box.
+    const timers = [250, 1000].map((ms) => window.setTimeout(() => live && measure(), ms));
+    return () => {
+      live = false;
+      timers.forEach((t) => window.clearTimeout(t));
+      ro.disconnect();
+    };
+  });
+  // Wide tables show an always-visible scrollbar; no edge fade.
   const overflowing = edges.left || edges.right;
-  // A pinned action column already gives the right edge a clean divider; fade only where columns are cut.
-  const fadeRight = edges.right && !hasSticky;
-  const mask =
-    edges.left || fadeRight
-      ? `linear-gradient(to right, ${edges.left ? "transparent 0, #000 40px" : "#000 0"}, ${fadeRight ? "#000 calc(100% - 56px), transparent 100%" : "#000 100%"})`
-      : undefined;
   // One empty pattern app-wide: no column headers over a blank body, just the EmptyState in the table's frame.
   if (!loading && rows.length === 0)
     return (
-      <div role="region" aria-label={caption ?? "Data table"} className="bg-card border border-border rounded-xl shadow-sm">
+      <div
+        role="region"
+        aria-label={caption ?? "Data table"}
+        className="bg-card border border-border rounded-xl shadow-sm"
+      >
         {typeof empty === "string" ? <EmptyState title={empty} /> : empty}
       </div>
     );
@@ -1665,8 +1854,8 @@ export function DataTable<T>({
       <div
         ref={scrollRef}
         onScroll={measure}
-        className={`relative overflow-x-auto overflow-y-hidden ${overflowing ? "dt-overflow" : ""}`}
-        style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+        className={`dt-scroll relative overflow-x-auto overflow-y-hidden ${overflowing ? "dt-overflow" : ""}`}
+        style={peek ? ({ "--dt-peek": `${peek}px` } as CSSProperties) : undefined}
         tabIndex={0}
         role="region"
         aria-label={caption ?? "Data table"}
@@ -1677,7 +1866,10 @@ export function DataTable<T>({
           <thead>
             <tr className="bg-navy text-navy-foreground">
               {numbered && (
-                <th scope="col" className={`px-2 first:pl-4 last:pr-4 ${cellPad} text-left font-semibold w-12`}>
+                <th
+                  scope="col"
+                  className={`px-2 first:pl-4 last:pr-4 ${cellPad} text-left font-semibold w-12`}
+                >
                   <span aria-hidden>#</span>
                   <span className="sr-only">Row number</span>
                 </th>
@@ -1687,7 +1879,7 @@ export function DataTable<T>({
                   key={c.key}
                   scope="col"
                   aria-sort={c.ariaSort}
-                  className={`px-2 first:pl-4 last:pr-4 ${cellPad} font-semibold align-bottom [text-wrap:balance] ${alignCls(c.align)} ${isSticky(c) ? "dt-sticky" : ""}`}
+                  className={`px-2 first:pl-4 last:pr-4 ${cellPad} font-semibold align-bottom [text-wrap-style:balance] ${alignCls(c.align)} ${isSticky(c) ? "dt-sticky" : ""}`}
                   style={c.width ? { width: c.width } : undefined}
                 >
                   {c.header}
@@ -1699,7 +1891,10 @@ export function DataTable<T>({
             {loading &&
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`sk${i}`} aria-hidden>
-                  <td colSpan={columns.length + (numbered ? 1 : 0)} className={`px-2 first:pl-4 last:pr-4 ${cellPad}`}>
+                  <td
+                    colSpan={columns.length + (numbered ? 1 : 0)}
+                    className={`px-2 first:pl-4 last:pr-4 ${cellPad}`}
+                  >
                     <Skeleton className="h-5 w-full" />
                   </td>
                 </tr>
@@ -1728,7 +1923,9 @@ export function DataTable<T>({
                     className={`${sel ? "bg-brand-soft" : i % 2 === 1 ? "bg-muted/30 dt-striped" : ""} ${onRowClick ? "cursor-pointer hover:bg-brand-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand" : ""} ${rowClassName?.(r) ?? ""}`}
                   >
                     {numbered && (
-                      <td className={`px-2 first:pl-4 last:pr-4 ${cellPad} text-muted-foreground tabular-nums`}>
+                      <td
+                        className={`px-2 first:pl-4 last:pr-4 ${cellPad} text-muted-foreground tabular-nums`}
+                      >
                         {start + i + 1}
                       </td>
                     )}
@@ -1747,13 +1944,6 @@ export function DataTable<T>({
           {footer && <tfoot className="bg-muted/50 font-semibold">{footer}</tfoot>}
         </table>
       </div>
-      {overflowing && (
-        <p className="flex items-center gap-1.5 px-4 py-2 border-t border-border text-xs text-muted-foreground">
-          <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
-          Scroll sideways to see all {columns.length} columns
-          {edges.right && !edges.left ? " (more on the right)" : edges.left && !edges.right ? " (more on the left)" : ""}.
-        </p>
-      )}
       {pageSize && pages > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border text-sm">
           <span className="text-muted-foreground tabular-nums" role="status">
@@ -1800,7 +1990,6 @@ export function RecordLink({
   children: ReactNode;
 }) {
   return (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     <Link
       to={to as any}
       params={params as any}
@@ -2130,7 +2319,14 @@ export function missingFields(fields: Array<[label: string, value: unknown, requ
  * Why a submit button is disabled. Screen-reader only: sighted users already see the asterisks on the
  * empty required fields, so a visible "Required: …" line under the form just repeats them.
  */
-export function MissingHint({ id, missing }: { id?: string; missing: string[]; className?: string }) {
+export function MissingHint({
+  id,
+  missing,
+}: {
+  id?: string;
+  missing: string[];
+  className?: string;
+}) {
   if (missing.length === 0) return null;
   return (
     <span id={id} className="sr-only" role="status">
@@ -2163,7 +2359,14 @@ export function notifyUndo(message: string, onUndo: () => void, description?: st
 
 export type ApiError = {
   /** FR-J-01 classes (+ CONFLICT for stale versions). */
-  errorClass: "VALIDATION" | "BUSINESS_RULE" | "AUTHORIZATION" | "CONFLICT" | "TRANSIENT_TECHNICAL" | "PERMANENT_TECHNICAL" | "DOWNSTREAM_REJECTION";
+  errorClass:
+    | "VALIDATION"
+    | "BUSINESS_RULE"
+    | "AUTHORIZATION"
+    | "CONFLICT"
+    | "TRANSIENT_TECHNICAL"
+    | "PERMANENT_TECHNICAL"
+    | "DOWNSTREAM_REJECTION";
   code: string;
   message: string;
   field?: string;
@@ -2322,7 +2525,10 @@ export function Stepper({
         </p>
         <div className="mt-2 flex gap-1" aria-hidden>
           {steps.map((s, i) => (
-            <span key={s} className={`h-1 flex-1 rounded-full ${i <= current ? "bg-brand" : "bg-muted"}`} />
+            <span
+              key={s}
+              className={`h-1 flex-1 rounded-full ${i <= current ? "bg-brand" : "bg-muted"}`}
+            />
           ))}
         </div>
       </div>
@@ -2342,14 +2548,22 @@ export function Stepper({
                       : "border border-border bg-card text-muted-foreground"
                 }`}
               >
-                {done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : <span aria-hidden>{i + 1}</span>}
+                {done ? (
+                  <Check className="size-4" strokeWidth={3} aria-hidden />
+                ) : (
+                  <span aria-hidden>{i + 1}</span>
+                )}
               </span>
               <span className="min-w-0 text-left leading-tight">
                 <span className="block text-xs text-muted-foreground">Step {i + 1}</span>
-                <span className={`block text-sm truncate ${on ? "font-semibold text-foreground" : done ? "text-foreground" : "text-muted-foreground"}`}>
+                <span
+                  className={`block text-sm truncate ${on ? "font-semibold text-foreground" : done ? "text-foreground" : "text-muted-foreground"}`}
+                >
                   {s}
                 </span>
-                <span className="sr-only">{done ? " (completed)" : on ? " (current step)" : ""}</span>
+                <span className="sr-only">
+                  {done ? " (completed)" : on ? " (current step)" : ""}
+                </span>
               </span>
             </>
           );

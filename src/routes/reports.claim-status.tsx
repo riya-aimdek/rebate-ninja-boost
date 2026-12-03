@@ -260,12 +260,6 @@ const date = (d: string | null) =>
   d ? fmtDate(d) : <span className="text-muted-foreground">Not yet</span>;
 
 /** Related fields merge (in this order, most natural first) only while the table is wider than its card. */
-const STACK: Record<string, string[]> = {
-  programName: ["program", "counterparty"],
-  submitted: ["acknowledged", "approved", "paid"],
-  id: ["type", "period"],
-  status: ["days"],
-};
 
 function ClaimStatusPage() {
   // Overdue claims escalated from this report (finance chases the supplier or the payment run).
@@ -297,7 +291,7 @@ function ClaimStatusPage() {
     {
       key: "programName",
       header: "Program name",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => programName(r.programId),
       csv: (r) => programName(r.programId),
       cell: (r) => programName(r.programId),
@@ -314,7 +308,6 @@ function ClaimStatusPage() {
       header: "Claim type",
       sort: (r) => r.type,
       csv: (r) => r.type,
-      stackLabel: "Type:",
       cell: (r) => r.type,
     },
     {
@@ -323,7 +316,6 @@ function ClaimStatusPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.period,
       csv: (r) => r.period,
-      stackLabel: "Period:",
       cell: (r) => r.period,
     },
     {
@@ -349,7 +341,6 @@ function ClaimStatusPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.acknowledged,
       csv: (r) => r.acknowledged,
-      stackLabel: "Acknowledged:",
       cell: (r) => date(r.acknowledged),
     },
     {
@@ -358,7 +349,6 @@ function ClaimStatusPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.approved,
       csv: (r) => r.approved,
-      stackLabel: "Approved:",
       cell: (r) => date(r.approved),
     },
     {
@@ -367,7 +357,6 @@ function ClaimStatusPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.paid,
       csv: (r) => r.paid,
-      stackLabel: "Paid:",
       cell: (r) => date(r.paid),
     },
     {
@@ -380,16 +369,19 @@ function ClaimStatusPage() {
     {
       key: "days",
       header: "Days in status",
-      align: "right",
-      stackLabel: "In status for",
+      align: "center",
       sort: (r) => (r.status === "Reconciled" ? -1 : r.days),
       csv: (r) => (r.status === "Reconciled" ? "" : r.days),
+      // Fixed slots so the day counts line up down the column, Overdue flag beside when it applies.
       cell: (r) =>
-        r.status === "Reconciled" ? null : r.overdue ? (
-          <Flag tone="danger">{r.days} days · overdue</Flag>
-        ) : (
-          <span className="tabular-nums">
-            {r.days} {r.days === 1 ? "day" : "days"}
+        r.status === "Reconciled" ? null : (
+          <span className="inline-grid grid-cols-[4rem_6rem] items-center gap-2 align-middle">
+            <span
+              className={`text-right tabular-nums ${r.overdue ? "font-semibold text-destructive" : ""}`}
+            >
+              {r.days} {r.days === 1 ? "day" : "days"}
+            </span>
+            <span className="text-left">{r.overdue && <Flag tone="danger">Overdue</Flag>}</span>
           </span>
         ),
     },
@@ -423,7 +415,6 @@ function ClaimStatusPage() {
       rowKey={(r) => r.id}
       noun="claims"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "days", dir: "desc" }}
       csvName="claim-status"

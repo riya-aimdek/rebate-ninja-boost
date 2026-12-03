@@ -208,12 +208,6 @@ function RenewalPipelinePage() {
   };
 
   /** Related fields share a column so every field fits the card without sideways scrolling. */
-  const STACK: Record<string, string[]> = {
-    name: ["originalId", "counterparty"],
-    status: ["renewalId"],
-    days: ["expiry"],
-    owner: ["lastUpdate"],
-  };
   const columns: ReportColumn<Row>[] = [
     {
       key: "originalId",
@@ -225,7 +219,7 @@ function RenewalPipelinePage() {
     {
       key: "name",
       header: "Original program name",
-      className: "min-w-28 font-medium",
+      className: "min-w-48 font-medium",
       sort: (r) => r.name,
       csv: (r) => r.name,
       cell: (r) => r.name,
@@ -243,7 +237,6 @@ function RenewalPipelinePage() {
       className: "whitespace-nowrap",
       sort: (r) => r.expiry,
       csv: (r) => r.expiry,
-      stackLabel: "Expiry",
       cell: (r) => fmtDate(r.expiry),
     },
     {
@@ -305,7 +298,6 @@ function RenewalPipelinePage() {
       className: "whitespace-nowrap",
       sort: (r) => r.lastUpdate,
       csv: (r) => r.lastUpdate,
-      stackLabel: "Updated",
       cell: (r) => fmtDate(r.lastUpdate),
     },
     {
@@ -345,7 +337,6 @@ function RenewalPipelinePage() {
       rowKey={(r) => r.originalId}
       noun="renewals"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "days", dir: "asc" }}
       csvName="program-renewal-pipeline"

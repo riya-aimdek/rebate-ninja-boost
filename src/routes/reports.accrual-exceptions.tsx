@@ -213,14 +213,6 @@ const FILTERS: ReportFilter<Row>[] = [
 const statusSort = (r: Row) => STATUS_ORDER.indexOf(r.status) * 10000 - r.daysOpen;
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-// Merged in this order (most natural first) only while the table is wider than its card.
-const STACK: Record<string, string[]> = {
-  programName: ["program", "counterparty"],
-  assignee: ["assignedAt", "resolvedAt"],
-  amount: ["run"],
-  status: ["type", "days"],
-  detail: ["notes"],
-};
 
 function AccrualExceptionsPage() {
   const [items, setItems] = useState<Exc[]>(SEED);
@@ -311,7 +303,7 @@ function AccrualExceptionsPage() {
     {
       key: "programName",
       header: "Program name",
-      className: "min-w-24",
+      className: "min-w-48",
       sort: (r) => programName(r.programId),
       csv: (r) => programName(r.programId),
       cell: (r) => programName(r.programId),
@@ -333,7 +325,7 @@ function AccrualExceptionsPage() {
     {
       key: "detail",
       header: "Exception detail",
-      className: "min-w-28 whitespace-normal",
+      className: "w-72 min-w-64 whitespace-normal",
       csv: (r) => r.detail,
       cell: (r) => r.detail,
     },
@@ -352,7 +344,6 @@ function AccrualExceptionsPage() {
       className: "text-muted-foreground whitespace-nowrap",
       sort: (r) => r.runAt,
       csv: (r) => r.runAt,
-      stackLabel: "Run",
       cell: (r) => fmtDateTime(r.runAt),
     },
     {
@@ -369,7 +360,6 @@ function AccrualExceptionsPage() {
       className: "tabular-nums",
       sort: (r) => (r.status === "Resolved" ? -1 : r.daysOpen),
       csv: (r) => r.daysOpen,
-      stackLabel: "Open for",
       cell: (r) => `${r.daysOpen} ${r.daysOpen === 1 ? "day" : "days"}`,
     },
     {
@@ -383,7 +373,6 @@ function AccrualExceptionsPage() {
       key: "assignedAt",
       header: "Assigned",
       className: "text-muted-foreground",
-      stackLabel: "Assigned",
       sort: (r) => r.assignedAt ?? "",
       csv: (r) => r.assignedAt,
       cell: (r) =>
@@ -397,7 +386,6 @@ function AccrualExceptionsPage() {
       key: "resolvedAt",
       header: "Resolved",
       className: "text-muted-foreground",
-      stackLabel: "Resolved",
       sort: (r) => r.resolvedAt ?? "",
       csv: (r) => r.resolvedAt,
       cell: (r) =>
@@ -410,9 +398,8 @@ function AccrualExceptionsPage() {
     {
       key: "notes",
       header: "Resolution notes",
-      className: "whitespace-normal",
+      className: "w-72 min-w-64 whitespace-normal",
       csv: (r) => r.notes,
-      stackLabel: "Resolution:",
       cell: (r) => r.notes || null,
     },
     {
@@ -475,7 +462,6 @@ function AccrualExceptionsPage() {
       rowKey={(r) => r.id}
       noun="exceptions"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "status", dir: "asc" }}
       csvName="accrual-exceptions"
@@ -568,6 +554,7 @@ function AccrualExceptionsPage() {
             <Field label="Resolution notes" required error={notesError}>
               <textarea
                 rows={4}
+                placeholder="What caused it and how it was fixed, e.g. ERP feed restarted and transactions re-accrued"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 onBlur={() => setTouched(true)}

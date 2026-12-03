@@ -284,20 +284,18 @@ function PeriodCloseChecklistPage() {
     },
     {
       key: "by",
-      label: "Completed",
-      header: "Completed",
+      label: "Completed by",
+      header: "Completed by",
+      sort: (r) => r.task.by ?? "",
+      cell: (r) => r.task.by ?? <span className="text-muted-foreground">Not done</span>,
+    },
+    {
+      key: "at",
+      label: "Completed at",
+      header: "Completed at",
+      className: "whitespace-nowrap",
       sort: (r) => r.task.at ?? "",
-      cell: (r) =>
-        r.task.by ? (
-          <>
-            <div>{r.task.by}</div>
-            <div className="text-xs text-muted-foreground mt-1 whitespace-nowrap">
-              {fmtDateTime(r.task.at)}
-            </div>
-          </>
-        ) : (
-          <span className="text-muted-foreground">Not done</span>
-        ),
+      cell: (r) => (r.task.at ? fmtDateTime(r.task.at) : null),
     },
     {
       key: "overall",
@@ -309,20 +307,18 @@ function PeriodCloseChecklistPage() {
     },
     {
       key: "lockedBy",
-      label: "Period locked",
-      header: "Period locked",
+      label: "Period locked by",
+      header: "Period locked by",
+      sort: (r) => r.period.lockedBy ?? "",
+      cell: (r) => r.period.lockedBy ?? <span className="text-muted-foreground">Not locked</span>,
+    },
+    {
+      key: "lockedAt",
+      label: "Period locked at",
+      header: "Period locked at",
+      className: "whitespace-nowrap",
       sort: (r) => r.period.lockedAt ?? "",
-      cell: (r) =>
-        r.period.lockedBy ? (
-          <>
-            <div>{r.period.lockedBy}</div>
-            <div className="text-xs text-muted-foreground mt-1 whitespace-nowrap">
-              {fmtDateTime(r.period.lockedAt)}
-            </div>
-          </>
-        ) : (
-          <span className="text-muted-foreground">Not locked</span>
-        ),
+      cell: (r) => (r.period.lockedAt ? fmtDateTime(r.period.lockedAt) : null),
     },
   ];
   const history = sortRows(filteredHistory, columns, sort);
@@ -507,7 +503,7 @@ function PeriodCloseChecklistPage() {
           rows={history}
           rowKey={(r) => `${r.period.key}-${r.task.key}`}
           numbered={false}
-          pageSize={16}
+          pageSize={10}
           empty={
             <EmptyState
               icon={ListFilter}

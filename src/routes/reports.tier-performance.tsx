@@ -67,13 +67,6 @@ async function copyNudge(r: TierProgress) {
 }
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  program: ["counterparty"],
-  tier: ["rate"],
-  next: ["nextRate"],
-  gap: ["gapPct"],
-  end: ["days"],
-};
 
 function TierPerformancePage() {
   const search = Route.useSearch();
@@ -81,7 +74,7 @@ function TierPerformancePage() {
     {
       key: "program",
       header: "Program name",
-      className: "min-w-28 font-medium",
+      className: "min-w-48 font-medium",
       sort: (r) => r.programName,
       csv: (r) => r.programName,
       cell: (r) => <ProgramLink id={r.programId}>{r.programName}</ProgramLink>,
@@ -101,7 +94,6 @@ function TierPerformancePage() {
       className: "tabular-nums whitespace-nowrap",
       sort: (r) => r.rate,
       csv: (r) => r.rate,
-      stackLabel: "Rate",
       cell: (r) => pc(r.rate),
     },
     {
@@ -160,7 +152,6 @@ function TierPerformancePage() {
     {
       key: "gapPct",
       header: "Gap %",
-      stackLabel: "Gap",
       align: "right",
       sort: (r) => r.gapPct,
       csv: (r) => (r.gapPct === null ? "" : Number(r.gapPct.toFixed(2))),
@@ -185,7 +176,6 @@ function TierPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.nextRate,
       csv: (r) => r.nextRate,
-      stackLabel: "Next rate",
       cell: (r) => (r.nextRate === null ? "None" : pc(r.nextRate)),
     },
     {
@@ -233,7 +223,6 @@ function TierPerformancePage() {
       rowKey={(r) => r.programId}
       noun="programs"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       initialFilters={search.gapMax ? { gapPct: ["", search.gapMax] } : undefined}
       defaultSort={{ key: "gapPct", dir: "asc" }}

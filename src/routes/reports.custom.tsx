@@ -378,7 +378,7 @@ function CustomReportPage() {
             key: "accountName",
             label: "Account name",
             header: "Account name",
-            className: "font-medium min-w-56",
+            className: "font-medium min-w-44 whitespace-normal",
             sort: (r: ResultRow) => r.accountName!,
             csv: (r: ResultRow) => r.accountName!,
             cell: (r: ResultRow) => r.accountName,
@@ -819,7 +819,7 @@ function CustomReportPage() {
             rows={sorted}
             rowKey={(r) => r.key}
             numbered={false}
-            pageSize={25}
+            pageSize={10}
             empty={
               <EmptyState
                 icon={SearchX}

@@ -233,12 +233,6 @@ function AccrualSummaryPage() {
   ];
 
   /** Related fields share a column so every field fits the card without sideways scrolling. */
-  // Merged in this order (most natural first) only while the table is wider than its card.
-  const STACK: Record<string, string[]> = {
-    lastRun: ["runId"],
-    period: ["runs", "programs"],
-    gl: ["exceptions"],
-  };
 
   const columns: ReportColumn<Row>[] = [
     {
@@ -256,7 +250,6 @@ function AccrualSummaryPage() {
       className: "tabular-nums",
       sort: (r) => r.runs,
       csv: (r) => r.runs,
-      stackLabel: "Accrual runs:",
       cell: (r) => r.runs,
     },
     {
@@ -308,7 +301,6 @@ function AccrualSummaryPage() {
       className: "tabular-nums",
       sort: (r) => r.programs,
       csv: (r) => r.programs,
-      stackLabel: "Programs:",
       cell: (r) => r.programs,
     },
     {
@@ -340,7 +332,6 @@ function AccrualSummaryPage() {
           {r.exceptions}
         </span>
       ),
-      stackLabel: "Unresolved exceptions:",
     },
     {
       key: "gl",
@@ -361,7 +352,6 @@ function AccrualSummaryPage() {
       rowKey={(r) => r.key}
       noun="periods"
       columns={columns}
-      stack={STACK}
       filters={filters}
       filterState={state}
       onFilterState={setState}

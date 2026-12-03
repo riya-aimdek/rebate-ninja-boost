@@ -214,14 +214,6 @@ const FILTERS: ReportFilter<Journal>[] = [
 let nextRef = 13400;
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  programName: ["program"],
-  id: ["run"],
-  debit: ["credit"],
-  debitAcc: ["creditAcc"],
-  status: ["posted", "retries"],
-  erpRef: ["erp", "error"],
-};
 
 function GlJournalPostingPage() {
   const [items, setItems] = useState<Journal[]>(SEED);
@@ -295,7 +287,7 @@ function GlJournalPostingPage() {
     {
       key: "programName",
       header: "Program name",
-      className: "min-w-24",
+      className: "min-w-48",
       sort: (j) => programName(j.programId),
       csv: (j) => programName(j.programId),
       cell: (j) => programName(j.programId),
@@ -306,7 +298,6 @@ function GlJournalPostingPage() {
       className: "whitespace-nowrap",
       sort: (j) => j.runDate,
       csv: (j) => j.runDate,
-      stackLabel: "Run",
       cell: (j) => fmtDate(j.runDate),
     },
     {
@@ -323,7 +314,6 @@ function GlJournalPostingPage() {
       className: "whitespace-nowrap",
       sort: (j) => j.postedOn,
       csv: (j) => j.postedOn,
-      stackLabel: "Posted",
       // Unposted journals leave this blank: the status pill already says Pending or Failed.
       cell: (j) => (j.postedOn ? fmtDate(j.postedOn) : null),
     },
@@ -350,7 +340,6 @@ function GlJournalPostingPage() {
       className: "whitespace-nowrap",
       sort: (j) => j.credit,
       csv: (j) => j.credit,
-      stackLabel: "Cr",
       cell: (j) => j.credit,
     },
     {
@@ -360,7 +349,6 @@ function GlJournalPostingPage() {
       className: "tabular-nums whitespace-nowrap",
       sort: (j) => j.amount,
       csv: (j) => j.amount,
-      stackLabel: "Cr",
       cell: (j) => gbp(j.amount, 2),
     },
     { key: "erp", header: "ERP system", csv: () => "Sage 200", cell: () => "Sage 200" },
@@ -391,7 +379,6 @@ function GlJournalPostingPage() {
       className: "tabular-nums",
       sort: (j) => j.retries,
       csv: (j) => j.retries,
-      stackLabel: "Retries:",
       cell: (j) => (j.retries ? j.retries : null),
     },
     {
@@ -432,7 +419,6 @@ function GlJournalPostingPage() {
       rowKey={(j) => j.id}
       noun="journals"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "status", dir: "asc" }}
       csvName="gl-journal-posting"

@@ -349,13 +349,6 @@ function ProductCategoryPage() {
     };
   };
 
-  // Merged in this order only while the table is wider than its card.
-  const STACK: Record<string, string[]> = {
-    rebate: ["rebatePct"],
-    revenue: ["cogs"],
-    programs: ["top"],
-  };
-
   const columns: ReportColumn<Row>[] = [
     {
       key: "category",
@@ -389,7 +382,6 @@ function ProductCategoryPage() {
       className: "tabular-nums",
       sort: (r) => r.cogs,
       csv: (r) => r.cogs,
-      stackLabel: "COGS",
       cell: (r) => gbp(r.cogs),
     },
     {
@@ -417,7 +409,6 @@ function ProductCategoryPage() {
       className: "tabular-nums",
       sort: (r) => r.rebatePct,
       csv: (r) => Number(r.rebatePct.toFixed(2)),
-      stackLabel: "Rebate rate",
       cell: (r) => pc(r.rebatePct),
     },
     {
@@ -451,7 +442,6 @@ function ProductCategoryPage() {
       header: "Top customer by rebate",
       sort: (r) => r.topCustomer,
       csv: (r) => r.topCustomer,
-      stackLabel: "Top:",
       cell: (r) => r.topCustomer,
     },
     {
@@ -517,7 +507,6 @@ function ProductCategoryPage() {
       rowKey={(r) => r.category}
       noun="categories"
       columns={columns}
-      stack={STACK}
       filters={RESULT_FILTERS}
       defaultSort={{ key: "rebate", dir: "desc" }}
       csvName="product-category-rebates"
@@ -569,21 +558,11 @@ function ProductCategoryPage() {
           .filter((k) => span(k) < all)
           .sort((a, b) => span(a) - span(b));
         const first = span("revenue");
-        const stackLabelOf = (k: string) => columns.find((c) => c.key === k)?.stackLabel ?? "";
         return (
           <tr>
             <FootLabel colSpan={first}>Totals ({plural(shown.length)})</FootLabel>
             {visible.slice(first).map((k) => (
-              <FootCell key={k}>
-                {values[k]}
-                {(STACK[k] ?? [])
-                  .filter((c) => span(c) === all && values[c])
-                  .map((c) => (
-                    <div key={c} className="text-xs font-normal mt-1 whitespace-nowrap">
-                      {stackLabelOf(c)} {values[c]}
-                    </div>
-                  ))}
-              </FootCell>
+              <FootCell key={k}>{values[k]}</FootCell>
             ))}
           </tr>
         );

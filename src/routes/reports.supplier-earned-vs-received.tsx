@@ -288,13 +288,6 @@ function SupplierEarnedVsReceivedPage() {
   };
 
   /** Related fields share a column so every field fits the card without sideways scrolling. */
-  const STACK: Record<string, string[]> = {
-    name: ["program"],
-    supplier: ["period"],
-    received: ["receivedDate"],
-    variance: ["variancePct"],
-    earned: ["claimed", "claimedDate"],
-  };
   const columns: ReportColumn<Row>[] = [
     {
       key: "supplier",
@@ -313,7 +306,7 @@ function SupplierEarnedVsReceivedPage() {
     {
       key: "name",
       header: "Program name",
-      className: "min-w-28 font-medium",
+      className: "min-w-48 font-medium",
       sort: (r) => programName(r.programId),
       csv: (r) => programName(r.programId),
       cell: (r) => programName(r.programId),
@@ -342,7 +335,6 @@ function SupplierEarnedVsReceivedPage() {
       className: "tabular-nums",
       sort: (r) => r.claimed,
       csv: (r) => r.claimed,
-      stackLabel: "Claimed",
       cell: (r) => gbp(r.claimed),
     },
     {
@@ -351,7 +343,6 @@ function SupplierEarnedVsReceivedPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.claimedDate,
       csv: (r) => r.claimedDate,
-      stackLabel: "on",
       cell: (r) => fmtDate(r.claimedDate),
     },
     {
@@ -374,7 +365,6 @@ function SupplierEarnedVsReceivedPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.receivedDate,
       csv: (r) => r.receivedDate,
-      stackLabel: "Received",
       cell: (r) => (r.receivedDate ? fmtDate(r.receivedDate) : null),
     },
     {
@@ -455,7 +445,6 @@ function SupplierEarnedVsReceivedPage() {
       rowKey={keyOf}
       noun="claims"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "variancePct", dir: "desc" }}
       csvName="supplier-earned-vs-received"
@@ -486,10 +475,9 @@ function SupplierEarnedVsReceivedPage() {
           <FootTotals
             label={`Total (${shown.length} ${shown.length === 1 ? "claim" : "claims"})`}
             span={span}
-            stack={STACK}
             totals={[
               { key: "earned", value: gbp(sum((r) => r.earned)) },
-              { key: "claimed", value: gbp(sum((r) => r.claimed)), stackLabel: "Claimed" },
+              { key: "claimed", value: gbp(sum((r) => r.claimed)) },
               { key: "received", value: gbp(sum((r) => r.received ?? 0)) },
               { key: "variance", value: gbp(sum((r) => variance(r) ?? 0)) },
             ]}

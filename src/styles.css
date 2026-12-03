@@ -130,6 +130,13 @@
 }
 
 @layer base {
+  /* Report tables: headers and cells on one line; a column's own `whitespace-normal` (notes,
+     reasons) still wraps because utilities outrank the base layer. */
+  .dt-nowrap-head th,
+  .dt-nowrap-head td {
+    white-space: nowrap;
+  }
+
   * {
     border-color: var(--color-border);
   }
@@ -188,6 +195,26 @@
   .overflow-x-auto:not(.overflow-y-auto):not(.overflow-auto) {
     overflow-y: hidden;
   }
+  /* Wide tables: the sideways scrollbar is always shown (not only on hover) so people can see
+     there are more columns. */
+  .dt-scroll::-webkit-scrollbar {
+    height: 14px;
+  }
+  .dt-scroll::-webkit-scrollbar-track {
+    background-color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  .dt-scroll::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    min-width: 48px;
+  }
+  .dt-scroll::-webkit-scrollbar-thumb:hover,
+  .dt-scroll::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+  }
   /* Light thumb on the navy sidebar and other navy surfaces. */
   .bg-navy:hover::-webkit-scrollbar-thumb,
   .bg-navy :hover::-webkit-scrollbar-thumb {
@@ -207,6 +234,11 @@
     .bg-navy:hover,
     .bg-navy :hover {
       scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+    }
+    .dt-scroll,
+    .dt-scroll:hover {
+      scrollbar-width: auto;
+      scrollbar-color: color-mix(in oklch, var(--muted-foreground) 55%, transparent) var(--muted);
     }
   }
 
@@ -308,17 +340,42 @@ select:not([multiple]):not([size]):disabled {
   right: 0;
   z-index: 1;
   background-color: var(--card);
+  /* Solid gap so text scrolling underneath stops well clear of the buttons. */
+  padding-left: 1.25rem;
 }
-/* Report tables keep headers on one line while the card has room (SpecReport wraps them only when needed). */
-.dt-nowrap-head thead th {
-  white-space: nowrap;
-}
-/* Divider + soft shadow only while columns actually scroll under the pinned edge. */
-.dt-overflow .dt-sticky {
-  box-shadow: inset 1px 0 0 var(--border), -10px 0 12px -8px oklch(0 0 0 / 0.22);
-}
+
 td.dt-sticky {
   text-align: right;
+}
+/* Peek: DataTable sets --dt-peek to widen the first column just enough that the next hidden
+   column always shows a sliver at the visible edge. Split evenly so centred content stays centred. */
+.dt-scroll tr > :first-child:not(.dt-sticky) {
+  padding-left: calc(1rem + var(--dt-peek, 0px) / 2);
+  padding-right: calc(0.5rem + var(--dt-peek, 0px) / 2);
+}
+/* Report tables: every header, cell and total is centred in its column (overrides the per-column
+   left/right alignment). Content laid out with flex/grid inside a cell is centred too. */
+.dt-nowrap-head table th,
+.dt-nowrap-head table td,
+.dt-nowrap-head table th > button {
+  text-align: center !important;
+}
+.dt-nowrap-head table td > .flex,
+.dt-nowrap-head table td > div > .flex,
+.dt-nowrap-head table th > .flex {
+  justify-content: center !important;
+}
+.dt-nowrap-head table td > .flex-col {
+  align-items: center !important;
+}
+/* Progress bars keep the full cell width when the cell content is centred. */
+.dt-nowrap-head table td [role="progressbar"] {
+  align-self: stretch;
+  width: 100%;
+}
+/* Stacked action buttons keep one shared width. */
+.dt-nowrap-head table td.dt-sticky > .flex-col {
+  align-items: stretch !important;
 }
 /* Row actions line up on the right edge whatever their labels. */
 td.dt-sticky > .flex {

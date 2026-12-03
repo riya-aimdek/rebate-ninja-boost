@@ -7,16 +7,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode, type Ref } from "react";
 import { toast } from "sonner";
 import {
   FilterBar,
@@ -42,11 +33,6 @@ export type ReportColumn<T> = Column<T> & {
   sort?: (r: T) => string | number | null;
   /** Value written to CSV; omit to leave the column out of the export (e.g. action buttons). */
   csv?: (r: T) => string | number | null;
-  /**
-   * Word(s) shown before the value only when this column is stacked under another one, so the
-   * sub-line still says what it is ("Submitted 12 Oct 2026") while its own column stays plain.
-   */
-  stackLabel?: string;
 };
 
 export type ReportFilter<T> =
@@ -143,7 +129,6 @@ export function SpecReport<T>({
   noun,
   columns,
   csvColumns,
-  stack,
   filters = [],
   initialFilters,
   defaultSort,
@@ -158,7 +143,7 @@ export function SpecReport<T>({
   selectedKey,
   filterState,
   onFilterState,
-  pageSize = 25,
+  pageSize = 10,
   criteria,
   idle,
   asOf,
@@ -171,13 +156,7 @@ export function SpecReport<T>({
   /** Plural noun for counts, e.g. "programs". */
   noun: string;
   columns: ReportColumn<T>[];
-  /**
-   * Show related columns as extra lines inside a parent column so wide reports fit the card
-   * without sideways scrolling, e.g. { name: ["id"] } puts the ID under the name.
-   * Each stacked field keeps its own sort control in the header; CSV still exports every column.
-   */
-  stack?: Record<string, string[]>;
-  /** CSV export columns when the screen stacks several fields in one column. */
+  /** CSV export columns, when they should differ from the table columns. */
   csvColumns?: { label: string; value: (r: T) => string | number | null }[];
   filters?: ReportFilter<T>[];
   initialFilters?: FilterState;
@@ -273,7 +252,7 @@ export function SpecReport<T>({
     notifySuccess("CSV exported", `${sorted.length} ${noun} downloaded`);
   };
 
-  const sortButton = (c: ReportColumn<T>, sub = false, align = c.align) => {
+  const sortButton = (c: ReportColumn<T>) => {
     const on = sort?.key === c.key ? sort.dir : null;
     const Icon = on === "asc" ? ArrowUp : on === "desc" ? ArrowDown : ArrowUpDown;
     if (!c.sort) return c.header;
@@ -285,7 +264,7 @@ export function SpecReport<T>({
       <button
         type="button"
         onClick={() => setSort({ key: c.key, dir: on === "asc" ? "desc" : "asc" })}
-        className={`${sub ? "font-normal text-sm" : "font-semibold"} hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${align === "right" ? "text-right" : "text-left"}`}
+        className={`font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded ${c.align === "right" ? "text-right" : "text-left"}`}
         title={`Sort by ${labelOf(c)}`}
       >
         {/* Long headers wrap between words; the icon stays glued to the last word. */}
@@ -293,110 +272,30 @@ export function SpecReport<T>({
         <span className="whitespace-nowrap">
           {last}
           <Icon
-            className={`inline-block ${sub ? "size-3" : "size-3.5"} ml-1 -mt-0.5 align-middle ${on ? "" : "opacity-60"}`}
+            className={`inline-block size-3.5 ml-1 -mt-0.5 align-middle ${on ? "" : "opacity-60"}`}
             aria-hidden
           />
         </span>
       </button>
     );
   };
-  const ariaSortOf = (keys: string[]) => {
-    const on = sort && keys.includes(sort.key) ? sort.dir : null;
-    return on === "asc" ? "ascending" : on === "desc" ? "descending" : "none";
-  };
-
-  // Stack only as much as the card needs: start with every column separate, then merge the
-  // groups one at a time (in the order given) while the table is wider than its card.
-  const groups = Object.entries(stack ?? {});
-  const [level, setLevel] = useState(0);
-  const tableWrapRef = useRef<HTMLDivElement>(null);
-  const neededAt = useRef(new Map<number, number>());
-  // Levels 0..n merge that many stack groups with headers on one line; the last level lets
-  // headers wrap too (only when merging everything still doesn't fit).
-  const activeStack = Object.fromEntries(groups.slice(0, Math.min(level, groups.length)));
-  const nowrapHeads = level <= groups.length;
-  const fit = () => {
-    const box = tableWrapRef.current?.querySelector<HTMLElement>(".overflow-x-auto");
-    if (!box) return;
-    neededAt.current.set(level, box.scrollWidth);
-    if (box.scrollWidth > box.clientWidth + 1) {
-      if (level < groups.length + 1) setLevel(level + 1);
-    } else if (level > 0) {
-      const wider = neededAt.current.get(level - 1);
-      if (wider === undefined || wider <= box.clientWidth) setLevel(level - 1);
-    }
-  };
-  const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-  useIsoLayoutEffect(fit);
-  // Widths depend on the rows shown; forget them when the row count changes (filters).
-  useEffect(() => {
-    neededAt.current.clear();
-  }, [sorted.length]);
-  useEffect(() => {
-    const box = tableWrapRef.current?.querySelector<HTMLElement>(".overflow-x-auto");
-    if (!box || typeof ResizeObserver === "undefined") return;
-    // Watch the table too: late styles or fonts widen it without resizing the scroll box.
-    const ro = new ResizeObserver(() => fit());
-    ro.observe(box);
-    if (box.firstElementChild) ro.observe(box.firstElementChild);
-    let live = true;
-    void document.fonts?.ready.then(() => live && fit());
-    return () => {
-      live = false;
-      ro.disconnect();
-    };
-  });
-
-  const stackedKeys = new Set(Object.values(activeStack).flat());
-  const visibleColumns = columns.filter((c) => !stackedKeys.has(c.key));
+  // Every field keeps its own column; a table wider than its card scrolls sideways inside it
+  // (DataTable adds the edge fade, the scroll hint and the pinned action column).
   const span = (key: string) => {
-    const i = visibleColumns.findIndex((c) => c.key === key);
-    return i < 0 ? visibleColumns.length : i;
+    const i = columns.findIndex((c) => c.key === key);
+    return i < 0 ? columns.length : i;
   };
 
-  const tableColumns: Column<T>[] = visibleColumns.map((c) => {
-    const kids = (activeStack[c.key] ?? [])
-      .map((k) => columns.find((x) => x.key === k))
-      .filter((x): x is ReportColumn<T> => !!x);
-    const anySort = c.sort || kids.some((k) => k.sort);
-    const ariaSort = anySort ? ariaSortOf([c.key, ...kids.map((k) => k.key)]) : undefined;
-    if (kids.length === 0) return { ...c, ariaSort, header: sortButton(c) };
-    // The parent's classes (font-mono, min width, weight) style its own line only, not the sub-lines.
-    return {
-      ...c,
-      className: undefined,
-      ariaSort,
-      header: (
-        <span
-          className={`flex flex-col gap-0.5 ${c.align === "right" ? "items-end" : "items-start"}`}
-        >
-          {sortButton(c)}
-          {kids.map((k) => (
-            <span key={k.key} className="font-normal text-white/80">
-              {sortButton(k, true, c.align ?? "left")}
-            </span>
-          ))}
-        </span>
-      ),
-      cell: (r: T, i: number) => (
-        <>
-          <div className={c.className}>{c.cell(r, i)}</div>
-          {kids.map((k) => {
-            const v = k.cell(r, i);
-            if (v === null || v === undefined || v === false || v === "") return null;
-            return (
-              <div
-                key={k.key}
-                className={`text-xs text-muted-foreground mt-1 ${(k.className ?? "").replace(/(^|\s)(min-w|max-w|w|font-(medium|semibold|bold))(-\S+)?(?=\s|$)/g, " ")}`}
-              >
-                {k.stackLabel && <>{k.stackLabel} </>}
-                {v}
-              </div>
-            );
-          })}
-        </>
-      ),
-    };
+  const tableColumns: Column<T>[] = columns.map((c) => {
+    const on = sort?.key === c.key ? sort.dir : null;
+    const ariaSort = !c.sort
+      ? undefined
+      : on === "asc"
+        ? "ascending"
+        : on === "desc"
+          ? "descending"
+          : "none";
+    return { ...c, ariaSort, header: sortButton(c) };
   });
 
   return (
@@ -494,7 +393,7 @@ export function SpecReport<T>({
 
           {above?.(sorted)}
 
-          <div ref={tableWrapRef} className={nowrapHeads ? "dt-nowrap-head" : undefined}>
+          <div>
             <DataTable
               caption={title}
               columns={tableColumns}
@@ -572,7 +471,7 @@ function FilterControl<T>({
         <input
           type="search"
           value={(value as string) ?? ""}
-          placeholder={f.placeholder}
+          placeholder={f.placeholder ?? `Search ${f.label.toLowerCase()}`}
           onChange={(e) => onChange(e.target.value)}
           className={inputCls}
         />

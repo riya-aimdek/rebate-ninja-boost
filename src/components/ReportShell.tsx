@@ -1,7 +1,22 @@
 import { Download, X, XCircle } from "lucide-react";
-import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useId,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { AppLayout } from "@/components/AppShell";
-import { BackLink, Btn, DataAsOf, KpiTile, ListHeader, money, type Tone } from "@/components/pricing/kit";
+import {
+  BackLink,
+  Btn,
+  DataAsOf,
+  KpiTile,
+  ListHeader,
+  money,
+  type Tone,
+} from "@/components/pricing/kit";
 
 export type ReportKpi = {
   label: string;
@@ -56,7 +71,13 @@ export function ReportShell({
         {asOf !== false && <DataAsOf at={asOf} />}
         {actions}
         {onExport && (
-          <Btn variant="outline" icon={Download} onClick={onExport} disabled={exportCount === 0} title={exportCount === 0 ? "Nothing to export: no rows match" : undefined}>
+          <Btn
+            variant="outline"
+            icon={Download}
+            onClick={onExport}
+            disabled={exportCount === 0}
+            title={exportCount === 0 ? "Nothing to export: no rows match" : undefined}
+          >
             {exportLabel}
           </Btn>
         )}
@@ -65,17 +86,32 @@ export function ReportShell({
   return (
     <AppLayout>
       <BackLink to="/reports" label="Reports" />
-      <ListHeader title={title} subtitle={subtitle} search={search} onSearch={onSearch} actions={headerActions} />
+      <ListHeader
+        title={title}
+        subtitle={subtitle}
+        search={search}
+        onSearch={onSearch}
+        actions={headerActions}
+      />
 
       {kpis && kpis.length > 0 && (
         <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
           {kpis.map((k) => (
-            <KpiTile key={k.label} label={k.label} value={k.value} hint={k.hint} tone={k.tone ?? "brand"} to={k.to} linkLabel={k.linkLabel} />
+            <KpiTile
+              key={k.label}
+              label={k.label}
+              value={k.value}
+              hint={k.hint}
+              tone={k.tone ?? "brand"}
+              to={k.to}
+              linkLabel={k.linkLabel}
+            />
           ))}
         </section>
       )}
 
-      {children}
+      {/* Report tables keep headers on one line and scroll sideways when wider than the card. */}
+      <div className="dt-nowrap-head">{children}</div>
     </AppLayout>
   );
 }
@@ -83,9 +119,16 @@ export function ReportShell({
 /** Report filter bar. Pass `onSubmit` on run-style reports so Enter in any field runs the report (Run button is `type="submit"`). */
 export function FilterBar({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
   // Equal-width filter columns that wrap as whole columns; anything that is not a Field (pills, result count, buttons) spans the row.
-  const body = <div className="grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] [&>*:not(.rf-field)]:col-span-full">{children}</div>;
+  const body = (
+    <div className="grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] [&>*:not(.rf-field)]:col-span-full">
+      {children}
+    </div>
+  );
   return (
-    <section aria-label="Filters" className="bg-card border border-border rounded-xl p-5 mb-6 shadow-sm">
+    <section
+      aria-label="Filters"
+      className="bg-card border border-border rounded-xl p-5 mb-6 shadow-sm"
+    >
       {onSubmit ? (
         <form
           noValidate
@@ -118,7 +161,10 @@ export function Field({
   children: ReactNode;
 }) {
   const autoId = useId();
-  const only = Children.count(children) === 1 && isValidElement(children) ? (children as ReactElement<Record<string, unknown>>) : null;
+  const only =
+    Children.count(children) === 1 && isValidElement(children)
+      ? (children as ReactElement<Record<string, unknown>>)
+      : null;
   const controlId = (only?.props.id as string | undefined) ?? `rf${autoId}`;
   const msgId = `${controlId}-msg`;
   const control = only
@@ -157,7 +203,11 @@ export function Field({
 
 /** Right-aligned status + actions slot at the end of a FilterBar (keeps it level with the fields). */
 export function FilterBarEnd({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:ml-auto sm:self-end">{children}</div>;
+  return (
+    <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:ml-auto sm:self-end">
+      {children}
+    </div>
+  );
 }
 
 /** Standard FilterBar end: live "Showing x of y" count + "Clear filters (n)", identical on every report. */
@@ -182,7 +232,13 @@ export function FilterResult({
           ? `${total.toLocaleString("en-GB")} ${noun}`
           : `Showing ${shown.toLocaleString("en-GB")} of ${total.toLocaleString("en-GB")} ${noun}`}
       </span>
-      <Btn variant="subtle" icon={X} onClick={onClear} disabled={activeCount === 0} title={activeCount === 0 ? "No filters applied" : undefined}>
+      <Btn
+        variant="subtle"
+        icon={X}
+        onClick={onClear}
+        disabled={activeCount === 0}
+        title={activeCount === 0 ? "No filters applied" : undefined}
+      >
         Clear filters{activeCount > 0 && ` (${activeCount})`}
       </Btn>
     </FilterBarEnd>

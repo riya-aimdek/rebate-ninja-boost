@@ -306,14 +306,6 @@ function ExpiredProgramsPage() {
   };
 
   /** Related fields share a column so every field fits the card without sideways scrolling. */
-  // Merged in this order (most natural first) only while the table is wider than its card.
-  const STACK: Record<string, string[]> = {
-    name: ["id"],
-    counterparty: ["owner"],
-    expiry: ["days"],
-    renewal: ["renewalId"],
-    accrual: ["accrualDate"],
-  };
 
   const columns: ReportColumn<Row>[] = [
     {
@@ -326,7 +318,7 @@ function ExpiredProgramsPage() {
     {
       key: "name",
       header: "Program name",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => r.name,
       csv: (r) => r.name,
       cell: (r) => r.name,
@@ -353,7 +345,6 @@ function ExpiredProgramsPage() {
       className: "tabular-nums",
       sort: (r) => daysSince(r.expiry),
       csv: (r) => daysSince(r.expiry),
-      stackLabel: "Expired",
       cell: (r) => `${daysSince(r.expiry)} ${daysSince(r.expiry) === 1 ? "day" : "days"} ago`,
     },
     {
@@ -385,7 +376,6 @@ function ExpiredProgramsPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.finalAccrualDate,
       csv: (r) => r.finalAccrualDate,
-      stackLabel: "Accrued",
       cell: (r) => fmtDate(r.finalAccrualDate),
     },
     {
@@ -400,7 +390,6 @@ function ExpiredProgramsPage() {
       header: "Program owner",
       sort: (r) => r.owner,
       csv: (r) => r.owner,
-      stackLabel: "Owner:",
       cell: (r) => r.owner,
     },
     {
@@ -544,7 +533,6 @@ function ExpiredProgramsPage() {
       rowKey={(r) => r.id}
       noun="programs"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "days", dir: "desc" }}
       csvName="expired-programs"

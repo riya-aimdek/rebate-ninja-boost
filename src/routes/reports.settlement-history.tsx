@@ -264,7 +264,7 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
   {
     key: "name",
     header: "Program name",
-    className: "min-w-28",
+    className: "min-w-48",
     sort: (r) => programName(r.programId),
     csv: (r) => programName(r.programId),
     cell: (r) => programName(r.programId),
@@ -298,7 +298,6 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
     align: "right",
     sort: (r) => r.interim,
     csv: (r) => -r.interim,
-    stackLabel: "Interim",
     cell: (r) => <span className="tabular-nums whitespace-nowrap">{gbp(-r.interim)}</span>,
   },
   {
@@ -352,19 +351,11 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
     className: "whitespace-nowrap",
     sort: (r) => r.glRef,
     csv: (r) => r.glRef,
-    stackLabel: "GL",
     cell: (r) => (r.glRef ? <span className="font-mono">{r.glRef}</span> : null),
   },
 ];
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  name: ["program", "counterparty"],
-  gross: ["interim"],
-  approval: ["gl"],
-  id: ["type"],
-  date: ["period", "method"],
-};
 
 const sumOf = (rows: Row[], f: (r: Row) => number) => rows.reduce((n, r) => n + f(r), 0);
 
@@ -403,7 +394,7 @@ function SettlementHistoryPage() {
                 {sent ? "Reminder sent" : "Send reminder"}
               </Btn>
               {r.approver && (
-                <span className="text-xs text-muted-foreground max-w-40">
+                <span className="text-xs text-muted-foreground max-w-40 whitespace-normal">
                   Waiting on {r.approver}
                 </span>
               )}
@@ -433,7 +424,6 @@ function SettlementHistoryPage() {
       rowKey={(r) => r.id}
       noun="settlements"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "date", dir: "desc" }}
       csvName="settlement-history"
@@ -441,13 +431,11 @@ function SettlementHistoryPage() {
         <FootTotals
           label={`Total (${shown.length} ${shown.length === 1 ? "settlement" : "settlements"})`}
           span={span}
-          stack={STACK}
           totals={[
             { key: "gross", value: gbp(sumOf(shown, (r) => r.gross)) },
             {
               key: "interim",
               value: gbp(-sumOf(shown, (r) => r.interim)),
-              stackLabel: "Interim",
             },
             { key: "net", value: gbp(sumOf(shown, net)) },
           ]}

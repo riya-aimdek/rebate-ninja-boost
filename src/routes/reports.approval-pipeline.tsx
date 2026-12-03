@@ -223,13 +223,6 @@ function ApprovalPipelinePage() {
   };
 
   /** Related fields share a column so every field fits the card without sideways scrolling. */
-  // Merged in this order only while the table is wider than its card (most natural first).
-  const STACK: Record<string, string[]> = {
-    name: ["programId"],
-    submittedBy: ["submitted"],
-    approver: ["level"],
-    status: ["days"],
-  };
 
   const columns: ReportColumn<Row>[] = [
     {
@@ -242,7 +235,7 @@ function ApprovalPipelinePage() {
     {
       key: "name",
       header: "Program name",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => programName(r.programId),
       csv: (r) => programName(r.programId),
       cell: (r) => programName(r.programId),
@@ -260,7 +253,6 @@ function ApprovalPipelinePage() {
       className: "whitespace-nowrap",
       sort: (r) => r.submitted,
       csv: (r) => r.submitted,
-      stackLabel: "Submitted",
       cell: (r) => fmtDate(r.submitted),
     },
     {
@@ -268,7 +260,6 @@ function ApprovalPipelinePage() {
       header: "Current approver level",
       sort: (r) => LEVEL_ORDER[r.level],
       csv: (r) => r.level,
-      stackLabel: "Level:",
       cell: (r) => r.level,
     },
     {
@@ -288,23 +279,26 @@ function ApprovalPipelinePage() {
     {
       key: "days",
       header: "Days in current step",
-      align: "right",
+      align: "center",
       sort: daysInStep,
       csv: daysInStep,
-      stackLabel: "In step for",
+      // Fixed slots: the day count always sits in the same place (lined up down the column),
+      // with the Overdue flag beside it only when it applies.
       cell: (r) => (
-        <span className="inline-flex flex-wrap items-center justify-end gap-2 align-middle">
-          <span className={`tabular-nums ${isOverdue(r) ? "font-semibold text-destructive" : ""}`}>
+        <span className="inline-grid grid-cols-[4rem_6rem] items-center gap-2 align-middle">
+          <span
+            className={`text-right tabular-nums ${isOverdue(r) ? "font-semibold text-destructive" : ""}`}
+          >
             {daysInStep(r)} {daysInStep(r) === 1 ? "day" : "days"}
           </span>
-          {isOverdue(r) && <Flag tone="danger">Overdue</Flag>}
+          <span className="text-left">{isOverdue(r) && <Flag tone="danger">Overdue</Flag>}</span>
         </span>
       ),
     },
     {
       key: "rejection",
       header: "Rejection reason",
-      className: "min-w-32 whitespace-normal",
+      className: "w-56 min-w-48 whitespace-normal",
       sort: (r) => r.rejection,
       csv: (r) => r.rejection ?? "",
       cell: (r) =>
@@ -379,7 +373,6 @@ function ApprovalPipelinePage() {
       rowKey={(r) => r.ref}
       noun="approvals"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "days", dir: "desc" }}
       csvName="program-approval-pipeline"

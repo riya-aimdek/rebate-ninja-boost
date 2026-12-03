@@ -210,7 +210,6 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
     className: "whitespace-nowrap",
     sort: (r) => r.lastClaim,
     csv: (r) => r.lastClaim,
-    stackLabel: "Last claim",
     cell: (r) => fmtDate(r.lastClaim),
   },
   {
@@ -241,16 +240,11 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
     className: "whitespace-nowrap",
     sort: (r) => r.expected,
     csv: (r) => r.expected,
-    stackLabel: "Expected",
     cell: (r) => fmtDate(r.expected),
   },
 ];
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  supplier: ["program"],
-  status: ["overdue", "lastClaim", "expected"],
-};
 
 function SupplierPaymentAgeingPage() {
   // Overdue suppliers chased from this report.
@@ -299,7 +293,6 @@ function SupplierPaymentAgeingPage() {
       rowKey={(r) => r.programId}
       noun="receivables"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "overdue", dir: "desc" }}
       csvName="supplier-payment-ageing"

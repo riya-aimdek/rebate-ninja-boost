@@ -239,16 +239,11 @@ const COLUMNS: ReportColumn<Row>[] = [
     className: "whitespace-nowrap",
     sort: (r) => r.nextSettlement,
     csv: (r) => r.nextSettlement,
-    stackLabel: "Next",
     cell: (r) => fmtDate(r.nextSettlement),
   },
 ];
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  customer: ["program"],
-  last: ["days", "next"],
-};
 
 function CustomerLiabilityAgeingPage() {
   return (
@@ -259,7 +254,6 @@ function CustomerLiabilityAgeingPage() {
       rowKey={(r) => r.programId}
       noun="liabilities"
       columns={COLUMNS}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "total", dir: "desc" }}
       csvName="customer-liability-ageing"

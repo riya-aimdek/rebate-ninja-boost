@@ -265,12 +265,6 @@ const FILTERS: ReportFilter<Row>[] = [
 const blank = <span className="text-muted-foreground">None</span>;
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  name: ["programId"],
-  version: ["status"],
-  at: ["by"],
-  change: ["field"],
-};
 
 function ProgramVersionHistoryPage() {
   const columns: ReportColumn<Row>[] = [
@@ -284,7 +278,7 @@ function ProgramVersionHistoryPage() {
     {
       key: "name",
       header: "Program name",
-      className: "min-w-28 font-medium",
+      className: "min-w-48 font-medium",
       sort: (r) => programName(r.programId),
       csv: (r) => programName(r.programId),
       cell: (r) => programName(r.programId),
@@ -310,7 +304,6 @@ function ProgramVersionHistoryPage() {
       header: "Modified by",
       sort: (r) => r.by,
       csv: (r) => r.by,
-      stackLabel: "By",
       cell: (r) => r.by,
     },
     {
@@ -325,7 +318,6 @@ function ProgramVersionHistoryPage() {
       header: "Field changed",
       sort: (r) => r.field ?? "",
       csv: (r) => r.field ?? "",
-      stackLabel: "Field:",
       cell: (r) => r.field,
     },
     {
@@ -347,7 +339,7 @@ function ProgramVersionHistoryPage() {
     {
       key: "reason",
       header: "Change reason",
-      className: "min-w-40",
+      className: "w-72 min-w-64 whitespace-normal",
       sort: (r) => r.reason,
       csv: (r) => r.reason,
       cell: (r) => r.reason,
@@ -369,7 +361,6 @@ function ProgramVersionHistoryPage() {
       rowKey={(r) => `${r.programId}|${r.version}`}
       noun="changes"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "at", dir: "desc" }}
       csvName="program-version-history"

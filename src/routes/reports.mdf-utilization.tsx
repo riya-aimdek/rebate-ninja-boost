@@ -169,12 +169,6 @@ const sum = (rows: Row[], k: "accrued" | "approved" | "pending" | "remaining") =
 
 function MdfUtilizationPage() {
   /** Related fields share a column so every field fits the card without sideways scrolling. */
-  const STACK: Record<string, string[]> = {
-    name: ["customer", "programId"],
-    period: ["last"],
-    approved: ["pending"],
-    expiry: ["carry"],
-  };
 
   const columns: ReportColumn<Row>[] = [
     {
@@ -182,7 +176,6 @@ function MdfUtilizationPage() {
       header: "Customer",
       sort: (r) => r.customer,
       csv: (r) => r.customer,
-      stackLabel: "Customer:",
       cell: (r) => r.customer,
     },
     {
@@ -195,7 +188,7 @@ function MdfUtilizationPage() {
     {
       key: "name",
       header: "MDF program name",
-      className: "min-w-28 font-medium",
+      className: "min-w-48 font-medium",
       sort: (r) => r.name,
       csv: (r) => r.name,
       cell: (r) => r.name,
@@ -233,7 +226,6 @@ function MdfUtilizationPage() {
       className: "tabular-nums whitespace-nowrap",
       sort: (r) => r.pending,
       csv: (r) => r.pending,
-      stackLabel: "Pending",
       cell: (r) => gbp(r.pending),
     },
     {
@@ -271,7 +263,6 @@ function MdfUtilizationPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.lastActivity,
       csv: (r) => r.lastActivity,
-      stackLabel: "Last activity",
       cell: (r) => fmtDate(r.lastActivity),
     },
     {
@@ -280,7 +271,6 @@ function MdfUtilizationPage() {
       sort: (r) => (r.carryOver ? "Yes" : "No"),
       csv: (r) => (r.carryOver ? "Yes" : "No"),
       cell: (r) => (r.carryOver ? "Yes" : "No"),
-      stackLabel: "Carry-over:",
     },
     {
       key: "expiry",
@@ -288,8 +278,9 @@ function MdfUtilizationPage() {
       sort: (r) => r.unspentExpiry,
       csv: (r) => r.unspentExpiry,
       cell: (r) => (
-        <span className="inline-flex flex-wrap items-center gap-2">
-          <span className="whitespace-nowrap">{fmtDate(r.unspentExpiry)}</span>
+        // Fixed date slot so the flags line up down the column.
+        <span className="inline-grid grid-cols-[6rem_auto] items-center gap-2 align-middle">
+          <span className="whitespace-nowrap tabular-nums">{fmtDate(r.unspentExpiry)}</span>
           {daysUntil(r.unspentExpiry) < 0 && <Flag tone="neutral">Expired</Flag>}
           {daysUntil(r.unspentExpiry) >= 0 &&
             daysUntil(r.unspentExpiry) <= 90 &&
@@ -307,7 +298,6 @@ function MdfUtilizationPage() {
       rowKey={(r) => r.programId}
       noun="funds"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "util", dir: "desc" }}
       csvName="mdf-utilisation"
@@ -336,11 +326,10 @@ function MdfUtilizationPage() {
         <FootTotals
           label={`Totals (${rows.length} ${rows.length === 1 ? "fund" : "funds"})`}
           span={span}
-          stack={STACK}
           totals={[
             { key: "accrued", value: gbp(sum(rows, "accrued")) },
             { key: "approved", value: gbp(sum(rows, "approved")) },
-            { key: "pending", value: gbp(sum(rows, "pending")), stackLabel: "Pending" },
+            { key: "pending", value: gbp(sum(rows, "pending")) },
             { key: "remaining", value: gbp(sum(rows, "remaining")) },
           ]}
         />

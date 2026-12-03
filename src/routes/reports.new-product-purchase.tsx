@@ -452,21 +452,29 @@ function NewProductPurchasePage() {
       key: "account",
       label: "Account",
       header: "Account",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => r.account,
       cell: (r) => (
         <div>
           <div className="font-medium">{r.account}</div>
-          <div className="text-xs text-muted-foreground mt-1">{r.region} region</div>
-          {r.parent && <div className="text-xs text-muted-foreground">Child of {r.parent}</div>}
+          {r.parent && (
+            <div className="text-xs text-muted-foreground mt-1">Child of {r.parent}</div>
+          )}
         </div>
       ),
+    },
+    {
+      key: "region",
+      label: "Region",
+      header: "Region",
+      sort: (r) => r.region,
+      cell: (r) => r.region,
     },
     {
       key: "product",
       label: "Product",
       header: "Product",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => r.product,
       cell: (r) => (
         <div>
@@ -830,7 +838,7 @@ function NewProductPurchasePage() {
             rows={sorted}
             rowKey={(r) => r.key}
             numbered={false}
-            pageSize={25}
+            pageSize={10}
             empty={
               <EmptyState
                 icon={SearchX}

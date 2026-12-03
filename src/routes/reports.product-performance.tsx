@@ -443,14 +443,6 @@ function ProductPerformancePage() {
   };
   const plural = (n: number) => `${n} ${n === 1 ? "product" : "products"}`;
 
-  // Merged first when space runs out: most natural pairs first.
-  const STACK: Record<string, string[]> = {
-    description: ["sku", "category"],
-    rebate: ["rebatePct"],
-    revenue: ["cogs", "gm"],
-    programs: ["top"],
-  };
-
   const columns: ReportColumn<Row>[] = [
     {
       key: "sku",
@@ -471,7 +463,7 @@ function ProductPerformancePage() {
     {
       key: "description",
       header: "Product",
-      className: "min-w-28 font-medium",
+      className: "min-w-48 font-medium",
       sort: (r) => r.description,
       csv: (r) => r.description,
       cell: (r) => r.description,
@@ -500,7 +492,6 @@ function ProductPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.cogs,
       csv: (r) => r.cogs,
-      stackLabel: "COGS",
       cell: (r) => gbp(r.cogs),
     },
     {
@@ -510,7 +501,6 @@ function ProductPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.grossMargin,
       csv: (r) => Number(r.grossMargin.toFixed(2)),
-      stackLabel: "Gross margin",
       cell: (r) => pc(r.grossMargin),
     },
     {
@@ -529,7 +519,6 @@ function ProductPerformancePage() {
       className: "tabular-nums",
       sort: (r) => r.rebatePct,
       csv: (r) => Number(r.rebatePct.toFixed(2)),
-      stackLabel: "Rebate rate",
       cell: (r) => pc(r.rebatePct),
     },
     {
@@ -563,7 +552,6 @@ function ProductPerformancePage() {
       header: "Top customer by rebate",
       sort: (r) => r.topCustomer,
       csv: (r) => r.topCustomer,
-      stackLabel: "Top:",
       cell: (r) => r.topCustomer,
     },
     {
@@ -631,7 +619,6 @@ function ProductPerformancePage() {
       rowKey={(r) => r.sku}
       noun="products"
       columns={columns}
-      stack={STACK}
       filters={RESULT_FILTERS}
       initialFilters={
         search.gmMin || search.gmMax ? { gm: [search.gmMin ?? "", search.gmMax ?? ""] } : undefined
@@ -688,21 +675,11 @@ function ProductPerformancePage() {
           .filter((k) => span(k) < all)
           .sort((a, b) => span(a) - span(b));
         const first = span("revenue");
-        const stackLabelOf = (k: string) => columns.find((c) => c.key === k)?.stackLabel ?? "";
         return (
           <tr>
             <FootLabel colSpan={first}>Totals ({plural(shown.length)})</FootLabel>
             {visible.slice(first).map((k) => (
-              <FootCell key={k}>
-                {values[k]}
-                {(STACK[k] ?? [])
-                  .filter((c) => span(c) === all && values[c])
-                  .map((c) => (
-                    <div key={c} className="text-xs font-normal mt-1 whitespace-nowrap">
-                      {stackLabelOf(c)} {values[c]}
-                    </div>
-                  ))}
-              </FootCell>
+              <FootCell key={k}>{values[k]}</FootCell>
             ))}
           </tr>
         );

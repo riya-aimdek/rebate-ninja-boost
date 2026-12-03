@@ -91,7 +91,7 @@ function RebateForecastPage() {
     {
       key: "program",
       header: "Program name",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => r.programName,
       csv: (r) => r.programName,
       cell: (r) => <ProgramLink id={r.programId}>{r.programName}</ProgramLink>,
@@ -119,7 +119,6 @@ function RebateForecastPage() {
       className: "tabular-nums",
       sort: (r) => round(r.actualRebate),
       csv: (r) => round(r.actualRebate),
-      stackLabel: "Rebate",
       cell: (r) => gbp(r.actualRebate),
     },
     {
@@ -156,13 +155,11 @@ function RebateForecastPage() {
       className: "tabular-nums",
       sort: (r) => r.target,
       csv: (r) => r.target,
-      stackLabel: "Target",
       cell: (r) => gbp(r.target),
     },
     {
       key: "attainment",
       header: "Projected attainment",
-      stackLabel: "Attainment",
       align: "right",
       sort: (r) => r.attainment,
       csv: (r) => Number(r.attainment.toFixed(2)),
@@ -179,7 +176,6 @@ function RebateForecastPage() {
       className: "tabular-nums",
       sort: (r) => r.rate,
       csv: (r) => r.rate,
-      stackLabel: "Now",
       cell: (r) => pc(r.rate),
     },
     {
@@ -233,13 +229,6 @@ function RebateForecastPage() {
       rowKey={(r) => r.programId}
       noun="programs"
       columns={columns}
-      stack={{
-        program: ["counterparty"],
-        spend: ["actualRebate"],
-        runRate: ["daysRemaining"],
-        projectedSpend: ["target", "attainment"],
-        projectedRate: ["rate"],
-      }}
       filters={FILTERS}
       defaultSort={{ key: "projectedGap", dir: "asc" }}
       csvName="rebate-forecast"

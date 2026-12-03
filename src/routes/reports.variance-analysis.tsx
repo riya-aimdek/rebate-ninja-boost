@@ -259,14 +259,6 @@ const fromRaised = (d: RaisedDispute): Row => {
 };
 
 /** Related fields share a column so every field fits the card without sideways scrolling. */
-const STACK: Record<string, string[]> = {
-  program: ["counterparty"],
-  id: ["claim", "category"],
-  amount: ["pct"],
-  claimed: ["received"],
-  raised: ["target"],
-  resolution: ["investigator"],
-};
 
 function VarianceAnalysisPage() {
   const raised = useRaisedDisputes();
@@ -286,13 +278,12 @@ function VarianceAnalysisPage() {
       className: "font-mono whitespace-nowrap",
       sort: (r) => r.claimId,
       csv: (r) => r.claimId,
-      stackLabel: "Claim",
       cell: (r) => r.claimId,
     },
     {
       key: "program",
       header: "Program name",
-      className: "min-w-28",
+      className: "min-w-48",
       sort: (r) => programName(r.programId),
       csv: (r) => programName(r.programId),
       cell: (r) => <ProgramLink id={r.programId}>{programName(r.programId)}</ProgramLink>,
@@ -320,7 +311,6 @@ function VarianceAnalysisPage() {
       className: "tabular-nums",
       sort: (r) => r.received,
       csv: (r) => r.received,
-      stackLabel: "Received",
       cell: (r) => gbp(r.received),
     },
     {
@@ -351,7 +341,7 @@ function VarianceAnalysisPage() {
     {
       key: "notes",
       header: "Root cause notes",
-      className: "min-w-32 whitespace-normal",
+      className: "w-72 min-w-64 whitespace-normal",
       sort: (r) => r.notes,
       csv: (r) => r.notes,
       cell: (r) => r.notes,
@@ -370,7 +360,6 @@ function VarianceAnalysisPage() {
       className: "whitespace-nowrap",
       sort: (r) => r.target,
       csv: (r) => r.target,
-      stackLabel: "Target",
       cell: (r) => fmtDate(r.target),
     },
     {
@@ -378,7 +367,6 @@ function VarianceAnalysisPage() {
       header: "Assigned investigator",
       sort: (r) => r.investigator,
       csv: (r) => r.investigator,
-      stackLabel: "Investigator:",
       cell: (r) => r.investigator,
     },
     {
@@ -410,7 +398,6 @@ function VarianceAnalysisPage() {
       rowKey={(r) => r.id}
       noun="variances"
       columns={columns}
-      stack={STACK}
       filters={FILTERS}
       defaultSort={{ key: "raised", dir: "desc" }}
       csvName="variance-analysis"
