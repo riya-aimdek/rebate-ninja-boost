@@ -618,135 +618,138 @@ function CustomReportPage() {
       asOf={ranAt ?? false}
     >
       <FilterBar onSubmit={run}>
-        <Field label="Group by">
-          <select
-            value={draft.groupBy}
-            onChange={(e) => set("groupBy", e.target.value as GroupBy)}
-            className={inputCls}
-          >
-            {(Object.keys(GROUP_BY) as GroupBy[]).map((k) => (
-              <option key={k} value={k}>
-                {GROUP_BY[k]}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Frequency">
-          <select
-            value={draft.frequency}
-            onChange={(e) => set("frequency", e.target.value as Frequency)}
-            className={inputCls}
-          >
-            {(Object.keys(FREQUENCY) as Frequency[]).map((k) => (
-              <option key={k} value={k}>
-                {FREQUENCY[k]}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Earnings">
-          <select
-            value={draft.earnings}
-            onChange={(e) => set("earnings", e.target.value as Earnings)}
-            className={inputCls}
-          >
-            {(Object.keys(EARNINGS) as Earnings[]).map((k) => (
-              <option key={k} value={k}>
-                {EARNINGS[k]}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <fieldset
-          className="rf-field sm:col-span-2 flex flex-col gap-1.5 min-w-0"
-          aria-describedby={dateError ? "cr-date-err" : undefined}
-        >
-          <legend className="text-sm font-medium text-foreground mb-1.5">
-            Invoice date{" "}
-            <span className="font-normal text-muted-foreground">
-              (
-              {preset ? PRESETS.find((p) => p.key === preset)!.title.toLowerCase() : "custom range"}
-              )
-            </span>
-          </legend>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <input
-              type="date"
-              aria-label="Invoice date from"
-              value={draft.from}
-              max={draft.to || undefined}
-              onChange={(e) => set("from", e.target.value)}
-              aria-invalid={!!dateError}
-              className={inputCls}
-            />
-            <span className="text-sm text-muted-foreground" aria-hidden>
-              to
-            </span>
-            <input
-              type="date"
-              aria-label="Invoice date to"
-              value={draft.to}
-              min={draft.from || undefined}
-              onChange={(e) => set("to", e.target.value)}
-              aria-invalid={!!dateError}
-              className={inputCls}
-            />
+        {/* Group by, Frequency, Earnings and Invoice date share the first row. */}
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="w-full sm:w-48">
+            <Field label="Group by">
+              <select
+                value={draft.groupBy}
+                onChange={(e) => set("groupBy", e.target.value as GroupBy)}
+                className={inputCls}
+              >
+                {(Object.keys(GROUP_BY) as GroupBy[]).map((k) => (
+                  <option key={k} value={k}>
+                    {GROUP_BY[k]}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
-          {dateError && (
-            <p id="cr-date-err" className="text-xs text-destructive">
-              {dateError}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label="Quick date ranges">
-            {PRESETS.map((p) => {
-              const on = preset === p.key;
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  aria-pressed={on}
-                  title={p.title}
-                  onClick={() => setDraft((d) => ({ ...d, ...presetDates(p.key) }))}
-                  className={`h-8 px-3 rounded-full border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-                    on
-                      ? "bg-navy text-navy-foreground border-navy"
-                      : "bg-card border-border text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+          <div className="w-full sm:w-48">
+            <Field label="Frequency">
+              <select
+                value={draft.frequency}
+                onChange={(e) => set("frequency", e.target.value as Frequency)}
+                className={inputCls}
+              >
+                {(Object.keys(FREQUENCY) as Frequency[]).map((k) => (
+                  <option key={k} value={k}>
+                    {FREQUENCY[k]}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
-        </fieldset>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Accounts">
-            <MultiSelect
-              noun="accounts"
-              selected={draft.accounts}
-              onChange={(v) => set("accounts", v)}
-              options={ACCOUNTS.map((a) => ({ value: a.id, label: a.name, meta: a.id }))}
-            />
-          </Field>
-          <Field label="Programs">
-            <MultiSelect
-              noun="programs"
-              selected={draft.programs}
-              onChange={(v) => set("programs", v)}
-              options={PROGRAMS.map((p) => ({ value: p.id, label: p.name, meta: p.id }))}
-            />
-          </Field>
+          <div className="w-full sm:w-48">
+            <Field label="Earnings">
+              <select
+                value={draft.earnings}
+                onChange={(e) => set("earnings", e.target.value as Earnings)}
+                className={inputCls}
+              >
+                {(Object.keys(EARNINGS) as Earnings[]).map((k) => (
+                  <option key={k} value={k}>
+                    {EARNINGS[k]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <fieldset
+            className="flex flex-col gap-1.5 min-w-0 w-full sm:w-auto sm:flex-1 sm:min-w-[20rem]"
+            aria-describedby={dateError ? "cr-date-err" : undefined}
+          >
+            <legend className="text-sm font-medium text-foreground mb-1.5">Invoice date</legend>
+            {/* Dates and quick ranges share one line; the highlighted range shows which preset is in use. */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 w-full sm:w-auto sm:min-w-[20rem]">
+                <input
+                  type="date"
+                  aria-label="Invoice date from"
+                  value={draft.from}
+                  max={draft.to || undefined}
+                  onChange={(e) => set("from", e.target.value)}
+                  aria-invalid={!!dateError}
+                  className={inputCls}
+                />
+                <span className="text-sm text-muted-foreground" aria-hidden>
+                  to
+                </span>
+                <input
+                  type="date"
+                  aria-label="Invoice date to"
+                  value={draft.to}
+                  min={draft.from || undefined}
+                  onChange={(e) => set("to", e.target.value)}
+                  aria-invalid={!!dateError}
+                  className={inputCls}
+                />
+              </div>
+              <div
+                className="inline-flex flex-wrap rounded-lg border border-border bg-card p-1 gap-1"
+                role="group"
+                aria-label="Quick date ranges"
+              >
+                {PRESETS.map((p) => {
+                  const on = preset === p.key;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      aria-pressed={on}
+                      title={p.title}
+                      onClick={() => setDraft((d) => ({ ...d, ...presetDates(p.key) }))}
+                      className={`h-8 px-3 rounded-md text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                        on
+                          ? "bg-navy text-navy-foreground"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {dateError && (
+              <p id="cr-date-err" className="text-xs text-destructive">
+                {dateError}
+              </p>
+            )}
+          </fieldset>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
-          {dirty && !running && (
-            <span role="status" className="text-sm text-warning-foreground">
-              Settings changed. Preview again to update the results.
-            </span>
-          )}
-          <div className="flex items-center gap-3 ml-auto">
+        {/* Accounts, Programs and the actions share one row; the buttons sit at its end. */}
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="grid flex-1 min-w-0 gap-4 items-start md:grid-cols-2">
+            <Field label="Accounts">
+              <MultiSelect
+                noun="accounts"
+                selected={draft.accounts}
+                onChange={(v) => set("accounts", v)}
+                options={ACCOUNTS.map((a) => ({ value: a.id, label: a.name, meta: a.id }))}
+              />
+            </Field>
+            <Field label="Programs">
+              <MultiSelect
+                noun="programs"
+                selected={draft.programs}
+                onChange={(v) => set("programs", v)}
+                options={PROGRAMS.map((p) => ({ value: p.id, label: p.name, meta: p.id }))}
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             {!isDefault && (
               <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
                 Reset
@@ -763,6 +766,11 @@ function CustomReportPage() {
             </Btn>
           </div>
         </div>
+        {dirty && !running && (
+          <p role="status" className="text-sm text-warning-foreground">
+            Settings changed. Preview again to update the results.
+          </p>
+        )}
       </FilterBar>
 
       {running ? (

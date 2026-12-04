@@ -1734,6 +1734,7 @@ export function DataTable<T>({
   loading = false,
   selectedKey,
   pageSize,
+  flush = false,
 }: {
   /** Screen-reader caption, e.g. "Price lists". */
   caption?: string;
@@ -1753,6 +1754,8 @@ export function DataTable<T>({
   selectedKey?: string | null;
   /** Paginate client-side with a "Showing x–y of n" footer. */
   pageSize?: number;
+  /** Sits flush inside a Card: no frame of its own (border, radius, shadow). */
+  flush?: boolean;
 }) {
   const cellPad = dense ? "py-2" : "py-3.5";
   const alignCls = (a?: string) =>
@@ -1844,13 +1847,13 @@ export function DataTable<T>({
       <div
         role="region"
         aria-label={caption ?? "Data table"}
-        className="bg-card border border-border rounded-xl shadow-sm"
+        className={flush ? "" : "bg-card border border-border rounded-xl shadow-sm"}
       >
         {typeof empty === "string" ? <EmptyState title={empty} /> : empty}
       </div>
     );
   return (
-    <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+    <div className={flush ? "overflow-hidden" : "bg-card border border-border rounded-xl shadow-sm overflow-hidden"}>
       <div
         ref={scrollRef}
         onScroll={measure}

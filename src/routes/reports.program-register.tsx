@@ -241,7 +241,6 @@ const COLUMNS: ReportColumn<Program>[] = [
   },
 ];
 
-/** Related fields share a column so the whole register fits the card without sideways scrolling. */
 
 function exportPdf(rows: Program[]) {
   if (rows.length === 0) {

@@ -355,7 +355,6 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
   },
 ];
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 const sumOf = (rows: Row[], f: (r: Row) => number) => rows.reduce((n, r) => n + f(r), 0);
 

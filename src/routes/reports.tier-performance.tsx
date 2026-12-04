@@ -66,7 +66,6 @@ async function copyNudge(r: TierProgress) {
   }
 }
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 function TierPerformancePage() {
   const search = Route.useSearch();
@@ -206,10 +205,10 @@ function TierPerformancePage() {
             size="sm"
             icon={Copy}
             onClick={() => copyNudge(r)}
-            aria-label={`Copy nudge message for ${r.counterparty}`}
+            aria-label={`Copy message for ${r.counterparty}`}
             title={nudge(r)}
           >
-            Copy nudge
+            Copy message
           </Btn>
         ) : null,
     },

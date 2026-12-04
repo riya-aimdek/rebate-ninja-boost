@@ -244,7 +244,6 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
   },
 ];
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 function SupplierPaymentAgeingPage() {
   // Overdue suppliers chased from this report.

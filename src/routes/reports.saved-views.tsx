@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   Table as TableIcon,
-  Star,
   Clock,
   Play,
   Trash2,
@@ -10,8 +9,17 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { ReportShell, fmtDate } from "@/components/ReportShell";
-import { Btn, EmptyState, FilterPills, LinkBtn, Tag, notifyUndo } from "@/components/pricing/kit";
+import {
+  Btn,
+  EmptyState,
+  FilterPills,
+  LinkBtn,
+  Tag,
+  inputCls,
+  notifyUndo,
+} from "@/components/pricing/kit";
 
 export const Route = createFileRoute("/reports/saved-views")({
   head: () => ({
@@ -34,7 +42,6 @@ type View = {
   owner: string;
   updated: string;
   shared: boolean;
-  starred: boolean;
   filters: string[];
   /** URL search params that re-apply the filters when the view opens. */
   search?: Record<string, string>;
@@ -49,7 +56,6 @@ const VIEWS: View[] = [
     owner: "Priya S.",
     updated: "2026-07-21",
     shared: true,
-    starred: true,
     filters: ["Period type: Quarterly", "Period: Q2 2026", "Program type: Fixed"],
     search: { periodType: "Quarterly", period: "Q2 2026", type: "Fixed" },
   },
@@ -61,7 +67,6 @@ const VIEWS: View[] = [
     owner: "Marcus L.",
     updated: "2026-07-19",
     shared: false,
-    starred: true,
     filters: ["Category: Electronics", "Gross margin: 0% to 15%"],
     search: { category: "Electronics", gmMax: "15" },
   },
@@ -73,8 +78,8 @@ const VIEWS: View[] = [
     owner: "Priya S.",
     updated: "2026-07-18",
     shared: true,
-    starred: false,
     filters: ["Sort: Oldest settlement first", "All customers"],
+    search: { sort: "oldest" },
   },
   {
     id: "sv-4",
@@ -84,7 +89,6 @@ const VIEWS: View[] = [
     owner: "Jenna K.",
     updated: "2026-07-15",
     shared: false,
-    starred: false,
     filters: ["Region: West", "Trend: Growing"],
     search: { region: "West", trend: "Growing" },
   },
@@ -96,7 +100,6 @@ const VIEWS: View[] = [
     owner: "Marcus L.",
     updated: "2026-07-12",
     shared: true,
-    starred: false,
     filters: ["Gap to next tier: 0% to 10%"],
     search: { gapMax: "10" },
   },
@@ -108,36 +111,43 @@ const VIEWS: View[] = [
     owner: "Jenna K.",
     updated: "2026-07-08",
     shared: false,
-    starred: true,
     filters: ["From: 1 Jan 2026", "To: 30 Jun 2026"],
     search: { from: "2026-01-01", to: "2026-06-30" },
   },
 ];
 
 const ME = "Priya S.";
-type ViewTab = "all" | "starred" | "shared" | "mine";
+type ViewTab = "all" | "shared" | "mine";
 type ListTab = Exclude<ViewTab, "all">;
+type SortKey = "updated" | "name";
+
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .map((w) => w[0])
+    .join("");
 
 function SavedViewsPage() {
   const [views, setViews] = useState<View[]>(VIEWS);
   const [q, setQ] = useState("");
   const [tabs, setTabs] = useState<ListTab[]>([]);
+  const [sort, setSort] = useState<SortKey>("updated");
 
   const matchesTab = (v: View, t: ViewTab) =>
-    t === "all" ||
-    (t === "starred" && v.starred) ||
-    (t === "shared" && v.shared) ||
-    (t === "mine" && v.owner === ME);
+    t === "all" || (t === "shared" && v.shared) || (t === "mine" && v.owner === ME);
 
   const filtered = useMemo(() => {
     const ql = q.trim().toLowerCase();
-    return views.filter((v) => {
+    const shown = views.filter((v) => {
       if (tabs.length > 0 && !tabs.some((t) => matchesTab(v, t))) return false;
-      if (ql && !v.name.toLowerCase().includes(ql) && !v.base.toLowerCase().includes(ql))
-        return false;
-      return true;
+      // Search covers everything printed on the card: name, base report, owner and filters.
+      const haystack = [v.name, v.base, v.owner, ...v.filters].join(" ").toLowerCase();
+      return !ql || haystack.includes(ql);
     });
-  }, [views, q, tabs]);
+    return shown.sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name) : b.updated.localeCompare(a.updated),
+    );
+  }, [views, q, tabs, sort]);
 
   const hasFilters = q.trim() !== "" || tabs.length > 0;
   const clearFilters = () => {
@@ -180,16 +190,30 @@ function SavedViewsPage() {
           selected={tabs}
           onChange={setTabs}
           options={[
-            { key: "starred", label: "Starred", count: tabCount("starred") },
             { key: "shared", label: "Shared", count: tabCount("shared") },
             { key: "mine", label: "My views", count: tabCount("mine") },
           ]}
         />
-        <p role="status" className="text-sm text-muted-foreground">
-          {filtered.length === views.length
-            ? `${views.length} views`
-            : `Showing ${filtered.length} of ${views.length} views`}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p role="status" className="text-sm text-muted-foreground tabular-nums">
+            {filtered.length === views.length
+              ? `${views.length} views`
+              : `Showing ${filtered.length} of ${views.length} views`}
+          </p>
+          {views.length > 1 && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Sort by
+              <select
+                className={`${inputCls} w-48 text-foreground`}
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+              >
+                <option value="updated">Recently updated</option>
+                <option value="name">Name, A to Z</option>
+              </select>
+            </label>
+          )}
+        </div>
       </div>
 
       {views.length === 0 ? (
@@ -232,19 +256,16 @@ function SavedViewsPage() {
                       title={v.name}
                     >
                       {v.name}
-                      {v.starred && (
-                        <Star
-                          className="inline-block size-4 ml-2 -mt-1 align-middle text-warning-foreground fill-warning"
-                          aria-label="Starred"
-                          role="img"
-                        />
-                      )}
                     </h2>
                     <p className="text-sm text-muted-foreground mt-1">
                       Based on <span className="font-medium text-foreground">{v.base}</span>
                     </p>
                   </div>
-                  {v.shared && <Tag tone="info">Shared</Tag>}
+                  {v.shared && (
+                    <div className="shrink-0">
+                      <Tag tone="info">Shared</Tag>
+                    </div>
+                  )}
                 </div>
 
                 <ul aria-label="Filters in this view" className="flex flex-wrap gap-2 mb-4">
@@ -261,14 +282,11 @@ function SavedViewsPage() {
                       className="size-6 rounded-full bg-brand/10 text-brand-strong grid place-items-center text-xs font-bold"
                       aria-hidden
                     >
-                      {v.owner
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")}
+                      {initials(v.owner)}
                     </div>
                     <span>
                       <span className="sr-only">Owner: </span>
-                      {v.owner}
+                      {v.owner === ME ? "You" : v.owner}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
@@ -279,8 +297,9 @@ function SavedViewsPage() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-2">
-                  {/* Only the owner can delete a view; shared views from colleagues stay read-only. */}
-                  {v.owner === ME && (
+                  {/* Every card shows Delete in the same place; only the owner can use it. Colleagues'
+                      views keep it greyed out with the reason (aria-disabled keeps the tooltip and focus). */}
+                  {v.owner === ME ? (
                     <Btn
                       variant="subtle"
                       icon={Trash2}
@@ -288,6 +307,20 @@ function SavedViewsPage() {
                       className="w-10 px-0! shrink-0 text-muted-foreground hover:text-destructive hover:border-destructive/40"
                       aria-label={`Delete view ${v.name}`}
                       title="Delete view"
+                    />
+                  ) : (
+                    <Btn
+                      variant="subtle"
+                      icon={Trash2}
+                      aria-disabled="true"
+                      onClick={() =>
+                        toast.info(`Only ${v.owner} can delete this view`, {
+                          description: "You can still open it and use its filters.",
+                        })
+                      }
+                      className="w-10 px-0! shrink-0 opacity-50 cursor-not-allowed"
+                      aria-label={`Delete view ${v.name}: only ${v.owner} can delete it`}
+                      title={`Only ${v.owner} can delete this view`}
                     />
                   )}
                   <LinkBtn

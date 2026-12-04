@@ -213,7 +213,6 @@ const FILTERS: ReportFilter<Journal>[] = [
 
 let nextRef = 13400;
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 function GlJournalPostingPage() {
   const [items, setItems] = useState<Journal[]>(SEED);

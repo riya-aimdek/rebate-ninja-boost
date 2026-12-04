@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { ArrowRight, SearchX, X, type LucideIcon } from "lucide-react";
 import { AppLayout } from "@/components/AppShell";
-import { Btn, EmptyState, FilterPills, ListHeader, Tag } from "@/components/pricing/kit";
+import { Btn, EmptyState, FilterPills, ListHeader } from "@/components/pricing/kit";
 
 export const Route = createFileRoute("/reports/")({
   head: () => ({
@@ -494,16 +494,12 @@ function ReportTile({ report: r, accent }: { report: Report; accent: string }) {
       <p id={descId} className="text-sm text-muted-foreground flex-1">
         {r.desc}
       </p>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-3 border-t border-border">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {r.for.length > 0 && <span className="sr-only">Used by</span>}
-          {r.for.map((x) => (
-            <Tag key={x}>{x}</Tag>
-          ))}
-        </div>
+      {/* Roles are not shown per tile: the "Used by" filter above covers them. */}
+      {/* Footer holds only the "View report" cue, so it sits in the same place on every tile. */}
+      <div className="flex justify-end pt-3 border-t border-border">
         {/* Visual cue only: the tile's link (the title) already gives screen readers the report name. */}
         <span
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-strong group-hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-brand-strong group-hover:underline"
           aria-hidden
         >
           View report

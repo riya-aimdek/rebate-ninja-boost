@@ -264,7 +264,6 @@ const FILTERS: ReportFilter<Row>[] = [
 
 const blank = <span className="text-muted-foreground">None</span>;
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 function ProgramVersionHistoryPage() {
   const columns: ReportColumn<Row>[] = [

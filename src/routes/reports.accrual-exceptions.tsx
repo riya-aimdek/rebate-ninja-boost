@@ -212,7 +212,6 @@ const FILTERS: ReportFilter<Row>[] = [
 /** Open first, then longest open. */
 const statusSort = (r: Row) => STATUS_ORDER.indexOf(r.status) * 10000 - r.daysOpen;
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 function AccrualExceptionsPage() {
   const [items, setItems] = useState<Exc[]>(SEED);

@@ -328,62 +328,55 @@ function ProductPerformancePage() {
             Choose the period and products, then generate the report.
           </p>
         </div>
-        <Field label="From" required error={tried ? fromError : undefined}>
-          <input
-            type="date"
-            value={draft.from}
-            min={YEAR_START}
-            max={draft.to || TODAY}
-            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-            className={inputCls}
-          />
-        </Field>
-        <Field label="To" required error={tried ? toError : undefined}>
-          <input
-            type="date"
-            value={draft.to}
-            min={draft.from || YEAR_START}
-            max={TODAY}
-            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-            className={inputCls}
-          />
-        </Field>
-        <Field label="Product category">
-          <select
-            value={draft.category}
-            onChange={(e) => setDraft({ ...draft, category: e.target.value, products: [] })}
-            className={inputCls}
-          >
-            <option value="all">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Product SKU">
-          <MultiSelect
-            noun="products"
-            selected={draft.products}
-            onChange={(products) => setDraft({ ...draft, products })}
-            options={SKUS.filter(
-              (s) => draft.category === "all" || s.category === draft.category,
-            ).map((s) => ({ value: s.sku, label: s.description, meta: s.sku }))}
-          />
-        </Field>
-        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
-          <p
-            role="status"
-            className={`text-sm ${dirty && !running ? "text-warning-foreground" : "text-muted-foreground"}`}
-          >
-            {dirty && !running
-              ? "Criteria changed. Generate again to update the results."
-              : valid
-                ? `YoY compares with ${fmtDate(lastYear(draft.from))} to ${fmtDate(lastYear(draft.to))}.`
-                : null}
-          </p>
-          <div className="flex items-center gap-3 ml-auto">
+        {/* Fields fill the row; the actions sit at its end on the same line. */}
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="grid flex-1 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+            <Field label="From" required error={tried ? fromError : undefined}>
+              <input
+                type="date"
+                value={draft.from}
+                min={YEAR_START}
+                max={draft.to || TODAY}
+                onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="To" required error={tried ? toError : undefined}>
+              <input
+                type="date"
+                value={draft.to}
+                min={draft.from || YEAR_START}
+                max={TODAY}
+                onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Product category">
+              <select
+                value={draft.category}
+                onChange={(e) => setDraft({ ...draft, category: e.target.value, products: [] })}
+                className={inputCls}
+              >
+                <option value="all">All categories</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Product SKU">
+              <MultiSelect
+                noun="products"
+                selected={draft.products}
+                onChange={(products) => setDraft({ ...draft, products })}
+                options={SKUS.filter(
+                  (s) => draft.category === "all" || s.category === draft.category,
+                ).map((s) => ({ value: s.sku, label: s.description, meta: s.sku }))}
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             {!isDefault && (
               <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
                 Reset
@@ -394,6 +387,16 @@ function ProductPerformancePage() {
             </Btn>
           </div>
         </div>
+        <p
+          role="status"
+          className={`-mt-1 text-sm ${dirty && !running ? "text-warning-foreground" : "text-muted-foreground"}`}
+        >
+          {dirty && !running
+            ? "Criteria changed. Generate again to update the results."
+            : valid
+              ? `YoY compares with ${fmtDate(lastYear(draft.from))} to ${fmtDate(lastYear(draft.to))}.`
+              : null}
+        </p>
       </FilterBar>
       {criteria && !running && (
         <div className="mb-4">

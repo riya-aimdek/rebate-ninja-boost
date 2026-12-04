@@ -287,7 +287,6 @@ function SupplierEarnedVsReceivedPage() {
     setDisputing(null);
   };
 
-  /** Related fields share a column so every field fits the card without sideways scrolling. */
   const columns: ReportColumn<Row>[] = [
     {
       key: "supplier",

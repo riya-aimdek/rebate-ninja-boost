@@ -168,7 +168,6 @@ const sum = (rows: Row[], k: "accrued" | "approved" | "pending" | "remaining") =
   rows.reduce((n, r) => n + r[k], 0);
 
 function MdfUtilizationPage() {
-  /** Related fields share a column so every field fits the card without sideways scrolling. */
 
   const columns: ReportColumn<Row>[] = [
     {

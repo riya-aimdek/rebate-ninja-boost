@@ -120,7 +120,7 @@ export function ReportShell({
 export function FilterBar({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
   // Equal-width filter columns that wrap as whole columns; anything that is not a Field (pills, result count, buttons) spans the row.
   const body = (
-    <div className="grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] [&>*:not(.rf-field)]:col-span-full">
+    <div className="grid gap-4 items-start grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] [&>*:not(.rf-field)]:col-span-full">
       {children}
     </div>
   );

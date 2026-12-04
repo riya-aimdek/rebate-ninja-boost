@@ -750,23 +750,22 @@ function NewProductPurchasePage() {
           />
         </Field>
 
-        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
-          {dirty && !running && (
-            <span role="status" className="text-sm text-warning-foreground">
-              Criteria changed. Generate again to update the results.
-            </span>
-          )}
-          <div className="flex items-center gap-3 ml-auto">
-            {!isDefault && (
-              <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
-                Reset
-              </Btn>
-            )}
-            <Btn type="submit" icon={Play} loading={running}>
-              {running ? "Generating…" : "Generate report"}
+        {/* Actions take the last column of the final fields row (rf-field keeps them a grid cell). */}
+        <div className="rf-field self-end flex flex-wrap items-center justify-end gap-3 [grid-column:-3/-1]">
+          {!isDefault && (
+            <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
+              Reset
             </Btn>
-          </div>
+          )}
+          <Btn type="submit" icon={Play} loading={running}>
+            {running ? "Generating…" : "Generate report"}
+          </Btn>
         </div>
+        {dirty && !running && (
+          <p role="status" className="text-sm text-warning-foreground">
+            Criteria changed. Generate again to update the results.
+          </p>
+        )}
       </FilterBar>
 
       {running ? (

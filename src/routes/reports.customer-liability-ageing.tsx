@@ -21,6 +21,10 @@ export const Route = createFileRoute("/reports/customer-liability-ageing")({
       },
     ],
   }),
+  // Saved views can open this report sorted oldest settlement first: ?sort=oldest.
+  validateSearch: (s: Record<string, unknown>): { sort?: "oldest" } => ({
+    sort: s.sort === "oldest" ? "oldest" : undefined,
+  }),
   component: CustomerLiabilityAgeingPage,
 });
 
@@ -243,11 +247,12 @@ const COLUMNS: ReportColumn<Row>[] = [
   },
 ];
 
-/** Related fields share a column so every field fits the card without sideways scrolling. */
 
 function CustomerLiabilityAgeingPage() {
+  const { sort } = Route.useSearch();
   return (
     <SpecReport
+      key={sort ?? "default"}
       title="Customer rebate liability ageing"
       subtitle="How long we have owed rebate to each customer, by settlement maturity, so the oldest balances get settled first."
       rows={ROWS}
@@ -255,7 +260,7 @@ function CustomerLiabilityAgeingPage() {
       noun="liabilities"
       columns={COLUMNS}
       filters={FILTERS}
-      defaultSort={{ key: "total", dir: "desc" }}
+      defaultSort={sort === "oldest" ? { key: "days", dir: "desc" } : { key: "total", dir: "desc" }}
       csvName="customer-liability-ageing"
       kpis={(shown) => {
         const all = shown.reduce((n, r) => n + total(r), 0);

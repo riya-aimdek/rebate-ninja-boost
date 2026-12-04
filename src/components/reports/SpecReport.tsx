@@ -118,8 +118,23 @@ function matches<T>(f: ReportFilter<T>, v: FilterValue | undefined, r: T) {
   }
 }
 
-/** How many filters show before "More filters" (progressive disclosure). */
-const VISIBLE_FILTERS = 4;
+/**
+ * Filter slots shown before "More filters" (progressive disclosure). A date range takes two
+ * slots, so the visible filters plus the "More filters" toggle always fit on one row.
+ */
+const VISIBLE_SLOTS = 4;
+const slotsOf = (f: { kind: string }) => (f.kind === "dateRange" ? 2 : 1);
+function visibleCount(filters: { kind: string }[]) {
+  let used = 0;
+  let n = 0;
+  for (const f of filters) {
+    if (used + slotsOf(f) > VISIBLE_SLOTS) break;
+    used += slotsOf(f);
+    n++;
+  }
+  // When everything fits, no "More filters" toggle is needed, so one more slot is free.
+  return n === filters.length - 1 && used + slotsOf(filters[n]) <= VISIBLE_SLOTS + 1 ? n + 1 : n;
+}
 
 export function SpecReport<T>({
   title,
@@ -228,9 +243,10 @@ export function SpecReport<T>({
   }, [filtered, sort, columns]);
 
   const activeCount = filters.filter((f) => isActive(state[f.key])).length;
-  const hidden = filters.slice(VISIBLE_FILTERS);
+  const visible = visibleCount(filters);
+  const hidden = filters.slice(visible);
   const hiddenActive = hidden.filter((f) => isActive(state[f.key])).length;
-  const shownFilters = showMore || hiddenActive > 0 ? filters : filters.slice(0, VISIBLE_FILTERS);
+  const shownFilters = showMore || hiddenActive > 0 ? filters : filters.slice(0, visible);
   const clearFilters = () => setState({});
 
   const labelOf = (c: ReportColumn<T>) =>
@@ -320,7 +336,7 @@ export function SpecReport<T>({
             <FilterBar>
               {/* Filters and the "More filters" toggle share one row; the toggle sits after the last field. */}
               <div className="flex flex-wrap items-end gap-4">
-                <div className="grid flex-1 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
+                <div className="grid flex-1 min-w-0 gap-4 items-start grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
                   {shownFilters.map((f) => (
                     <FilterControl
                       key={f.key}
@@ -471,7 +487,7 @@ function FilterControl<T>({
         <input
           type="search"
           value={(value as string) ?? ""}
-          placeholder={f.placeholder ?? `Search ${f.label.toLowerCase()}`}
+          placeholder={f.placeholder ?? "Type to search"}
           onChange={(e) => onChange(e.target.value)}
           className={inputCls}
         />
@@ -503,7 +519,8 @@ function RangeField({
     lo !== "" && hi !== "" && Number(lo) > Number(hi)
       ? "Minimum must not be more than maximum"
       : undefined;
-  const suffix = unit ? ` (${unit})` : "";
+  // Skip the unit when the label already says it ("Days open", not "Days open (days)").
+  const suffix = unit && !label.toLowerCase().includes(unit.toLowerCase()) ? ` (${unit})` : "";
   return (
     <fieldset
       className="rf-field flex flex-col gap-1.5 min-w-0"
