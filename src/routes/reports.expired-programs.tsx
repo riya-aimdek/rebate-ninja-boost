@@ -305,7 +305,6 @@ function ExpiredProgramsPage() {
     setClosing(null);
   };
 
-
   const columns: ReportColumn<Row>[] = [
     {
       key: "id",

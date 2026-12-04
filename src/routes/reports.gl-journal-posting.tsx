@@ -213,28 +213,30 @@ const FILTERS: ReportFilter<Journal>[] = [
 
 let nextRef = 13400;
 
-
 function GlJournalPostingPage() {
   const [items, setItems] = useState<Journal[]>(SEED);
   const [busy, setBusy] = useState<string | null>(null);
   /** Journals waiting for approval confirmation: one journal, or every pending journal. */
   const [toApprove, setToApprove] = useState<Journal[] | null>(null);
 
-  const post = (ids: string[], retry = false) =>
+  const post = (ids: string[], retry = false) => {
+    // ERP references are issued once per posting, outside the state updater (which may run twice).
+    const refs = new Map(ids.map((id) => [id, `ERP-${nextRef++}`]));
     setItems((cur) =>
       cur.map((j) =>
-        ids.includes(j.id)
+        refs.has(j.id)
           ? {
               ...j,
               status: "Posted",
               postedOn: TODAY,
-              erpRef: `ERP-${nextRef++}`,
+              erpRef: refs.get(j.id)!,
               error: null,
               retries: j.retries + (retry ? 1 : 0),
             }
           : j,
       ),
     );
+  };
 
   const retry = (j: Journal) => {
     setBusy(j.id);

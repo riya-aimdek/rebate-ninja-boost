@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ReportShell, FilterBar, Field, fmtDate, inputCls } from "@/components/ReportShell";
 import { gbp } from "@/lib/reports/data";
 import { MultiSelect } from "@/components/reports/MultiSelect";
+import { FootCell, FootLabel } from "@/components/reports/SpecReport";
 import {
   sortRows,
   sortableHeaders,
@@ -858,10 +859,10 @@ function NewProductPurchasePage() {
             footer={
               sorted.length > 0 ? (
                 <tr>
-                  <th scope="row" colSpan={columns.length - 1} className="px-4 py-3.5 text-left">
+                  <FootLabel colSpan={columns.length - 1}>
                     Total ({lineWord(sorted.length)})
-                  </th>
-                  <td className="px-4 py-3.5 text-right tabular-nums">{money2(total)}</td>
+                  </FootLabel>
+                  <FootCell>{money2(total)}</FootCell>
                 </tr>
               ) : undefined
             }

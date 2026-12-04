@@ -407,13 +407,24 @@ function SupplierEarnedVsReceivedPage() {
       cell: (r) => (
         <div className="flex flex-col items-start gap-1">
           <StatusPill status={r.status} tone={STATUS_TONE[r.status]} />
-          {r.dispute && (
+          {r.dispute ? (
             <Link
               to="/reports/variance-analysis"
+              search={{ id: r.dispute.id }}
               className="text-xs text-brand-strong hover:underline"
             >
               {r.dispute.id} · raised {fmtDate(r.dispute.raised)}
             </Link>
+          ) : (
+            r.status === "Disputed" && (
+              <Link
+                to="/reports/variance-analysis"
+                search={{ counterparty: supplierOf(r) }}
+                className="text-xs text-brand-strong hover:underline"
+              >
+                View variance
+              </Link>
+            )
           )}
         </div>
       ),

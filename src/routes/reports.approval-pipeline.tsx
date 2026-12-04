@@ -222,7 +222,6 @@ function ApprovalPipelinePage() {
     );
   };
 
-
   const columns: ReportColumn<Row>[] = [
     {
       key: "programId",

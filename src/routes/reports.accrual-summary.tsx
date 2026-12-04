@@ -75,10 +75,18 @@ const MONTHS = Array.from({ length: 10 }, (_, i) => i + 1);
 const pad = (n: number) => String(n).padStart(2, "0");
 const lastDay = (m: number) => new Date(Date.UTC(YEAR, m, 0)).getUTCDate();
 
-/** Open exceptions from the latest runs, by month → program. */
-const OPEN_EXCEPTIONS: Record<number, Record<string, number>> = {
-  10: { "PRG-2026-00412": 1, "PRG-2026-00244": 1 },
-};
+/**
+ * Unresolved exceptions from the accrual runs, by month and program. Kept in step with the
+ * Accrual exceptions report (open or under investigation there).
+ */
+const OPEN_EXCEPTIONS: Array<{ month: number; programId: string }> = [
+  { month: 10, programId: "PRG-2026-00799" },
+  { month: 10, programId: "PRG-2026-00418" },
+  { month: 10, programId: "PRG-2026-00244" },
+  { month: 10, programId: "PRG-2026-00520" },
+  { month: 10, programId: "PRG-2026-00265" },
+  { month: 10, programId: "PRG-2026-00611" },
+];
 
 const LINES: Line[] = MONTHS.flatMap((m) => {
   const from = `${YEAR}-${pad(m)}-01`;
@@ -93,7 +101,7 @@ const LINES: Line[] = MONTHS.flatMap((m) => {
       type: d.type,
       liability: d.direction === "Customer" ? amount : 0,
       receivable: d.direction === "Supplier" ? amount : 0,
-      exceptions: OPEN_EXCEPTIONS[m]?.[d.id] ?? 0,
+      exceptions: OPEN_EXCEPTIONS.filter((e) => e.month === m && e.programId === d.id).length,
     };
   });
 });
@@ -185,7 +193,14 @@ function AccrualSummaryPage() {
   const [periodType, setPeriodType] = useState<PeriodType>(search.periodType ?? "Monthly");
   const [state, setState] = useState<FilterState>(() => {
     const s: FilterState = {};
-    if (search.period) s.period = search.period;
+    if (search.period) {
+      const type = search.periodType ?? "Monthly";
+      const match = PERIODS.find(
+        (p) =>
+          p.type === type && (p.name === search.period || p.name.startsWith(`${search.period} `)),
+      );
+      if (match) s.period = match.name;
+    }
     if (search.type) s.type = search.type;
     if (search.counterparty) s.counterparty = search.counterparty;
     return s;
@@ -231,7 +246,6 @@ function AccrualSummaryPage() {
       options: PROGRAM_TYPES,
     },
   ];
-
 
   const columns: ReportColumn<Row>[] = [
     {

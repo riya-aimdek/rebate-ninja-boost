@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, StatusPill, Tag } from "@/components/pricing/kit";
@@ -13,6 +13,7 @@ import {
 } from "@/components/reports/SpecReport";
 import { PROGRAMS, TODAY, fmtDateTime, gbp, type Program } from "@/lib/reports/data";
 import { printReport } from "@/lib/reports/print";
+import { useClosedPrograms, useRenewalDrafts } from "@/lib/reports/session";
 
 export const Route = createFileRoute("/reports/program-register")({
   head: () => ({
@@ -241,7 +242,6 @@ const COLUMNS: ReportColumn<Program>[] = [
   },
 ];
 
-
 function exportPdf(rows: Program[]) {
   if (rows.length === 0) {
     toast.error("Nothing to export", {
@@ -310,12 +310,23 @@ function exportPdf(rows: Program[]) {
 
 function ProgramRegisterPage() {
   const [filters, setFilters] = useState<FilterState>({});
+  // Include this session's changes: renewal drafts created from Expired programs, and programs
+  // closed there, so the register always lists every program with its current status.
+  const drafts = useRenewalDrafts();
+  const closedIds = useClosedPrograms();
+  const programs = useMemo<Program[]>(
+    () => [
+      ...PROGRAMS.map((d) => (closedIds.includes(d.id) ? { ...d, status: "Closed" as const } : d)),
+      ...drafts,
+    ],
+    [drafts, closedIds],
+  );
 
   return (
     <SpecReport
       title="Program register"
       subtitle="Every rebate program (active, draft and expired) with its members, revenue and rebate from accrued to paid."
-      rows={PROGRAMS}
+      rows={programs}
       rowKey={(d) => d.id}
       noun="programs"
       columns={COLUMNS}

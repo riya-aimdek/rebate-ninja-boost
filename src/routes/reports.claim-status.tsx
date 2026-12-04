@@ -249,17 +249,14 @@ const FILTERS: ReportFilter<Row>[] = [
     label: "Claim type",
     get: (r) => r.type,
     all: "All types",
-    options: ["Rebate", "Growth", "MDF"],
   },
   { kind: "range", key: "days", label: "Days in status", get: (r) => r.days, unit: "days" },
   { kind: "range", key: "amount", label: "Claim amount", get: (r) => r.amount, unit: "£" },
 ];
 
-/** Labelled stage date, e.g. "Approved 8 Sep 2026" or "Approved: not yet". */
+/** Stage date, or a muted "Not yet" while the claim has not reached that stage. */
 const date = (d: string | null) =>
   d ? fmtDate(d) : <span className="text-muted-foreground">Not yet</span>;
-
-/** Related fields merge (in this order, most natural first) only while the table is wider than its card. */
 
 function ClaimStatusPage() {
   // Overdue claims escalated from this report (finance chases the supplier or the payment run).

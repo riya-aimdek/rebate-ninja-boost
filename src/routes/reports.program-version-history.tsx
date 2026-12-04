@@ -264,7 +264,6 @@ const FILTERS: ReportFilter<Row>[] = [
 
 const blank = <span className="text-muted-foreground">None</span>;
 
-
 function ProgramVersionHistoryPage() {
   const columns: ReportColumn<Row>[] = [
     {

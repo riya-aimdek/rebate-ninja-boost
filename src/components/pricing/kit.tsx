@@ -1766,6 +1766,15 @@ export function DataTable<T>({
   useEffect(() => {
     if (page > pages - 1) setPage(0);
   }, [page, pages]);
+  // A new sort or filter changes which rows come first: go back to page 1 so the top of the
+  // new order is what the user sees (not page 2 of it).
+  const orderKey = pageSize ? rows.map(rowKey).join("|") : "";
+  const lastOrder = useRef(orderKey);
+  useEffect(() => {
+    if (lastOrder.current === orderKey) return;
+    lastOrder.current = orderKey;
+    setPage(0);
+  }, [orderKey]);
   const start = pageSize ? page * pageSize : 0;
   const shown = pageSize ? rows.slice(start, start + pageSize) : rows;
 
@@ -1774,13 +1783,21 @@ export function DataTable<T>({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   const [peek, setPeek] = useState(0);
-  const peekEdge = useRef(-1);
+  const peekRef = useRef(0);
+  const edgesRef = useRef({ left: false, right: false });
+  const peekWidth = useRef(-1);
+  const peekBurst = useRef({ since: 0, count: 0 });
   const measure = () => {
     const el = scrollRef.current;
     if (!el) return;
     const left = el.scrollLeft > 2;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-    setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+    // Only set state when a value really changes: measure() runs after every render, and an
+    // unconditional setState (even a same-value updater) can loop renders.
+    if (edgesRef.current.left !== left || edgesRef.current.right !== right) {
+      edgesRef.current = { left, right };
+      setEdges(edgesRef.current);
+    }
     // Peek: when the table is wider than its card, make sure the first hidden column shows a
     // readable sliver at the visible edge (beside the pinned actions, or the card edge), so it is
     // obvious there is more to scroll to. If a column boundary lands right on that edge, widen the
@@ -1800,7 +1817,10 @@ export function DataTable<T>({
     const applied = parseFloat(el.style.getPropertyValue("--dt-peek")) || 0;
     const tableWidth = free.reduce((n, th) => n + th.offsetWidth, 0);
     let next = applied;
-    if (peekEdge.current !== edge && applied !== 0) {
+    // Restart only when the table box itself changes width (window resize). The pinned column's
+    // width can shift as the first column widens, so keying on `edge` would flip-flop.
+    // A page scrollbar appearing during load shifts the width by ~15px; ignore that flicker.
+    if (Math.abs(peekWidth.current - el.clientWidth) > 24 && applied !== 0) {
       next = 0; // card width changed: start again from the natural layout
     } else if (tableWidth - applied <= edge + 1) {
       next = 0; // the table fits: nothing is hidden
@@ -1816,29 +1836,46 @@ export function DataTable<T>({
         }
       }
     }
-    peekEdge.current = edge;
-    setPeek((cur) => (cur === next ? cur : next));
+    peekWidth.current = el.clientWidth;
+    if (peekRef.current !== next) {
+      // Safety valve: never let the peek adjustment run away (at most 8 changes a second).
+      const now = Date.now();
+      const burst = peekBurst.current;
+      if (now - burst.since > 1000) peekBurst.current = { since: now, count: 0 };
+      if (peekBurst.current.count >= 8) return;
+      peekBurst.current.count++;
+      peekRef.current = next;
+      setPeek(next);
+    }
   };
-  // Re-measure after every render (rows, sorting, paging, late layout); state only changes when
-  // the result does, and the observer catches resizes in between.
+  // Cheap re-measure after every render (sorting, paging, late layout). measure() only sets
+  // state when a value really changes, so this cannot loop.
+  const measureRef = useRef(measure);
+  measureRef.current = measure;
   useEffect(() => {
     measure();
+  });
+  // Observers and late-layout checks are set up once per table shape, not on every render.
+  useEffect(() => {
+    const run = () => measureRef.current();
     const el = scrollRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    // Web fonts change column widths after first paint; measure again once they are in.
     let live = true;
-    void document.fonts?.ready.then(() => live && measure());
+    // Web fonts change column widths after first paint; measure again once they are in.
+    void document.fonts?.ready.then(() => live && run());
     // Late styles (dev CSS injection, images) can shift columns without resizing the table box.
-    const timers = [250, 1000].map((ms) => window.setTimeout(() => live && measure(), ms));
+    const timers = [250, 1000].map((ms) => window.setTimeout(() => live && run(), ms));
+    const ro =
+      el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => run()) : null;
+    if (ro && el) {
+      ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
+    }
     return () => {
       live = false;
       timers.forEach((t) => window.clearTimeout(t));
-      ro.disconnect();
+      ro?.disconnect();
     };
-  });
+  }, [rows.length, columns.length, loading]);
   // Wide tables show an always-visible scrollbar; no edge fade.
   const overflowing = edges.left || edges.right;
   // One empty pattern app-wide: no column headers over a blank body, just the EmptyState in the table's frame.

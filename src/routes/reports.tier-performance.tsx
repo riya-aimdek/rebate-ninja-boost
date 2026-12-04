@@ -66,7 +66,6 @@ async function copyNudge(r: TierProgress) {
   }
 }
 
-
 function TierPerformancePage() {
   const search = Route.useSearch();
   const columns: ReportColumn<TierProgress>[] = [

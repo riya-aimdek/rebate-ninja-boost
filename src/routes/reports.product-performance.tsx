@@ -531,7 +531,7 @@ function ProductPerformancePage() {
       sort: (r) => r.netMargin,
       csv: (r) => Number(r.netMargin.toFixed(2)),
       cell: (r) => (
-        <span className="inline-flex flex-col items-end gap-1 whitespace-nowrap">
+        <span className="inline-flex flex-col items-center gap-1 whitespace-nowrap">
           <span
             className={`tabular-nums ${r.netMargin < LOW_MARGIN ? "font-semibold text-warning-foreground" : ""}`}
           >

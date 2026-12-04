@@ -15,6 +15,11 @@ const addDays = (iso: string, n: number) => {
 };
 
 export const Route = createFileRoute("/reports/variance-analysis")({
+  // Other reports link here pre-filtered: one variance (?id=VAR-00960) or a counterparty.
+  validateSearch: (s: Record<string, unknown>): { id?: string; counterparty?: string } => ({
+    id: typeof s.id === "string" ? s.id : undefined,
+    counterparty: typeof s.counterparty === "string" ? s.counterparty : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Variance analysis · Rebate Ninja" },
@@ -258,8 +263,8 @@ const fromRaised = (d: RaisedDispute): Row => {
   };
 };
 
-
 function VarianceAnalysisPage() {
+  const search = Route.useSearch();
   const raised = useRaisedDisputes();
   const rows = useMemo(() => [...raised.map(fromRaised), ...ROWS], [raised]);
   const columns: ReportColumn<Row>[] = [
@@ -398,6 +403,14 @@ function VarianceAnalysisPage() {
       noun="variances"
       columns={columns}
       filters={FILTERS}
+      initialFilters={
+        search.id || search.counterparty
+          ? {
+              ...(search.id ? { id: search.id } : {}),
+              ...(search.counterparty ? { counterparty: search.counterparty } : {}),
+            }
+          : undefined
+      }
       defaultSort={{ key: "raised", dir: "desc" }}
       csvName="variance-analysis"
       kpis={(rows) => {

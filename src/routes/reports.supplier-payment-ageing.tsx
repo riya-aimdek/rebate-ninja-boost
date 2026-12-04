@@ -221,7 +221,9 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
     cell: (r) => {
       const d = daysOverdue(r);
       return d > 0 ? (
-        <span className="tabular-nums font-semibold text-destructive">{d} days overdue</span>
+        <span className="tabular-nums font-semibold text-destructive">
+          {d} {d === 1 ? "day" : "days"}
+        </span>
       ) : (
         <span className="text-muted-foreground">Not due</span>
       );
@@ -243,7 +245,6 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
     cell: (r) => fmtDate(r.expected),
   },
 ];
-
 
 function SupplierPaymentAgeingPage() {
   // Overdue suppliers chased from this report.

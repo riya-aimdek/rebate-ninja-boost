@@ -211,7 +211,7 @@ function RebateForecastPage() {
         r.projectedGap === null ? (
           <span className="text-muted-foreground">Top tier</span>
         ) : (
-          <span className="inline-flex flex-col items-end gap-1">
+          <span className="inline-flex flex-col items-center gap-1">
             <span className={`tabular-nums ${isOpportunity(r) ? "font-semibold" : ""}`}>
               {gbp(r.projectedGap)}
             </span>

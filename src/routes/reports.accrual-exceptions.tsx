@@ -212,7 +212,6 @@ const FILTERS: ReportFilter<Row>[] = [
 /** Open first, then longest open. */
 const statusSort = (r: Row) => STATUS_ORDER.indexOf(r.status) * 10000 - r.daysOpen;
 
-
 function AccrualExceptionsPage() {
   const [items, setItems] = useState<Exc[]>(SEED);
   const [resolving, setResolving] = useState<Exc | null>(null);
@@ -497,7 +496,7 @@ function AccrualExceptionsPage() {
           <Modal
             open={!!assigning}
             onClose={() => setAssigning(null)}
-            title={`Assign ${assigning?.id ?? ""}`}
+            title={`${assigning?.assignee ? "Reassign" : "Assign"} ${assigning?.id ?? ""}`}
             subtitle={
               assigning ? `${programName(assigning.programId)} · ${assigning.type}` : undefined
             }
@@ -507,7 +506,7 @@ function AccrualExceptionsPage() {
                   Cancel
                 </Btn>
                 <Btn onClick={assign} icon={UserPlus}>
-                  Assign
+                  {assigning?.assignee ? "Reassign" : "Assign"}
                 </Btn>
               </>
             }
@@ -515,7 +514,14 @@ function AccrualExceptionsPage() {
             {assigning && (
               <p className="text-base text-muted-foreground mb-4">{assigning.detail}</p>
             )}
-            <Field label="Assign to" hint="The exception moves to Under investigation.">
+            <Field
+              label="Assign to"
+              hint={
+                assigning?.status === "Open"
+                  ? "The exception moves to Under investigation."
+                  : "The new assignee takes over the investigation."
+              }
+            >
               <select
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}

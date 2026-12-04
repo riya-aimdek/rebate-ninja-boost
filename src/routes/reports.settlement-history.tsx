@@ -355,7 +355,6 @@ const BASE_COLUMNS: ReportColumn<Row>[] = [
   },
 ];
 
-
 const sumOf = (rows: Row[], f: (r: Row) => number) => rows.reduce((n, r) => n + f(r), 0);
 
 function SettlementHistoryPage() {
@@ -401,13 +400,21 @@ function SettlementHistoryPage() {
           );
         }
         if (r.approval === "Disputed") {
-          return (
+          // Supplier receipts are investigated in Variance analysis (opened on that supplier);
+          // customer payment disputes are handled with the customer, so there is nothing to open.
+          return typeOf(r) === "Supplier receipt" ? (
             <Link
               to="/reports/variance-analysis"
+              search={{ counterparty: counterpartyOf(r) }}
               className="text-sm font-medium text-brand-strong hover:underline whitespace-nowrap"
+              aria-label={`View variances for ${counterpartyOf(r)}`}
             >
               View variance
             </Link>
+          ) : (
+            <span className="text-xs text-muted-foreground max-w-40 whitespace-normal">
+              Disputed by {counterpartyOf(r)}
+            </span>
           );
         }
         return null;

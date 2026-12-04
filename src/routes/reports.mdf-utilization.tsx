@@ -168,7 +168,6 @@ const sum = (rows: Row[], k: "accrued" | "approved" | "pending" | "remaining") =
   rows.reduce((n, r) => n + r[k], 0);
 
 function MdfUtilizationPage() {
-
   const columns: ReportColumn<Row>[] = [
     {
       key: "customer",

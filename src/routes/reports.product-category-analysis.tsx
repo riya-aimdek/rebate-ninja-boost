@@ -181,6 +181,7 @@ function derive(b: Base, index: number, share: number): Row {
   const cogs = Math.round(b.cogs * share);
   const rebate = Math.round(b.rebate * share);
   const ratio = (n: number) => (revenue ? (n / revenue) * 100 : 0);
+  const byProgram = programSplit(b, index, rebate, revenue);
   return {
     ...b,
     revenue,
@@ -189,7 +190,9 @@ function derive(b: Base, index: number, share: number): Row {
     rebatePct: ratio(rebate),
     grossMargin: ratio(revenue - cogs),
     netMargin: ratio(revenue - cogs - rebate),
-    byProgram: programSplit(b, index, rebate, revenue),
+    // The count matches the programs listed in the category's drawer.
+    programs: byProgram.length,
+    byProgram,
   };
 }
 
@@ -261,61 +264,78 @@ function ProductCategoryPage() {
   }, [criteria]);
 
   const criteriaForm = (
-    <FilterBar onSubmit={generate}>
-      {/* Fields fill the row; the actions sit at its end on the same line. */}
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="grid flex-1 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
-          <Field label="From" required error={tried ? fromError : undefined}>
-            <input
-              type="date"
-              value={draft.from}
-              min={YEAR_START}
-              max={draft.to || TODAY}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="To" required error={tried ? toError : undefined}>
-            <input
-              type="date"
-              value={draft.to}
-              min={draft.from || YEAR_START}
-              max={TODAY}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Product category">
-            <MultiSelect
-              noun="categories"
-              selected={draft.categories}
-              onChange={(categories) => setDraft({ ...draft, categories })}
-              options={CATEGORIES.map((c) => ({ value: c, label: c }))}
-            />
-          </Field>
+    <>
+      <FilterBar onSubmit={generate}>
+        <div>
+          <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold">Report criteria</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Choose the period and categories, then generate the report.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          {!isDefault && (
-            <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
-              Reset
+        {/* Fields fill the row; the actions sit at its end on the same line. */}
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="grid flex-1 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+            <Field label="From" required error={tried ? fromError : undefined}>
+              <input
+                type="date"
+                value={draft.from}
+                min={YEAR_START}
+                max={draft.to || TODAY}
+                onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="To" required error={tried ? toError : undefined}>
+              <input
+                type="date"
+                value={draft.to}
+                min={draft.from || YEAR_START}
+                max={TODAY}
+                onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Product category">
+              <MultiSelect
+                noun="categories"
+                selected={draft.categories}
+                onChange={(categories) => setDraft({ ...draft, categories })}
+                options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {!isDefault && (
+              <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
+                Reset
+              </Btn>
+            )}
+            <Btn type="submit" icon={Play} loading={running}>
+              {running ? "Generating…" : "Generate report"}
             </Btn>
-          )}
-          <Btn type="submit" icon={Play} loading={running}>
-            {running ? "Generating…" : "Generate report"}
-          </Btn>
+          </div>
         </div>
-      </div>
-      <p
-        role="status"
-        className={`-mt-1 text-sm ${dirty && !running ? "text-warning-foreground" : "text-muted-foreground"}`}
-      >
-        {dirty && !running
-          ? "Criteria changed. Generate again to update the results."
-          : valid
-            ? `YoY compares with ${fmtDate(lastYear(draft.from))} to ${fmtDate(lastYear(draft.to))}.`
-            : null}
-      </p>
-    </FilterBar>
+        <p
+          role="status"
+          className={`-mt-1 text-sm ${dirty && !running ? "text-warning-foreground" : "text-muted-foreground"}`}
+        >
+          {dirty && !running
+            ? "Criteria changed. Generate again to update the results."
+            : valid
+              ? `YoY compares with ${fmtDate(lastYear(draft.from))} to ${fmtDate(lastYear(draft.to))}.`
+              : null}
+        </p>
+      </FilterBar>
+      {criteria && !running && (
+        <div className="mb-4">
+          <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold">Refine results</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Narrow the generated report by revenue, gross margin and rebate rate. These filters
+            apply instantly.
+          </p>
+        </div>
+      )}
+    </>
   );
 
   const idle = running ? (
@@ -421,7 +441,7 @@ function ProductCategoryPage() {
       sort: (r) => r.netMargin,
       csv: (r) => Number(r.netMargin.toFixed(2)),
       cell: (r) => (
-        <span className="inline-flex flex-col items-end gap-1 whitespace-nowrap">
+        <span className="inline-flex flex-col items-center gap-1 whitespace-nowrap">
           <span
             className={`tabular-nums ${r.netMargin < LOW_MARGIN ? "font-semibold text-warning-foreground" : ""}`}
           >
@@ -478,6 +498,9 @@ function ProductCategoryPage() {
         { label: "Rebate accrued", right: true },
         { label: "Rebate % of revenue", right: true },
         { label: "Net margin after rebate", right: true },
+        { label: "Active programs", right: true },
+        { label: "Top customer by rebate" },
+        { label: "YoY growth in rebate", right: true },
       ],
       rows: shown.map((r) => [
         r.category,
@@ -487,11 +510,24 @@ function ProductCategoryPage() {
         gbp(r.rebate),
         pc(r.rebatePct),
         pc(r.netMargin),
+        String(r.programs),
+        r.topCustomer,
+        `${r.yoy > 0 ? "+" : ""}${pc(r.yoy, 0)}`,
       ]),
       foot: {
         label: `Totals (${plural(shown.length)})`,
         span: 1,
-        cells: [gbp(t.revenue), gbp(t.cogs), pc(t.gm), gbp(t.rebate), pc(t.rate), pc(t.nm)],
+        cells: [
+          gbp(t.revenue),
+          gbp(t.cogs),
+          pc(t.gm),
+          gbp(t.rebate),
+          pc(t.rate),
+          pc(t.nm),
+          String(shown.reduce((n, r) => n + r.programs, 0)),
+          "",
+          "",
+        ],
       },
     });
   };
@@ -554,7 +590,6 @@ function ProductCategoryPage() {
           nm: pc(t.nm),
           programs: String(shown.reduce((n, r) => n + r.programs, 0)),
         };
-        // Follows the table's current stacking: a merged field's total sits under its parent's.
         const all = span("");
         const visible = columns
           .map((c) => c.key)

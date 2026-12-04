@@ -247,7 +247,6 @@ const COLUMNS: ReportColumn<Row>[] = [
   },
 ];
 
-
 function CustomerLiabilityAgeingPage() {
   const { sort } = Route.useSearch();
   return (
