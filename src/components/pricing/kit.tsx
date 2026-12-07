@@ -27,6 +27,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -59,7 +60,7 @@ export function BackLink({ to, label }: { to: string; label: string }) {
   return (
     <Link
       to={to as any}
-      className="hit mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+      className="hit mb-3 pointer-coarse:mb-1 pointer-coarse:min-h-11 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
     >
       <ChevronLeft className="size-4" aria-hidden />
       {label}
@@ -437,10 +438,11 @@ export function ListHeader({
   // Nothing to search: an empty list with no search or filter applied gets no search box or filter button.
   const searchable = onSearch && !(count === 0 && !search && !filterCount);
   return (
-    // Header rule: text on the left, buttons on the right of the same row with a gap between; long text wraps
-    // inside its own column and never runs under the buttons. On phones the buttons drop below the text.
-    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-x-8 gap-y-3 mb-6">
-      <div className="min-w-0">
+    // Header rule: text on the left, buttons on the right of the same row with a gap between. The text
+    // keeps a readable width (28rem); when the buttons do not fit beside it they drop below it instead
+    // of squeezing the title into a narrow column.
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-3 mb-6">
+      <div className="min-w-0 flex-[1_1_28rem]">
         {eyebrow && (
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
             {eyebrow}
@@ -466,7 +468,7 @@ export function ListHeader({
         )}
       </div>
       {(searchable || actions) && (
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3 ml-auto max-w-full max-sm:w-full max-sm:justify-start">
           {searchable && (
             <div className="flex items-center gap-3 basis-full sm:basis-auto sm:flex-none sm:w-80">
               <SearchInput
@@ -1183,8 +1185,8 @@ export function Card({
   return (
     <section className={`bg-card border border-border rounded-xl shadow-sm ${className}`}>
       {(title || actions) && (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-5 pt-4 pb-3 border-b border-border">
-          <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-4 pb-3 border-b border-border">
+          <div className="min-w-0 flex-[1_1_12rem]">
             {title && (
               <h2 className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">
                 {title}
@@ -1193,7 +1195,9 @@ export function Card({
             {subtitle && <p className="text-base text-muted-foreground mt-0.5">{subtitle}</p>}
           </div>
           {actions && (
-            <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+            <div className="flex flex-wrap items-center justify-end gap-2 ml-auto max-w-full">
+              {actions}
+            </div>
           )}
         </div>
       )}
@@ -1223,14 +1227,19 @@ export function TableSection({
   const id = useId();
   return (
     <section aria-labelledby={id} className={className}>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 gap-y-2 mb-3">
-        <div className="min-w-0">
+      {/* Title keeps a readable width; actions drop below it when they do not fit beside it. */}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 mb-3">
+        <div className="min-w-0 flex-[1_1_16rem]">
           <h2 id={id} className="text-xl lg:text-2xl leading-[1.2] font-semibold tracking-tight">
             {title}
           </h2>
           {subtitle && <p className="text-base text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto max-w-full">
+            {actions}
+          </div>
+        )}
       </div>
       {children}
     </section>
@@ -1409,15 +1418,17 @@ export function KpiTile({
   return (
     <div className="bg-card border border-border rounded-xl shadow-sm px-4 py-3 flex flex-col gap-1.5 h-full min-w-0">
       {/* Label and "View list" share one row, so the tile stays short. */}
-      <div className="flex items-start justify-between gap-3 min-w-0">
-        <div className="text-sm font-medium text-muted-foreground min-w-0">{label}</div>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 min-w-0">
+        <div className="text-sm font-medium text-muted-foreground min-w-0 flex-[1_1_7rem]">
+          {label}
+        </div>
         {to && (
           <Link
             to={to as any}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             search={search as any}
             aria-label={`${linkLabel}: ${name ?? (typeof label === "string" ? label : "")}`}
-            className="hit shrink-0 inline-flex items-center gap-0.5 text-brand-strong font-semibold text-sm hover:underline whitespace-nowrap"
+            className="hit shrink-0 inline-flex items-center gap-0.5 pointer-coarse:-my-3 text-brand-strong font-semibold text-sm hover:underline whitespace-nowrap"
           >
             {linkLabel}
             <ChevronRight className="size-3.5" aria-hidden />
@@ -1426,7 +1437,7 @@ export function KpiTile({
       </div>
       {/* The navy tone's text colour is for navy fills; on the white tile the value uses navy itself. */}
       <div
-        className={`text-2xl font-bold leading-none tabular-nums truncate ${tone === "navy" ? "text-navy" : toneCls[tone].text}`}
+        className={`text-xl sm:text-2xl font-bold leading-[1.2] tabular-nums break-words ${tone === "navy" ? "text-navy" : toneCls[tone].text}`}
       >
         {value}
       </div>
@@ -1449,11 +1460,16 @@ export function DataAsOf({ onExport, at }: { onExport?: () => void; at?: Date })
         hour: "2-digit",
         minute: "2-digit",
       })
-    : "—";
+    : "";
   return (
-    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-      <span>
-        Data as of <time dateTime={now?.toISOString()}>{label}</time>
+    <div className="flex items-center gap-3 text-sm text-muted-foreground max-sm:basis-full">
+      <span className="whitespace-nowrap">
+        Data as of{" "}
+        {/* The time is only known in the browser; reserve its width so the header does not
+            reflow when it appears. */}
+        <time dateTime={now?.toISOString()} className="inline-block min-w-[18ch] tabular-nums">
+          {label}
+        </time>
       </span>
       {onExport && (
         <button
@@ -1782,77 +1798,73 @@ export function DataTable<T>({
   // fade out there (instead of showing half-cut text at the border) and say it scrolls.
   const scrollRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
-  const [peek, setPeek] = useState(0);
-  const peekRef = useRef(0);
   const edgesRef = useRef({ left: false, right: false });
-  const peekWidth = useRef(-1);
-  const peekBurst = useRef({ since: 0, count: 0 });
-  const measure = () => {
+  const updateEdges = () => {
     const el = scrollRef.current;
     if (!el) return;
     const left = el.scrollLeft > 2;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-    // Only set state when a value really changes: measure() runs after every render, and an
-    // unconditional setState (even a same-value updater) can loop renders.
+    // Only set state when a value really changes, so renders never loop.
     if (edgesRef.current.left !== left || edgesRef.current.right !== right) {
       edgesRef.current = { left, right };
       setEdges(edgesRef.current);
     }
-    // Peek: when the table is wider than its card, make sure the first hidden column shows a
-    // readable sliver at the visible edge (beside the pinned actions, or the card edge), so it is
-    // obvious there is more to scroll to. If a column boundary lands right on that edge, widen the
-    // first column just enough to move the cut into the middle of a column.
+  };
+  // Peek: when the table is wider than its card, make sure the first hidden column shows a
+  // readable sliver at the visible edge (beside the pinned actions, or the card edge), so it is
+  // obvious there is more to scroll to. If a column boundary lands right on that edge, widen the
+  // first column just enough to move the cut into the middle of a column.
+  // Runs synchronously before paint and writes the CSS variable straight onto the element (no
+  // React state), always starting from the natural layout. Same table in, same widening out, so
+  // clicks and re-renders never make rows jump.
+  const fitPeek = () => {
+    const el = scrollRef.current;
+    if (!el) return;
     const table = el.firstElementChild as HTMLElement | null;
-    const ths = table ? Array.from(table.querySelectorAll<HTMLElement>("thead tr:first-child > th")) : [];
-    if (ths.length < 2) return;
-    const sticky = ths.filter((th) => th.classList.contains("dt-sticky"));
-    const free = ths.filter((th) => !th.classList.contains("dt-sticky"));
-    const edge = el.clientWidth - sticky.reduce((n, th) => n + th.offsetWidth, 0);
-    // Measure-and-correct: widening the first column re-balances the others, so look at the real
-    // column edges each time and nudge again until the cut sits GAP px inside a column.
-    const GAP = 40;
-    const MAX = 200;
-    // Work from the widening the page is actually showing (not a pending state update), so
-    // repeated checks before the next paint never stack up.
-    const applied = parseFloat(el.style.getPropertyValue("--dt-peek")) || 0;
-    const tableWidth = free.reduce((n, th) => n + th.offsetWidth, 0);
-    let next = applied;
-    // Restart only when the table box itself changes width (window resize). The pinned column's
-    // width can shift as the first column widens, so keying on `edge` would flip-flop.
-    // A page scrollbar appearing during load shifts the width by ~15px; ignore that flicker.
-    if (Math.abs(peekWidth.current - el.clientWidth) > 24 && applied !== 0) {
-      next = 0; // card width changed: start again from the natural layout
-    } else if (tableWidth - applied <= edge + 1) {
-      next = 0; // the table fits: nothing is hidden
-    } else {
-      const bounds = free.map((th) => th.offsetLeft + th.offsetWidth);
-      const gapAt = (d: number) => Math.min(...bounds.map((b) => Math.abs(b + d - edge)));
-      if (gapAt(0) < GAP) {
-        for (let d = 4; applied + d <= MAX; d += 4) {
-          if (gapAt(d) >= GAP) {
-            next = applied + d;
+    const ths = table
+      ? Array.from(table.querySelectorAll<HTMLElement>("thead tr:first-child > th"))
+      : [];
+    const set = (d: number) =>
+      d ? el.style.setProperty("--dt-peek", `${d}px`) : el.style.removeProperty("--dt-peek");
+    const before = el.style.getPropertyValue("--dt-peek");
+    const scrollLeft = el.scrollLeft;
+    let best = 0;
+    if (ths.length >= 2) {
+      const GAP = 40;
+      const MAX = 200;
+      // Pinned only where the CSS actually pins it (phones let the action column scroll).
+      const pinned = (th: HTMLElement) =>
+        th.classList.contains("dt-sticky") && getComputedStyle(th).position === "sticky";
+      const sticky = ths.filter(pinned);
+      const free = ths.filter((th) => !pinned(th));
+      const gap = () => {
+        const edge = el.clientWidth - sticky.reduce((n, th) => n + th.offsetWidth, 0);
+        return Math.min(...free.map((th) => Math.abs(th.offsetLeft + th.offsetWidth - edge)));
+      };
+      set(0);
+      if (el.scrollWidth > el.clientWidth + 1 && gap() < GAP) {
+        for (let d = 8; d <= MAX; d += 8) {
+          set(d);
+          if (gap() >= GAP) {
+            best = d;
             break;
           }
         }
       }
     }
-    peekWidth.current = el.clientWidth;
-    if (peekRef.current !== next) {
-      // Safety valve: never let the peek adjustment run away (at most 8 changes a second).
-      const now = Date.now();
-      const burst = peekBurst.current;
-      if (now - burst.since > 1000) peekBurst.current = { since: now, count: 0 };
-      if (peekBurst.current.count >= 8) return;
-      peekBurst.current.count++;
-      peekRef.current = next;
-      setPeek(next);
-    }
+    set(best);
+    // Trying narrower widths can clamp the scroll position; put it back.
+    if (el.scrollLeft !== scrollLeft) el.scrollLeft = scrollLeft;
+    if (before !== el.style.getPropertyValue("--dt-peek") || ths.length < 2) updateEdges();
   };
-  // Cheap re-measure after every render (sorting, paging, late layout). measure() only sets
-  // state when a value really changes, so this cannot loop.
+  const measure = () => {
+    fitPeek();
+    updateEdges();
+  };
   const measureRef = useRef(measure);
   measureRef.current = measure;
-  useEffect(() => {
+  // Before paint on every render (sorting, paging, new data), so the first frame is already right.
+  useLayoutEffect(() => {
     measure();
   });
   // Observers and late-layout checks are set up once per table shape, not on every render.
@@ -1864,8 +1876,7 @@ export function DataTable<T>({
     void document.fonts?.ready.then(() => live && run());
     // Late styles (dev CSS injection, images) can shift columns without resizing the table box.
     const timers = [250, 1000].map((ms) => window.setTimeout(() => live && run(), ms));
-    const ro =
-      el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => run()) : null;
+    const ro = el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => run()) : null;
     if (ro && el) {
       ro.observe(el);
       if (el.firstElementChild) ro.observe(el.firstElementChild);
@@ -1890,12 +1901,17 @@ export function DataTable<T>({
       </div>
     );
   return (
-    <div className={flush ? "overflow-hidden" : "bg-card border border-border rounded-xl shadow-sm overflow-hidden"}>
+    <div
+      className={
+        flush
+          ? "overflow-hidden"
+          : "bg-card border border-border rounded-xl shadow-sm overflow-hidden"
+      }
+    >
       <div
         ref={scrollRef}
-        onScroll={measure}
+        onScroll={updateEdges}
         className={`dt-scroll relative overflow-x-auto overflow-y-hidden ${overflowing ? "dt-overflow" : ""}`}
-        style={peek ? ({ "--dt-peek": `${peek}px` } as CSSProperties) : undefined}
         tabIndex={0}
         role="region"
         aria-label={caption ?? "Data table"}

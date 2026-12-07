@@ -334,9 +334,10 @@ export function SpecReport<T>({
         <div ref={resultsRef} tabIndex={-1} className="focus:outline-none">
           {filters.length > 0 && (
             <FilterBar>
-              {/* Filters and the "More filters" toggle share one row; the toggle sits after the last field. */}
+              {/* Filters and the "More filters" toggle share one row; the toggle sits after the last field.
+                  On phones the fields take the full width and the toggle drops below them. */}
               <div className="flex flex-wrap items-end gap-4">
-                <div className="grid flex-1 min-w-0 gap-4 items-start grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+                <div className="grid grow basis-full sm:basis-0 min-w-0 gap-4 items-start grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
                   {shownFilters.map((f) => (
                     <FilterControl
                       key={f.key}

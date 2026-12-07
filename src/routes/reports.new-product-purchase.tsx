@@ -752,7 +752,7 @@ function NewProductPurchasePage() {
         </Field>
 
         {/* Actions take the last column of the final fields row (rf-field keeps them a grid cell). */}
-        <div className="rf-field self-end flex flex-wrap items-center justify-end gap-3 [grid-column:-3/-1]">
+        <div className="rf-field self-end flex flex-wrap items-center justify-end gap-3 col-span-full sm:[grid-column:-3/-1]">
           {!isDefault && (
             <Btn variant="ghost" icon={RotateCcw} onClick={reset}>
               Reset

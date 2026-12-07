@@ -696,12 +696,14 @@ function CustomReportPage() {
                 />
               </div>
               <div
-                className="inline-flex flex-wrap rounded-lg border border-border bg-card p-1 gap-1"
+                className="grid grid-cols-6 w-full sm:w-auto sm:inline-flex sm:flex-wrap rounded-lg border border-border bg-card p-1 gap-1"
                 role="group"
                 aria-label="Quick date ranges"
               >
-                {PRESETS.map((p) => {
+                {PRESETS.map((p, i) => {
                   const on = preset === p.key;
+                  // Phones: three short ranges on the first row, the two longer ones share the second.
+                  const span = i < 3 ? "col-span-2" : "col-span-3";
                   return (
                     <button
                       key={p.key}
@@ -709,7 +711,7 @@ function CustomReportPage() {
                       aria-pressed={on}
                       title={p.title}
                       onClick={() => setDraft((d) => ({ ...d, ...presetDates(p.key) }))}
-                      className={`h-8 px-3 rounded-md text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                      className={`${span} h-8 px-3 rounded-md text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                         on
                           ? "bg-navy text-navy-foreground"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -731,7 +733,7 @@ function CustomReportPage() {
 
         {/* Accounts, Programs and the actions share one row; the buttons sit at its end. */}
         <div className="flex flex-wrap items-end gap-4">
-          <div className="grid flex-1 min-w-0 gap-4 items-start md:grid-cols-2">
+          <div className="grid grow basis-full sm:basis-0 min-w-0 gap-4 items-start md:grid-cols-2">
             <Field label="Accounts">
               <MultiSelect
                 noun="accounts"

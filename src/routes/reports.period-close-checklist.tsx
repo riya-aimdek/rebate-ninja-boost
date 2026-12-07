@@ -400,7 +400,9 @@ function PeriodCloseChecklistPage() {
                   className={`size-6 shrink-0 mt-0.5 ${t.status === "Complete" ? "text-success" : t.status === "In progress" ? "text-warning-foreground" : "text-muted-foreground"}`}
                   aria-hidden
                 />
-                <div className="min-w-0 flex-1">
+                {/* The task text keeps a readable width; on narrow screens the status and actions
+                    drop below it, lined up with the text. */}
+                <div className="min-w-0 flex-[1_1_14rem]">
                   <p className="font-semibold">
                     {i + 1}. {t.name}
                   </p>
@@ -410,28 +412,30 @@ function PeriodCloseChecklistPage() {
                       : t.rule}
                   </p>
                 </div>
-                {t.link && t.status !== "Complete" && !period.lockedAt && (
-                  <LinkBtn to={t.link.to} variant="ghost" size="sm" icon={ArrowRight}>
-                    {t.link.label}
-                  </LinkBtn>
-                )}
-                <StatusPill status={t.status} label={t.status} tone={ITEM_TONE[t.status]} />
-                {t.manual && !period.lockedAt && (
-                  <Btn
-                    size="sm"
-                    variant={t.status === "Complete" ? "subtle" : "outline"}
-                    icon={t.status === "Complete" ? undefined : CheckCircle2}
-                    onClick={toggleSignOff}
-                    disabled={t.status !== "Complete" && signOffBlocked}
-                    title={
-                      t.status !== "Complete" && signOffBlocked
-                        ? "Tasks 1 to 3 must be complete before sign-off"
-                        : undefined
-                    }
-                  >
-                    {t.status === "Complete" ? "Remove sign-off" : "Sign off"}
-                  </Btn>
-                )}
+                <div className="flex flex-wrap items-center gap-3 max-sm:pl-10">
+                  {t.link && t.status !== "Complete" && !period.lockedAt && (
+                    <LinkBtn to={t.link.to} variant="ghost" size="sm" icon={ArrowRight}>
+                      {t.link.label}
+                    </LinkBtn>
+                  )}
+                  <StatusPill status={t.status} label={t.status} tone={ITEM_TONE[t.status]} />
+                  {t.manual && !period.lockedAt && (
+                    <Btn
+                      size="sm"
+                      variant={t.status === "Complete" ? "subtle" : "outline"}
+                      icon={t.status === "Complete" ? undefined : CheckCircle2}
+                      onClick={toggleSignOff}
+                      disabled={t.status !== "Complete" && signOffBlocked}
+                      title={
+                        t.status !== "Complete" && signOffBlocked
+                          ? "Tasks 1 to 3 must be complete before sign-off"
+                          : undefined
+                      }
+                    >
+                      {t.status === "Complete" ? "Remove sign-off" : "Sign off"}
+                    </Btn>
+                  )}
+                </div>
               </li>
             );
           })}

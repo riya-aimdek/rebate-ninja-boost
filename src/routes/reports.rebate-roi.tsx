@@ -355,7 +355,10 @@ function RebateRoiPage() {
         )}
       </div>
 
-      <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+      <section
+        aria-label="Key figures"
+        className="grid gap-3 sm:gap-4 grid-cols-2 xl:grid-cols-4 mb-6"
+      >
         <KpiTile label="Total rebates paid YTD" value={compact(m.rebate)} hint={gbp(m.rebate)} />
         <KpiTile
           label="Total revenue YTD"

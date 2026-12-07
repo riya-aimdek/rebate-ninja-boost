@@ -406,7 +406,7 @@ function SettlementHistoryPage() {
             <Link
               to="/reports/variance-analysis"
               search={{ counterparty: counterpartyOf(r) }}
-              className="text-sm font-medium text-brand-strong hover:underline whitespace-nowrap"
+              className="inline-flex items-center text-sm font-medium text-brand-strong hover:underline whitespace-nowrap"
               aria-label={`View variances for ${counterpartyOf(r)}`}
             >
               View variance

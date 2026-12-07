@@ -420,7 +420,7 @@ function SupplierEarnedVsReceivedPage() {
               <Link
                 to="/reports/variance-analysis"
                 search={{ counterparty: supplierOf(r) }}
-                className="text-xs text-brand-strong hover:underline"
+                className="inline-flex items-center pointer-coarse:-my-3 text-xs text-brand-strong hover:underline"
               >
                 View variance
               </Link>

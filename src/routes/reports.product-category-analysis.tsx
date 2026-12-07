@@ -274,7 +274,7 @@ function ProductCategoryPage() {
         </div>
         {/* Fields fill the row; the actions sit at its end on the same line. */}
         <div className="flex flex-wrap items-end gap-4">
-          <div className="grid flex-1 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+          <div className="grid grow basis-full sm:basis-0 min-w-0 gap-4 items-start grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
             <Field label="From" required error={tried ? fromError : undefined}>
               <input
                 type="date"

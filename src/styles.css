@@ -301,6 +301,28 @@ thead button::after {
     width: 1.25rem;
     height: 1.25rem;
   }
+  /* Phones and tablets: every control is at least 44 x 44 px so it is easy to hit with a thumb.
+     Mouse screens keep the compact 40 px controls. Switches and toast buttons keep their own shape. */
+  button:not([role="switch"]),
+  [role="button"],
+  [role="tab"],
+  [role="combobox"],
+  a.flex,
+  a.inline-flex,
+  select,
+  textarea,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]) {
+    min-height: 44px;
+  }
+  button:not([role="switch"]),
+  [role="button"],
+  [role="tab"] {
+    min-width: 44px;
+  }
+  [data-sonner-toaster] button {
+    min-height: 0;
+    min-width: 0;
+  }
 }
 
 /* Native dropdowns: one slim chevron instead of the platform arrow. Unlayered so the right padding
@@ -346,6 +368,12 @@ select:not([multiple]):not([size]):disabled {
 
 td.dt-sticky {
   text-align: right;
+}
+/* Phones: a pinned action column would take half the screen, so it scrolls with the table. */
+@media (max-width: 639.98px) {
+  .dt-sticky {
+    position: static;
+  }
 }
 /* Peek: DataTable sets --dt-peek to widen the first column just enough that the next hidden
    column always shows a sliver at the visible edge. Split evenly so centred content stays centred. */

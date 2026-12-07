@@ -95,7 +95,10 @@ export function ReportShell({
       />
 
       {kpis && kpis.length > 0 && (
-        <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+        <section
+          aria-label="Key figures"
+          className="grid gap-3 sm:gap-4 grid-cols-2 xl:grid-cols-4 mb-6"
+        >
           {kpis.map((k) => (
             <KpiTile
               key={k.label}
